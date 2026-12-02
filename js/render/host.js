@@ -33,6 +33,7 @@ import shadows from "./systems/shadows.js?v=20261204";   // A3: sombras de árbo
 import fauna from "./systems/fauna.js?v=20261204";   // A5: aves y polinizadores
 import runoff from "./systems/runoff.js?v=20261204"; // F2: simulador de escorrentía (inerte con el simulador apagado)
 import biodiv from "./systems/biodiv.js?v=20261204";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
+import cultivos from "./systems/cultivos.js?v=20261204";   // Simulador de cultivos: vacío hasta que se asigna el primer cultivo
 
 const SCENARIOS = ["inicial", "multi"];
 
@@ -223,4 +224,5 @@ host.register(water);   // A4: agua
 host.register(shadows);   // A3
 host.register(fauna);   // A5
 host.register(runoff);  // F2
+host.register(cultivos);   // Simulador de cultivos (su orden de dibujo lo fija renderOrder)
 host.register(biodiv);   // Biodiversidad: al final (su orden de dibujo lo fija renderOrder, no el registro)

@@ -5,8 +5,9 @@
      "quality"   payload: quality              al cambiar el nivel de calidad (core/quality.js)
      "frame"     payload: frame                cada frame de la capa custom (render/host.js)
      "runoff"    payload: estado del simulador al cambiar lluvia/suelo/escenario (hydro/state.js)
-     "biodiv"    payload: biodiv               capa de distancia al borde vegetado: prendida/apagada, calculando, resultado (biodiv/state.js) */
-export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv"];
+     "biodiv"    payload: biodiv               capa de distancia al borde vegetado: prendida/apagada, calculando, resultado (biodiv/state.js)
+     "cultivos"  payload: cultivos             simulador de cultivos: cultivo asignado por macroambiente (cultivos/state.js) */
+export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv", "cultivos"];
 
 const handlers = {};
 

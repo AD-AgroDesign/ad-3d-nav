@@ -22,6 +22,7 @@ import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/li
 import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261204";
 import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261204";
 import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261204";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261204";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -259,6 +260,17 @@ import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261204";
         return JSON.parse(JSON.stringify(biodiv));
       },
       state() { return JSON.parse(JSON.stringify(biodiv)); }
+    },
+    /* Simulador de cultivos: set({ zona1: "soja", zona2: "maiz", … }) asigna (reemplaza todo lo anterior; {} = sin cultivos) y espera
+       el reposo; state() = { asignado, zonas }. Los números de la capa (malla, texturas, plantas) salen en stats().instances.multi.cultivos. */
+    cultivos: {
+      async set(mapa) {
+        setCultivos(mapa || {}, { reemplazar: true });
+        await sleep(50);
+        await waitIdle();
+        return JSON.parse(JSON.stringify(cultivos));
+      },
+      state() { return JSON.parse(JSON.stringify(cultivos)); }
     }
   };
 })();
