@@ -1,7 +1,7 @@
-import { CROWN_PALETTE, NATURE_CLASSES, WOODY_CLASSES } from "../core/config.js?v=20261203";
-import { blobRing, normalizeGeometry, offsetRing, ringAreaHa, ringBBox, scatterInClasses } from "../core/geo.js?v=20261203";
-import { HOME_VIEW, setHomeView, state } from "../core/state.js?v=20261203";
-import { map, mapStyle } from "./style.js?v=20261203";
+import { CROWN_PALETTE, NATURE_CLASSES, WOODY_CLASSES } from "../core/config.js?v=20261204";
+import { blobRing, normalizeGeometry, offsetRing, ringAreaHa, ringBBox, scatterInClasses } from "../core/geo.js?v=20261204";
+import { HOME_VIEW, setHomeView, state } from "../core/state.js?v=20261204";
+import { map, mapStyle } from "./style.js?v=20261204";
 
 /* ---------- Carga de configuración y datos ---------- */
 /* La lista de campos y cuál abrir los resuelve auth.js contra Supabase: la base

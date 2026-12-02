@@ -6,18 +6,18 @@
      - "Mostrar capa": interruptor (patrón de ui/relief-ui.js: button[role=switch][aria-checked]).
      - Leyenda por banda con las hectáreas del escenario visible e indicador que compara SIEMPRE los dos escenarios (hoy → con diseño).
    Se puede prender junto con el simulador: las capas se apilan (decisión del dueño). */
-import { BIODIV } from "../core/config.js?v=20261203";
-import { on } from "../core/events.js?v=20261203";
-import { state } from "../core/state.js?v=20261203";
-import { biodiv, setBiodiv, setBiodivOpacity } from "../biodiv/state.js?v=20261203";
-import { registrarPanel } from "./paneles-ui.js?v=20261203";
+import { BIODIV } from "../core/config.js?v=20261204";
+import { on } from "../core/events.js?v=20261204";
+import { state } from "../core/state.js?v=20261204";
+import { biodiv, setBiodiv, setBiodivOpacity } from "../biodiv/state.js?v=20261204";
+import { registrarPanel } from "./paneles-ui.js?v=20261204";
 
 const TXT_CALC = "Calculando distancias…";
 const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan lejos queda cada parte del lote de corredores y " +
   "parches. Los polinizadores y los enemigos naturales de las plagas suelen ser más abundantes cerca de esa vegetación y " +
   "disminuir hacia el centro del lote.";
 
-const fmtPct = f => Math.round(f * 100) + " %";
+const fmtPct = f => (f * 100).toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " %";   // una cifra decimal (pedido del dueño)
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
 const rango = (a, b) => (b === Infinity ? `Más de ${a} m` : `${a} a ${b} m`);
 let btn, sw, cuerpo, estado, lista, vAntes, vDespues, opSec, opIn, opVal;
