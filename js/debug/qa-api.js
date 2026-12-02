@@ -10,18 +10,19 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261204";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261204";
-import { map } from "../map/style.js?v=20261204";
-import { setScenario } from "../map/scenario.js?v=20261204";
-import { getCamera } from "../core/camera.js?v=20261204";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261204";
-import * as hidro from "../hydro/state.js?v=20261204";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261204";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261204";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261204";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261204";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261204";
+import { HOME_VIEW, state } from "../core/state.js?v=20261205";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261205";
+import { map } from "../map/style.js?v=20261205";
+import { setScenario } from "../map/scenario.js?v=20261205";
+import { getCamera } from "../core/camera.js?v=20261205";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261205";
+import * as hidro from "../hydro/state.js?v=20261205";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261205";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261205";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261205";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261205";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261205";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261205";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -259,6 +260,17 @@ import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261204";
         return JSON.parse(JSON.stringify(biodiv));
       },
       state() { return JSON.parse(JSON.stringify(biodiv)); }
+    },
+    /* Simulador de cultivos: set({ zona1: "soja", zona2: "maiz", … }) asigna (reemplaza todo lo anterior; {} = sin cultivos) y espera
+       el reposo; state() = { asignado, zonas }. Los números de la capa (malla, texturas, plantas) salen en stats().instances.multi.cultivos. */
+    cultivos: {
+      async set(mapa) {
+        setCultivos(mapa || {}, { reemplazar: true });
+        await sleep(50);
+        await waitIdle();
+        return JSON.parse(JSON.stringify(cultivos));
+      },
+      state() { return JSON.parse(JSON.stringify(cultivos)); }
     }
   };
 })();

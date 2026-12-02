@@ -30,13 +30,13 @@
        dibuja esta capa) + polygonOffset, apoyados en heightAt, con normales del relieve para que reciban el sol
        como la ladera real. Sin terreno nada cambia. */
 import * as THREE from "three";
-import { A4_FURROWS, A4_GROUND, WOODY_BASE } from "../../core/config.js?v=20261204";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261204";
-import { quality } from "../../core/quality.js?v=20261204";
-import { map } from "../../map/style.js?v=20261204";
-import { chainShader } from "./chunks.js?v=20261204";
-import { mulberry32 } from "../../core/geo.js?v=20261204";
-import { extOpacityProp, GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261204";   // A6: relieve
+import { A4_FURROWS, A4_GROUND, WOODY_BASE } from "../../core/config.js?v=20261205";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261205";
+import { quality } from "../../core/quality.js?v=20261205";
+import { map } from "../../map/style.js?v=20261205";
+import { chainShader } from "./chunks.js?v=20261205";
+import { mulberry32 } from "../../core/geo.js?v=20261205";
+import { extOpacityProp, GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261205";   // A6: relieve
 
 /* ---------- parámetros efectivos (config + URL) ---------- */
 const DBG = params.has("qa") || params.has("debug");
@@ -842,4 +842,4 @@ export default {
 };
 
 /* A4 (water.js reutiliza la triangulación del suelo) */
-export { dedupRing, triangulatePoly, refine };   // refine: lo usa también la capa de biodiversidad (render/systems/biodiv.js)
+export { dedupRing, triangulatePoly, refine, getNoiseTex };   // getNoiseTex: la usa también el simulador de cultivos (render/systems/cultivos.js)   // refine: lo usa también la capa de biodiversidad (render/systems/biodiv.js)

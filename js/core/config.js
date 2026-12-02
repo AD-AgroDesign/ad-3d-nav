@@ -632,3 +632,34 @@ export const BIODIV = {
   renderOrder: -7.5            // después del suelo (−10), del receptor de sombras (−9) y de las manchas de sombra (−8): su profundidad no tapa sombras
 };
 /* === BIODIV: fin === */
+/* === CULTIVOS: inicio === */
+/* Programa "Simulador de cultivos": textura de cultivo por macroambiente (js/cultivos/, render/systems/cultivos.js). Es una
+   ilustración (no un dato GIS ni un modelo agronómico): la UI lo rotula como ilustrativo. Plan: docs/cultivos/PLAN.md.
+   Dibujo: variante V2 de los bocetos (dosel pintado + relieve falso + brillo de viento), elegida por el dueño el 2026-12-02. */
+export const CULTIVOS = {
+  zonas: ["zona1", "zona2", "zona3"],   // clases que el panel ofrece (macroambientes); el panel muestra solo las presentes en el GeoJSON multi
+  /* Cada cultivo: etapa más reconocible (decisión del dueño). spacing = m entre hileras; period = m que cubre el tile pintado (múltiplo
+     entero del espaciado: las hileras empalman en la costura); wind = brillo de viento;
+     rowA = oscurecimiento del entresurco (hileras analíticas); top = [color, peso] de la capa de arriba que se ve en el rasante; gain = brillo. */
+  tipos: {
+    soja:    { label: "Soja",    spacing: 0.52,  period: 4.16,  wind: 0.06, rowA: 0.18, top: ["#466f2c", 0.25], gain: 1.0, legend: "#3f7a2a" },
+    maiz:    { label: "Maíz",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.30, top: ["#6e6c3e", 0.35], gain: 0.85, legend: "#6f9a3a" },
+    trigo:   { label: "Trigo",   spacing: 0.175, period: 2.8,   wind: 0.13, rowA: 0.12, top: ["#c49a45", 0.35], gain: 0.85, legend: "#cfae55" },
+    girasol: { label: "Girasol", spacing: 0.70,  period: 5.6,   wind: 0.03, rowA: 0.22, top: ["#d6a21e", 0.25], gain: 0.95, legend: "#e9b725" }
+  },
+  orden: ["soja", "maiz", "trigo", "girasol"],   // orden del desplegable e índice del cultivo en el shader
+  /* Vigor por macroambiente (mayor PP más oscuro y parejo; menor PP más claro): multiplicador de brillo y de amarilleo. */
+  vigor: { zona1: [0.94, 0.0], zona2: [1.0, 0.05], zona3: [1.05, 0.12] },
+  texSize: { full: 512, lite: 256 },          // px del tile de cada cultivo (Baja: lite)
+  gain: 0.86,                                  // brillo general del dosel (con la luz de la escena quedaba más claro que el satélite vecino)
+  macroNoise: 0.16,                            // ± luminancia de los manchones de vigor dentro del lote (ruido de 3 escalas)
+  streak: 0.07,                                // ± luminancia de las vetas a lo largo de las hileras
+  tram: [28, 2.8, 0.45, 0.75],                 // huellas de pulverizadora: cada [0] m, trocha [1] m, ancho [2] m, intensidad [3]
+  soil: "#5a4a36",                             // color de suelo de las huellas
+  bumpM: 0.12,                                 // m de relieve falso a partir del brillo del tile
+  windSpeed: [1.6, 0.6],                       // m/s del brillo de viento (dirección x, z de escena)
+  yOffRelief: 0.4,                             // m sobre heightAt con relieve: con 0,08 asomaban cuñas de la malla de MapLibre (manchitas verdes en los bocetos; mismo valor que BIODIV)
+  polygonOffset: [-2, -4],
+  renderOrder: -9.5                            // después del suelo (−10) y antes del receptor de sombras (−9): las sombras de los árboles caen sobre el cultivo
+};
+/* === CULTIVOS: fin === */

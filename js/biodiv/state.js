@@ -8,8 +8,8 @@
      ms       tiempo del cálculo de los dos escenarios (grillas + mallas)
      opacity  opacidad propia de la capa (slider de su panel; independiente de la "Opacidad del diseño" de la tabla)
    Con la capa apagada no se calcula nada (costo cero): el cálculo corre la primera vez que se prende. */
-import { emit } from "../core/events.js?v=20261204";
-import { BIODIV } from "../core/config.js?v=20261204";
+import { emit } from "../core/events.js?v=20261205";
+import { BIODIV } from "../core/config.js?v=20261205";
 
 export const biodiv = { on: false, status: "off", result: null, ms: 0, opacity: BIODIV.opacidad.default };
 

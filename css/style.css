@@ -657,3 +657,58 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #btn-biodiv:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
 #btn-biodiv.biodiv-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
 /* === BIODIV: fin === */
+/* === CULTIVOS: inicio === panel "Simulador de cultivos" (#cultivos-panel, js/ui/cultivos-ui.js). Los desplegables calcan al de Calidad
+   (#quality-dd), con clases propias porque hay uno por macroambiente. */
+#cultivos-lista { list-style: none; margin-bottom: 12px; }
+#cultivos-lista li { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+#cultivos-lista li:last-child { border-bottom: none; }
+.cu-zona { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.cu-nombre { font-size: 13px; }
+.cu-ha { font-size: 11.5px; opacity: .7; font-variant-numeric: tabular-nums; }
+.cu-dd { position: relative; flex: none; }
+.cu-btn {
+  position: relative; display: flex; align-items: center; min-width: 100px; height: 30px;
+  padding: 0 28px 0 12px; border-radius: 8px; cursor: pointer;
+  background: rgba(255,255,255,.06); color: var(--ad-cream); font: inherit; font-size: 12.5px; font-weight: 700;
+  border: 1px solid rgba(255,255,255,.22);
+}
+.cu-dd.con-cultivo .cu-btn { background: rgba(230,185,61,.12); border-color: rgba(230,185,61,.6); }
+.cu-dd.con-cultivo .cu-current { color: var(--ad-gold); }
+.cu-btn:hover { background: rgba(230,185,61,.2); }
+.cu-btn:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+.cu-btn .dd-caret { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--ad-gold); font-size: 11px; transition: transform .25s; }
+.cu-dd.open .dd-caret { transform: translateY(-50%) rotate(180deg); }
+.cu-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 150px; z-index: 40;
+  list-style: none; padding: 4px 0;
+  background: var(--ad-green-dark); border: 1px solid rgba(230,185,61,.45); border-radius: 10px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.5);
+  opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all .22s ease; pointer-events: none;
+}
+.cu-dd.open .cu-menu { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+.cu-dd.arriba .cu-menu { top: auto; bottom: calc(100% + 6px); }
+#cultivos-lista .cu-menu li {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer;
+  color: var(--ad-cream); font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.05);
+}
+#cultivos-lista .cu-menu li:last-child { border-bottom: none; }
+#cultivos-lista .cu-menu li:hover { background: var(--ad-green-mid); }
+.cu-menu li .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: rgba(244,241,230,.35); }
+.cu-menu li .dd-name { flex: 1; }
+.cu-menu li .check { color: var(--ad-gold); font-weight: 700; visibility: hidden; }
+#cultivos-lista .cu-menu li.selected { color: var(--ad-gold); font-weight: 700; background: rgba(230,185,61,.12); }
+.cu-menu li.selected .check { visibility: visible; }
+#cultivos-quitar {
+  height: 30px; padding: 0 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12.5px;
+  background: transparent; color: var(--ad-cream); border: 1px solid rgba(255,255,255,.22);
+}
+#cultivos-quitar:hover:not(:disabled) { border-color: var(--ad-gold); color: var(--ad-gold); }
+#cultivos-quitar:disabled { opacity: .4; cursor: default; }
+#cultivos-quitar:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#cultivos-aviso { font-size: 12px; color: var(--ad-gold); margin-bottom: 8px; line-height: 1.35; }
+#cultivos-vacio { font-size: 12.5px; opacity: .75; }
+.cultivos-nota { margin-top: 12px; font-size: 11.5px; line-height: 1.4; opacity: .7; }
+#btn-cultivos { position: relative; }
+#btn-cultivos:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#btn-cultivos.cultivos-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+/* === CULTIVOS: fin === */
