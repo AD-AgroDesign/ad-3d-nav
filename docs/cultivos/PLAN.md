@@ -31,20 +31,36 @@ texturas). Cambiar un cultivo cambia un uniform (no reconstruye).
 
 Capturas: `dev/qa/cultivos.mjs` → hojas en `docs/cultivos/bocetos/`.
 
-## Etapa 2 — implementación definitiva (después de elegir)
-Se queda solo la variante elegida; panel `#cultivos-panel` + botón `#btn-cultivos` (patrón de `ui/biodiv-ui.js` y
-`ui/paneles-ui.js`); desplegable calcado de `ui/quality-dd.js`; nota ilustrativa; versión de caché nueva; merge a `claude/staging`
-para que el equipo lo pruebe; PR a `main` solo con la aprobación del dueño.
+## Etapa 2 — implementación (en staging, versión 20261205)
+El dueño eligió **V2** (2026-12-02). Se quitaron V1/V3 (`?cultivovar`, plantas 3D, sprites).
+- Panel `#cultivos-panel` + botón `#btn-cultivos` (ícono de espiga), exclusivo con los demás paneles (`ui/paneles-ui.js`). Una fila por
+  macroambiente presente en el GeoJSON multi: chip y nombre de la leyenda, superficie y desplegable calcado del de Calidad
+  (Sin cultivo · Soja · Maíz · Trigo · Girasol). Abrir el panel o elegir un cultivo en el Paisaje Actual pasa al Multifuncional y lo
+  avisa (8 s). "Quitar cultivos". Nota ilustrativa. Puntito dorado en el botón con cultivos y panel cerrado.
+- Arreglos sobre los bocetos: la capa va a 0,4 m sobre el relieve (las cuñas de la malla de MapLibre daban manchitas verdes); el girasol
+  muestra menos capítulos desde arriba (más verde, no se confunde con el trigo de lejos).
+- Se apila debajo de "Impacto en la Producción" y del simulador de escorrentía.
+- Pendiente para "cantidades variables" de macroambientes: `classify()` de `js/map/data.js` hoy reconoce z1–z3; el panel ya lista los
+  que haya, pero z4+ necesita extender `classify` y `CLASS_META` (toca colores de la leyenda: decide el dueño).
 
-Pendiente para "cantidades variables" de macroambientes: `classify()` de `js/map/data.js` hoy reconoce z1–z3; el panel ya lista
-los que haya, pero z4+ necesita extender `classify` y `CLASS_META` (toca colores de la leyenda: decide el dueño).
+### Medido (campo sintético, SwiftShader)
+| Vista | Sin cultivos | Con cultivos |
+|---|---|---|
+| General, Alta | 14 draws · 59 k tris | 15 draws · 173 k tris |
+| Rasante, Alta | 24 draws · 164 k tris | 25 draws · 278 k tris |
+| General, Baja | 11 draws · 7 k tris | 12 draws · 121 k tris |
+- Armado la primera vez: ~470 ms (malla con relieve + 4 tiles). Tiles: 5,3 MB GPU (Baja 1,3 MB). Cambiar un cultivo = un uniform.
+- Panel sin desbordes a 1440/830/500/375 px; la barra superior entra con el botón nuevo. Consola limpia.
+- Hojas: `entrega/hoja_antes_despues.jpg` (Alta A/B, Baja, sin relieve, con Impacto) y `entrega/hoja_panel.jpg`.
 
 ## Archivos
 - `js/cultivos/state.js` — estado `{ asignado, zonas }` y evento `"cultivos"` (agregado a `EVENTS`).
-- `js/render/systems/cultivos.js` — malla, tiles pintados, shader, plantas cercanas (V3). Registrado en `render/host.js`.
+- `js/render/systems/cultivos.js` — malla, tiles pintados y shader. Registrado en `render/host.js`.
+- `js/ui/cultivos-ui.js`, `#cultivos-panel`/`#btn-cultivos` en `index.html`, sección `CULTIVOS` de `css/style.css` — el panel.
 - Sección `CULTIVOS` de `js/core/config.js` — todos los diales (colores, espaciados, vigor, huellas, viento, plantas por calidad).
 - `js/debug/qa-api.js` — `__nav3d.cultivos.set({ zona1: "soja", … })`, `.state()`; números en `stats().instances.multi.cultivos`.
-- Integraciones sin cambio de comportamiento: `export` de `getNoiseTex` (`ground.js`) y de `fillPoly` (`biodiv/distance.js`).
+- Integración sin cambio de comportamiento: `export` de `getNoiseTex` (`ground.js`).
+- QA: `dev/qa/cultivos.mjs` (antes/después) y `dev/qa/panel_cultivos.mjs` (panel a 4 anchos).
 
 ## Medido en la nube (campo sintético, SwiftShader, Alta, 2026-12-02)
 | Vista | Sin cultivos | V1 / V2 | V3 |
