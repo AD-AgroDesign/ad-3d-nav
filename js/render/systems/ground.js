@@ -842,4 +842,4 @@ export default {
 };
 
 /* A4 (water.js reutiliza la triangulación del suelo) */
-export { dedupRing, triangulatePoly };
+export { dedupRing, triangulatePoly, refine };   // refine: lo usa también la capa de biodiversidad (render/systems/biodiv.js)

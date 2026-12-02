@@ -21,6 +21,7 @@ import { host } from "../render/host.js?v=20261201";
 import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261201";
 import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261201";
 import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261201";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261201";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -247,6 +248,17 @@ import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20
     preset() { return { name: presetName, state: JSON.parse(JSON.stringify(atm)) }; },
     /* Calidad: cambia el nivel real (core/quality.js) sin persistir en localStorage (determinismo). */
     qualities: LEVELS.slice(),
-    setQuality(name) { return setQuality(name, { persist: false, reload: false }); }
+    setQuality(name) { return setQuality(name, { persist: false, reload: false }); },
+    /* Biodiversidad (fase A): set(true|false) prende/apaga la capa de distancia al borde vegetado y espera el cálculo y el reposo;
+       state() devuelve { on, status, result, ms } (result: superficie por banda y % a < refM m, por escenario). */
+    biodiv: {
+      async set(on_) {
+        setBiodiv(on_);
+        while (on_ && biodiv.status !== "listo") await sleep(50);
+        await waitIdle();
+        return JSON.parse(JSON.stringify(biodiv));
+      },
+      state() { return JSON.parse(JSON.stringify(biodiv)); }
+    }
   };
 })();
