@@ -139,6 +139,14 @@
           <path d="M17.5 16.5 20.5 19.5 17.5 22"/>
         </svg>
       </button>
+      <button id="btn-biodiv" type="button" title="Impacto en la producción" aria-label="Impacto en la producción" aria-controls="biodiv-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.5 17.5 C6.5 10.5 11 6.5 18.5 5.5 C18 13 14 17.5 6.5 17.5 Z"/>
+          <path d="M4.5 19.5 L12.5 11.5"/>
+          <path d="M3 9.5 a6.5 6.5 0 0 1 3.2 -4.3" stroke-dasharray="1.6 2.2"/>
+          <path d="M14.5 21 a6.5 6.5 0 0 0 5.4 -3.6" stroke-dasharray="1.6 2.2"/>
+        </svg>
+      </button>
       <button id="btn-capture" title="Capturar imagen de la vista">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 8.5 h2.5 L8 6.5 h8 L17.5 8.5 H20 a1.5 1.5 0 0 1 1.5 1.5 v8 a1.5 1.5 0 0 1 -1.5 1.5 H4 a1.5 1.5 0 0 1 -1.5 -1.5 v-8 A1.5 1.5 0 0 1 4 8.5 Z"/>
@@ -205,6 +213,15 @@
   <div class="panel-section" id="runoff-desc">
     <h2 id="runoff-panel-title">Simulador de escorrentía</h2>
     <p class="panel-extra-sub">Ilustrativo · Pico de una lluvia</p>
+  </div>
+</aside>
+
+<!-- Panel "Impacto en la Producción" (programa Biodiversidad, fase A): hermano de #panel (uno a la vez); el contenido lo arma js/ui/biodiv-ui.js -->
+<aside id="biodiv-panel" class="panel-extra collapsed" aria-label="Impacto en la producción">
+  <button id="biodiv-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar panel de impacto en la producción" title="Cerrar panel">×</button>
+  <div class="panel-section" id="biodiv-desc">
+    <h2>Impacto en la Producción</h2>
+    <p class="panel-extra-sub">Distancia de los lotes a la vegetación · Ilustrativo</p>
   </div>
 </aside>
 

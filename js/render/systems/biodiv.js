@@ -3,7 +3,8 @@
 
    Qué dibuja: sobre los lotes agrícolas, bandas de color según la distancia a la vegetación seminatural más cercana
    (0–50, 50–100, 100–200, > 200 m), con una línea fina entre bandas. Un escenario = un draw; el fundido entre paisaje actual y
-   multifuncional lo hace el host (uFade = scenarioFade[key]), así se ve cómo el diseño acerca el hábitat a todo el lote.
+   multifuncional sigue al del host (uFade = bdFade[key]: el del escenario sin la "Opacidad del diseño" × la opacidad propia de la
+   capa), así se ve cómo el diseño acerca el hábitat a todo el lote. Se puede prender junto con el simulador (se apilan).
 
    Costo cero apagado: build() devuelve un grupo vacío. La grilla de distancia (biodiv/distance.js) y las mallas se arman recién
    la primera vez que el usuario prende la capa, en los dos escenarios a la vez (el panel compara uno contra otro).
@@ -18,7 +19,7 @@
 import * as THREE from "three";
 import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261201";
 import { on } from "../../core/events.js?v=20261201";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261201";
+import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261201";
 import { map } from "../../map/style.js?v=20261201";
 import { uniforms } from "../lighting.js?v=20261201";
 import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261201";
@@ -28,6 +29,9 @@ import { distanceField } from "../../biodiv/distance.js?v=20261201";
 import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261201";
 
 const DBG = params.has("qa") || params.has("debug");
+/* Fundido propio por escenario: el del escenario SIN el factor de la "Opacidad del diseño" (scenarioFade ya lo trae; se divide por
+   designOpacity, como hace el simulador con simFade) × la opacidad de la capa (slider de su panel). Lo actualiza update(). */
+const bdFade = { inicial: { value: 1 }, multi: { value: 1 } };
 const S = {};        // scenarioKey → { group, data, mesh, mat, tex, geometry, info }
 let ctx0 = null, built = false;
 
@@ -93,7 +97,7 @@ function makeMaterial(key, hasH, tex, df) {
       ...(hasH ? withReliefU({}) : {}),
       uCamPos: uniforms.uCamPos,
       uFogColor: uniforms.uFogColor, uFogNear: uniforms.uFogNear, uFogFar: uniforms.uFogFar, uFogMax: uniforms.uFogMax, uFogRel: uniforms.uFogRel,
-      uFade: scenarioFade[key] || { value: 1 },
+      uFade: bdFade[key] || { value: 1 },
       tDist: { value: tex },
       uDT: { value: new THREE.Vector4(df.x0, df.z0, 1 / (df.W * df.c), 1 / (df.H * df.c)) },
       uBand: { value: new THREE.Vector3(...CFG.bands) },
@@ -224,6 +228,12 @@ export default {
     group.name = "biodiv";
     S[key] = { group, data, mesh: null, info: null };
     return { object3d: group, materials: [] };   // ShaderMaterial propio: maneja su niebla y su fundido
+  },
+
+  update() {
+    if (!built || !biodiv.on) return;
+    const dOp = Math.max(0.05, appState.designOpacity || 1);
+    for (const k in bdFade) bdFade[k].value = Math.min(1, (scenarioFade[k] ? scenarioFade[k].value : 0) / dOp) * biodiv.opacity;
   },
 
   dispose() {

@@ -619,10 +619,11 @@ export const BIODIV = {
   maxCells: 2048,              // tope por lado de la textura
   bands: [50, 100, 200],       // m · umbrales de las bandas (las distancias de muestreo del monitoreo de biodiversidad: 0, 50, 100, 200 m y centro de lote)
   refM: 100,                   // m · umbral del indicador del panel ("% del área agrícola a menos de 100 m de vegetación")
-  /* Paleta secuencial cálida → fría (plasma recortado): cerca = cálido, lejos = violeta. Evita los verdes de CLASS_META y la paleta
-     turbo del simulador de escorrentía, para que no se confundan. Colores sRGB, se escriben tal cual (sin tone mapping). */
-  colors: ["#f9e04b", "#f59a3c", "#d4506a", "#5a2a8c"],
-  alpha: [0.60, 0.55, 0.50, 0.42],   // opacidad por banda (la lejana, más tenue: es "fondo", no protagonista)
+  /* Paleta del dashboard de AgroDesign (mapa "Impacto Producción"): verde junto a la vegetación → rojo lejos de ella. Allá es un
+     degradado; acá franjas de color pleno por banda (pedido del dueño). Colores sRGB, se escriben tal cual (sin tone mapping). */
+  colors: ["#2f9e44", "#a5cf6b", "#efa452", "#c9302c"],
+  alpha: [0.62, 0.58, 0.58, 0.60],   // opacidad por banda (antes de multiplicar por la opacidad del panel)
+  opacidad: { default: 1, min: 0.1, max: 1, step: 0.05 },   // slider "Opacidad de la capa" de su panel (independiente del diseño)
   line: 0.55,                  // oscurecimiento de la línea entre bandas (0 = sin línea)
   yOffRelief: 0.4,             // m sobre heightAt con relieve: con 0,08 (lo del suelo) la malla de MapLibre asomaba en cuñas por encima de la capa (QA: ?bdyoff=<m>)
   depthPrepass: true,          // con relieve: pre-pasada de profundidad contra la doble mezcla en las crestas (render/systems/biodiv.js, makeDepthMaterial)

@@ -6,10 +6,20 @@
      result   null hasta el primer cálculo; después { inicial, multi }, cada uno con
               { ha, pctRef, bands: [{ from, to, ha, pct }], hasSources, cell }
      ms       tiempo del cálculo de los dos escenarios (grillas + mallas)
+     opacity  opacidad propia de la capa (slider de su panel; independiente de la "Opacidad del diseño" de la tabla)
    Con la capa apagada no se calcula nada (costo cero): el cálculo corre la primera vez que se prende. */
 import { emit } from "../core/events.js?v=20261201";
+import { BIODIV } from "../core/config.js?v=20261201";
 
-export const biodiv = { on: false, status: "off", result: null, ms: 0 };
+export const biodiv = { on: false, status: "off", result: null, ms: 0, opacity: BIODIV.opacidad.default };
+
+/* Solo visual: no recalcula nada. Acotada a BIODIV.opacidad. */
+export function setBiodivOpacity(v) {
+  const o = BIODIV.opacidad, n = Number(v);
+  biodiv.opacity = Math.min(o.max, Math.max(o.min, Number.isFinite(n) ? n : o.default));
+  emit("biodiv", biodiv);
+  return biodiv.opacity;
+}
 
 export function setBiodiv(on) {
   on = !!on;

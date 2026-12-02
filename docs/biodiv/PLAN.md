@@ -29,7 +29,12 @@ empezando por lo que sí se sabe con certeza: la geometría del diseño.
   **Costo cero apagada**: no calcula ni dibuja nada hasta que se prende por primera vez.
   Con relieve lleva una pre-pasada de profundidad (ver el comentario de `makeDepthMaterial`: sin ella, en el rasante, los
   rayos que rozan una cresta cortaban la capa dos veces y la mezclaban doble).
-- `js/ui/biodiv-ui.js`: bloque "Biodiversidad" del panel principal, debajo de "Impacto del diseño".
+- `js/ui/biodiv-ui.js` + `#biodiv-panel` / `#btn-biodiv` en `index.html`: panel propio **"Impacto en la Producción"**, exclusivo con
+  la tabla, el simulador y los ajustes (`paneles-ui.js`), con "Opacidad de la capa" (propia: no la mueve la "Opacidad del
+  diseño"; el render divide el fundido del escenario por `designOpacity`, como `simFade` del simulador), interruptor, leyenda
+  por banda, indicador hoy → con diseño y nota "ilustrativo". Puntito dorado en el botón si la capa está prendida con el panel cerrado.
+- Paleta: la del mapa "Impacto Producción" del dashboard de AgroDesign (verde cerca → rojo lejos), en franjas de color pleno.
+- Se puede prender junto con el simulador de escorrentía: se apilan (la capa queda por encima del agua sobre los lotes).
 - Diales en la sección `BIODIV` de `js/core/config.js`. QA: `__nav3d.biodiv.set(true|false)`, `__nav3d.biodiv.state()`,
   `?bdyoff=<m>`, `?bdpo=<factor>,<unidades>`.
 
@@ -40,8 +45,8 @@ empezando por lo que sí se sabe con certeza: la geometría del diseño.
   ~0,6 s la primera vez (grilla ~40 ms, el resto es la malla con relieve).
 - Fps: los mide el dueño con `?fps`.
 
-## Preguntas abiertas para el dueño
-1. ¿"Bajo en recuperación" y "Ganadería" cuentan como vegetación seminatural? Hoy no (solo corredores y parches, igual que
-   "Naturaleza" en el panel).
-2. ¿El bloque queda en el panel principal o pasa a un panel propio con botón en la barra, como el simulador?
-3. ¿Se apagan mutuamente la capa de biodiversidad y el simulador de escorrentía? Hoy se pueden prender juntos y se apilan.
+## Decisiones del dueño (2026-12-02)
+- Panel propio con botón y slider de opacidad, como el simulador. Nombre: "Impacto en la Producción" (como en el dashboard).
+- Paleta del dashboard, pero en franjas plenas (no degradado).
+- La capa y el simulador se prenden por separado; si se apilan, el dueño evalúa cómo se ve.
+- "Bajo en recuperación" y "Ganadería" NO cuentan como vegetación seminatural.
