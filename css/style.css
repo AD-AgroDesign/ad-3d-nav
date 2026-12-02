@@ -683,9 +683,11 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
   list-style: none; padding: 4px 0;
   background: var(--ad-green-dark); border: 1px solid rgba(230,185,61,.45); border-radius: 10px;
   box-shadow: 0 14px 40px rgba(0,0,0,.5);
-  opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all .22s ease; pointer-events: none;
+  display: none;   /* cerrado sin ocupar lugar: con visibility:hidden los menús de abajo estiraban el panel y aparecía una barra de scroll */
 }
-.cu-dd.open .cu-menu { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+.cu-dd.open .cu-menu { display: block; animation: cu-abrir .22s ease; }
+@keyframes cu-abrir { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .cu-dd.open .cu-menu { animation: none; } }
 .cu-dd.arriba .cu-menu { top: auto; bottom: calc(100% + 6px); }
 #cultivos-lista .cu-menu li {
   display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer;
