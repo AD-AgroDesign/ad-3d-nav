@@ -6,12 +6,12 @@
      - Los macroambientes solo existen en el Paisaje Multifuncional (decisión del dueño): si el panel se abre o se elige un cultivo
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261205";
-import { on } from "../core/events.js?v=20261205";
-import { state } from "../core/state.js?v=20261205";
-import { setScenario } from "../map/scenario.js?v=20261205";
-import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261205";
-import { registrarPanel } from "./paneles-ui.js?v=20261205";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261206";
+import { on } from "../core/events.js?v=20261206";
+import { state } from "../core/state.js?v=20261206";
+import { setScenario } from "../map/scenario.js?v=20261206";
+import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261206";
+import { registrarPanel } from "./paneles-ui.js?v=20261206";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Muestra cómo se vería cada macroambiente con el cultivo elegido, " +
   "en su etapa más reconocible (soja en pleno desarrollo, maíz con panoja, trigo espigado y girasol en flor).";
@@ -61,11 +61,12 @@ function desplegable(zona, nombre) {
     e.stopPropagation();
     const abrir = !dd.classList.contains("open");
     for (const m of menus) if (m.dd !== dd) m.cerrar();
-    if (abrir) {   // el panel recorta (overflow-y): si el menú no entra debajo del botón, se abre hacia arriba
-      const lim = panel.getBoundingClientRect().bottom;
-      dd.classList.toggle("arriba", b.getBoundingClientRect().bottom + menu.offsetHeight + 10 > lim);
-    }
     dd.classList.toggle("open", abrir); b.setAttribute("aria-expanded", String(abrir));
+    if (abrir) {   // el panel recorta (overflow-y): si el menú no entra debajo del botón y sí arriba, se abre hacia arriba
+      // (se mide ya abierto: cerrado es display:none, así no estira el área desplazable del panel y no aparece la barra de scroll)
+      const pr = panel.getBoundingClientRect(), br = b.getBoundingClientRect(), h = menu.offsetHeight + 10;
+      dd.classList.toggle("arriba", br.bottom + h > pr.bottom && br.top - h >= pr.top);
+    }
   });
   menus.push({ dd, zona, sync, cerrar });
   sync();
