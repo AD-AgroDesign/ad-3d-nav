@@ -4,8 +4,9 @@
      "preset"    payload: { name }             modo de hora (A1, Ola 3; todavía nadie lo emite)
      "quality"   payload: quality              al cambiar el nivel de calidad (core/quality.js)
      "frame"     payload: frame                cada frame de la capa custom (render/host.js)
-     "runoff"    payload: estado del simulador al cambiar lluvia/suelo/escenario (hydro/state.js) */
-export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff"];
+     "runoff"    payload: estado del simulador al cambiar lluvia/suelo/escenario (hydro/state.js)
+     "biodiv"    payload: biodiv               capa de distancia al borde vegetado: prendida/apagada, calculando, resultado (biodiv/state.js) */
+export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv"];
 
 const handlers = {};
 

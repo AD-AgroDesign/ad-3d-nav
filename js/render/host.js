@@ -32,6 +32,7 @@ import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrow
 import shadows from "./systems/shadows.js?v=20261201";   // A3: sombras de árboles (pase propio + receptor + blobs)
 import fauna from "./systems/fauna.js?v=20261201";   // A5: aves y polinizadores
 import runoff from "./systems/runoff.js?v=20261201"; // F2: simulador de escorrentía (inerte con el simulador apagado)
+import biodiv from "./systems/biodiv.js?v=20261201";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
 
 const SCENARIOS = ["inicial", "multi"];
 
@@ -222,3 +223,4 @@ host.register(water);   // A4: agua
 host.register(shadows);   // A3
 host.register(fauna);   // A5
 host.register(runoff);  // F2
+host.register(biodiv);   // Biodiversidad: al final (su orden de dibujo lo fija renderOrder, no el registro)

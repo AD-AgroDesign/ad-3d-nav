@@ -19,6 +19,7 @@ import "./ui/presets-ui.js?v=20261201";   // A1 (3.1): botones de modo de hora
 import "./ui/runoff-ui.js?v=20261201";    // F2: bloque "Simulador de escorrentía" (se arma solo al importarse)
 import "./debug/fps.js?v=20261201";
 import "./debug/qa-api.js?v=20261201";
+import "./ui/biodiv-ui.js?v=20261201";   // Biodiversidad (fase A): bloque del panel con la distancia al borde vegetado
 
 /* Con ?debug se exponen el mapa, su estilo y el estado en window (inspección desde
    la consola). Antes vivía junto a la creación del mapa en main.js. */
