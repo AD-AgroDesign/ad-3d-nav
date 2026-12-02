@@ -20,6 +20,7 @@ import "./ui/runoff-ui.js?v=20261204";    // F2: bloque "Simulador de escorrent�
 import "./debug/fps.js?v=20261204";
 import "./debug/qa-api.js?v=20261204";
 import "./ui/biodiv-ui.js?v=20261204";   // Biodiversidad (fase A): bloque del panel con la distancia al borde vegetado
+import "./ui/cultivos-ui.js?v=20261204";   // Simulador de cultivos: panel con un desplegable por macroambiente
 
 /* Con ?debug se exponen el mapa, su estilo y el estado en window (inspección desde
    la consola). Antes vivía junto a la creación del mapa en main.js. */
