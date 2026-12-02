@@ -2,7 +2,7 @@
    Contrato del host: ARQUITECTURA.md §2 (docs/hidro). Diales: BIODIV en core/config.js. Plan: docs/biodiv/PLAN.md.
 
    Qué dibuja: sobre los lotes agrícolas, bandas de color según la distancia a la vegetación seminatural más cercana
-   (0–50, 50–100, 100–200, > 200 m), con una línea fina entre bandas. Un escenario = un draw; el fundido entre paisaje actual y
+   (0–50, 50–100, 100–200, 200–300, > 300 m), con una línea fina entre bandas. Un escenario = un draw; el fundido entre paisaje actual y
    multifuncional sigue al del host (uFade = bdFade[key]: el del escenario sin la "Opacidad del diseño" × la opacidad propia de la
    capa), así se ve cómo el diseño acerca el hábitat a todo el lote. Se puede prender junto con el simulador (se apilan).
 
@@ -11,22 +11,22 @@
 
    Malla: los polígonos agrícolas triangulados igual que el suelo (triangulatePoly de ground.js; la geometría GIS no se toca) y,
    con relieve, refinados con el mismo criterio (arista máxima + flecha contra heightAt) para no quedar por debajo del terreno.
-   La distancia va en una textura R8 (metros, tope 255) que el fragmento muestrea en coordenadas de mundo: las bandas salen
+   La distancia va en una textura R8 (BIODIV.texStepM m por unidad: con 2 m, tope 510 m) que el fragmento muestrea en coordenadas de mundo: las bandas salen
    nítidas aunque los triángulos sean grandes. Relieve vivo: el vertex shader resta a6Low (sigue al factor k sin recargar).
    Orden de dibujo: BIODIV.renderOrder (−7,5) = después del suelo, del receptor de sombras (−9) y de las manchas de sombra (−8):
    las sombras de los árboles se ven a través de la capa. Con relieve lleva una pre-pasada de profundidad (ver makeDepthMaterial).
    Sin animación: no pide repintado en reposo (solo un triggerRepaint al prender/apagar). */
 import * as THREE from "three";
-import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261202";
-import { on } from "../../core/events.js?v=20261202";
-import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261202";
-import { map } from "../../map/style.js?v=20261202";
-import { uniforms } from "../lighting.js?v=20261202";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261202";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261202";
-import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261202";
-import { distanceField } from "../../biodiv/distance.js?v=20261202";
-import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261202";
+import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261203";
+import { on } from "../../core/events.js?v=20261203";
+import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261203";
+import { map } from "../../map/style.js?v=20261203";
+import { uniforms } from "../lighting.js?v=20261203";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261203";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261203";
+import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261203";
+import { distanceField } from "../../biodiv/distance.js?v=20261203";
+import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261203";
 
 const DBG = params.has("qa") || params.has("debug");
 /* Fundido propio por escenario: el del escenario SIN el factor de la "Opacidad del diseño" (scenarioFade ya lo trae; se divide por
@@ -44,23 +44,25 @@ const VS =
 const FS =
   "precision highp float;\n" +
   "varying vec3 vWp;\n" +
-  "uniform sampler2D tDist;\nuniform vec4 uDT;\nuniform vec3 uBand;\n" +
-  "uniform vec3 uC0;\nuniform vec3 uC1;\nuniform vec3 uC2;\nuniform vec3 uC3;\nuniform vec4 uA;\nuniform float uLine;\n" +
+  "uniform sampler2D tDist;\nuniform vec4 uDT;\nuniform vec4 uBand;\nuniform float uStep;\n" +
+  "uniform vec3 uC0;\nuniform vec3 uC1;\nuniform vec3 uC2;\nuniform vec3 uC3;\nuniform vec3 uC4;\nuniform vec4 uA;\nuniform float uA4;\nuniform float uLine;\n" +
   "uniform vec3 uCamPos;\nuniform float uFade;\n" +
   GLSL_FOG_UNIFORMS + GLSL_ADFOG +
   "void main() {\n" +
-  "  float d = texture2D(tDist, (vWp.xz - uDT.xy) * uDT.zw).r * 255.0;\n" +   // metros (la textura satura en 255: todo eso es la última banda)
+  "  float d = texture2D(tDist, (vWp.xz - uDT.xy) * uDT.zw).r * 255.0 * uStep;\n" +   // metros (la textura satura en 255·uStep: todo eso es la última banda)
   "  float aa = max(fwidth(d), 1e-3);\n" +                                     // ancho de un píxel en metros: bordes y líneas sin escalones
   "  float s0 = smoothstep(uBand.x - aa, uBand.x + aa, d);\n" +
   "  float s1 = smoothstep(uBand.y - aa, uBand.y + aa, d);\n" +
   "  float s2 = smoothstep(uBand.z - aa, uBand.z + aa, d);\n" +
-  "  vec3 col = mix(mix(mix(uC0, uC1, s0), uC2, s1), uC3, s2);\n" +
-  "  float a = mix(mix(mix(uA.x, uA.y, s0), uA.z, s1), uA.w, s2);\n" +
+  "  float s3 = smoothstep(uBand.w - aa, uBand.w + aa, d);\n" +
+  "  vec3 col = mix(mix(mix(mix(uC0, uC1, s0), uC2, s1), uC3, s2), uC4, s3);\n" +
+  "  float a = mix(mix(mix(mix(uA.x, uA.y, s0), uA.z, s1), uA.w, s2), uA4, s3);\n" +
   // línea entre bandas de ~1,2 px (se mide en píxeles con fwidth: igual de fina de cerca y de lejos)
   "  float ln = 0.0;\n" +
   "  ln = max(ln, 1.0 - smoothstep(0.6, 1.4, abs(d - uBand.x) / aa));\n" +
   "  ln = max(ln, 1.0 - smoothstep(0.6, 1.4, abs(d - uBand.y) / aa));\n" +
   "  ln = max(ln, 1.0 - smoothstep(0.6, 1.4, abs(d - uBand.z) / aa));\n" +
+  "  ln = max(ln, 1.0 - smoothstep(0.6, 1.4, abs(d - uBand.w) / aa));\n" +
   "  col *= 1.0 - uLine * ln;\n" +
   "  a = mix(a, max(a, 0.85), ln * uLine);\n" +
   "  a *= uFade;\n" +
@@ -100,10 +102,10 @@ function makeMaterial(key, hasH, tex, df) {
       uFade: bdFade[key] || { value: 1 },
       tDist: { value: tex },
       uDT: { value: new THREE.Vector4(df.x0, df.z0, 1 / (df.W * df.c), 1 / (df.H * df.c)) },
-      uBand: { value: new THREE.Vector3(...CFG.bands) },
-      uC0: { value: srgbVec(CFG.colors[0]) }, uC1: { value: srgbVec(CFG.colors[1]) },
-      uC2: { value: srgbVec(CFG.colors[2]) }, uC3: { value: srgbVec(CFG.colors[3]) },
-      uA: { value: new THREE.Vector4(...CFG.alpha) },
+      uBand: { value: new THREE.Vector4(...CFG.bands) }, uStep: { value: CFG.texStepM },
+      uC0: { value: srgbVec(CFG.colors[0]) }, uC1: { value: srgbVec(CFG.colors[1]) }, uC2: { value: srgbVec(CFG.colors[2]) },
+      uC3: { value: srgbVec(CFG.colors[3]) }, uC4: { value: srgbVec(CFG.colors[4]) },
+      uA: { value: new THREE.Vector4(...CFG.alpha.slice(0, 4)) }, uA4: { value: CFG.alpha[4] },
       uLine: { value: CFG.line }
     }
   });
@@ -183,7 +185,7 @@ function buildAll() {
     if (!df || !df.targetCells) { s.info = { tris: 0, ms: Math.round(performance.now() - tk) }; continue; }
     const tdk = performance.now();
     const px = new Uint8Array(df.W * df.H);
-    for (let k = 0; k < px.length; k++) { const d = df.dist[k]; px[k] = d >= 255 ? 255 : Math.round(d); }
+    for (let k = 0; k < px.length; k++) { const u = df.dist[k] / CFG.texStepM; px[k] = u >= 255 ? 255 : Math.round(u); }
     const tex = new THREE.DataTexture(px, df.W, df.H, THREE.RedFormat, THREE.UnsignedByteType);
     tex.unpackAlignment = 1; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;

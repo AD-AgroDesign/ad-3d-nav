@@ -52,4 +52,12 @@ t("campos grandes: la celda crece para no pasar el tope de la textura", () => {
   assert.ok(Math.abs(r.pctWithin(100) - 100 / 19950) < 0.002);
 });
 
+t("cinco franjas (umbrales de la UI: 50, 100, 200, 300) y % a menos de 200 m", () => {
+  const r = distanceField({ sources: [[rect(0, 0, 40, 1000)]], targets: [[rect(40, 0, 1040, 1000)]], cell: 4, bands: [50, 100, 200, 300] });
+  assert.equal(r.bandCells.length, 5);
+  const f = r.bandCells.map(n => n / r.targetCells);
+  for (const [i, e] of [[0, 0.05], [1, 0.05], [2, 0.10], [3, 0.10], [4, 0.70]]) assert.ok(Math.abs(f[i] - e) < 0.006, f.join(","));
+  assert.ok(Math.abs(r.pctWithin(200) - 0.20) < 0.006);
+});
+
 console.log(`\n${ok} tests ok`);
