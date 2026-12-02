@@ -13,7 +13,7 @@ empezando por lo que sí se sabe con certeza: la geometría del diseño.
 ## Fases
 | Fase | Qué se ve | Datos | Estado |
 |---|---|---|---|
-| **A** | Distancia de cada lote agrícola al borde vegetado más cercano (bandas 0–50, 50–100, 100–200, > 200 m) e indicador "% del área agrícola a < 100 m de vegetación", hoy → con diseño | Solo el GeoJSON | **en staging (esta entrega)** |
+| **A** | Distancia de cada lote agrícola al borde vegetado más cercano (franjas 0–50, 50–100, 100–200, 200–300, > 300 m) e indicador "% del área agrícola a < 200 m de vegetación", hoy → con diseño | Solo el GeoJSON | **en staging (esta entrega)** |
 | B | Estaciones de muestreo en 3D con popup (riqueza, abundancia, n, campaña) y selector de campaña/estación | JSON privado por campo en `gis3d` (pedir coordenadas a los investigadores) | propuesta |
 | C | Superficie estimada (curva de decaimiento con la distancia ajustada a los modelos), vista Diferencia, desvanecida lejos de las estaciones | B + modelo | propuesta, con ≥ 2 campañas |
 | D | Fauna guiada por el dato (densidad de polinizadores por temporada) | B | propuesta, toca diseño de fauna: decide el dueño |
@@ -41,7 +41,7 @@ empezando por lo que sí se sabe con certeza: la geometría del diseño.
 ## Medido en la nube (campo sintético, SwiftShader)
 - Apagada: capturas idénticas a staging (diff 0,000 % en 6 vistas) y `stats()` iguales.
 - Prendida: +2 draws por escenario visible con relieve (color + pre-pasada), +1 sin relieve; ~110 k triángulos por
-  escenario con relieve (misma densidad que el suelo); textura 687×599 R8 (~0,4 MB). Cálculo de los dos escenarios:
+  escenario con relieve (misma densidad que el suelo); textura 687×599 R8 (~0,4 MB, 2 m por unidad, tope 510 m). Cálculo de los dos escenarios:
   ~0,6 s la primera vez (grilla ~40 ms, el resto es la malla con relieve).
 - Fps: los mide el dueño con `?fps`.
 
@@ -50,3 +50,5 @@ empezando por lo que sí se sabe con certeza: la geometría del diseño.
 - Paleta del dashboard, pero en franjas plenas (no degradado).
 - La capa y el simulador se prenden por separado; si se apilan, el dueño evalúa cómo se ve.
 - "Bajo en recuperación" y "Ganadería" NO cuentan como vegetación seminatural.
+- Indicador a 200 m (distancia de referencia de la base científica de AgroDesign) y 5 franjas: verde oscuro, verde claro,
+  amarillo (100–200 m), naranja (200–300 m) y rojo (> 300 m).
