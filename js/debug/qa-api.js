@@ -10,18 +10,18 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261201";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261201";
-import { map } from "../map/style.js?v=20261201";
-import { setScenario } from "../map/scenario.js?v=20261201";
-import { getCamera } from "../core/camera.js?v=20261201";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261201";
-import * as hidro from "../hydro/state.js?v=20261201";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261201";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261201";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261201";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261201";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261201";
+import { HOME_VIEW, state } from "../core/state.js?v=20261202";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261202";
+import { map } from "../map/style.js?v=20261202";
+import { setScenario } from "../map/scenario.js?v=20261202";
+import { getCamera } from "../core/camera.js?v=20261202";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261202";
+import * as hidro from "../hydro/state.js?v=20261202";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261202";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261202";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261202";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261202";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261202";
 
 (() => {
   const _q = new URLSearchParams(location.search);
