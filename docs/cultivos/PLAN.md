@@ -45,3 +45,15 @@ los que haya, pero z4+ necesita extender `classify` y `CLASS_META` (toca colores
 - Sección `CULTIVOS` de `js/core/config.js` — todos los diales (colores, espaciados, vigor, huellas, viento, plantas por calidad).
 - `js/debug/qa-api.js` — `__nav3d.cultivos.set({ zona1: "soja", … })`, `.state()`; números en `stats().instances.multi.cultivos`.
 - Integraciones sin cambio de comportamiento: `export` de `getNoiseTex` (`ground.js`) y de `fillPoly` (`biodiv/distance.js`).
+
+## Medido en la nube (campo sintético, SwiftShader, Alta, 2026-12-02)
+| Vista | Sin cultivos | V1 / V2 | V3 |
+|---|---|---|---|
+| General (home) | 14 draws · 59 k tris | 15 draws · 173 k tris | igual que V2 (sin plantas por la altura) |
+| Rasante en soja | 24 draws · 164 k tris | 25 draws · 278 k tris | 26 draws · 514 k tris (29 600 plantas, re-esparcido 27 ms) |
+- Armado la primera vez que se asigna un cultivo: ~360 ms (malla con relieve ~330 ms + 4 tiles ~120 ms). Después, cambiar un cultivo = un uniform.
+- GPU: 4 tiles de 512² con mipmaps ≈ 5,3 MB (Baja: 256²). Consola limpia en las tres variantes.
+- Los fps los mide el dueño con `?fps` (SwiftShader no sirve para medir tiempos de frame).
+
+Hojas: `bocetos/hoja_comparativa.jpg` (cada cultivo, rasante y cerca, V1 · V2 · V3), `bocetos/hoja_V1.jpg`, `hoja_V2.jpg`, `hoja_V3.jpg`
+(media, cerca y rasante por cultivo) y `bocetos/hoja_general.jpg` (vista general y referencia sin cultivos).
