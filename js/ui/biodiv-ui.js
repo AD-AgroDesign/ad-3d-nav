@@ -3,14 +3,15 @@
    igual que el del simulador de escorrentía. Solo DOM y eventos: el estado vive en biodiv/state.js y el cálculo y el dibujo en
    render/systems/biodiv.js.
      - "Opacidad de la capa": opacidad propia, independiente de la "Opacidad del diseño" de la tabla (deshabilitada con la capa apagada).
+     - "Franjas | Continuo": cómo se pinta la distancia (franjas de color pleno o degradado verde → amarillo → rojo).
      - "Mostrar capa": interruptor (patrón de ui/relief-ui.js: button[role=switch][aria-checked]).
      - Leyenda por banda con las hectáreas del escenario visible e indicador que compara SIEMPRE los dos escenarios (hoy → con diseño).
    Se puede prender junto con el simulador: las capas se apilan (decisión del dueño). */
-import { BIODIV } from "../core/config.js?v=20261204";
-import { on } from "../core/events.js?v=20261204";
-import { state } from "../core/state.js?v=20261204";
-import { biodiv, setBiodiv, setBiodivOpacity } from "../biodiv/state.js?v=20261204";
-import { registrarPanel } from "./paneles-ui.js?v=20261204";
+import { BIODIV } from "../core/config.js?v=20261205";
+import { on } from "../core/events.js?v=20261205";
+import { state } from "../core/state.js?v=20261205";
+import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo } from "../biodiv/state.js?v=20261205";
+import { registrarPanel } from "./paneles-ui.js?v=20261205";
 
 const TXT_CALC = "Calculando distancias…";
 const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan lejos queda cada parte del lote de corredores y " +
@@ -20,7 +21,7 @@ const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan
 const fmtPct = f => (f * 100).toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " %";   // una cifra decimal (pedido del dueño)
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
 const rango = (a, b) => (b === Infinity ? `Más de ${a} m` : `${a} a ${b} m`);
-let btn, sw, cuerpo, estado, lista, vAntes, vDespues, opSec, opIn, opVal;
+let seg, degr, btn, sw, cuerpo, estado, lista, vAntes, vDespues, opSec, opIn, opVal;
 
 function armar() {
   const panel = document.getElementById("biodiv-panel");
@@ -37,10 +38,15 @@ function armar() {
   const sec = document.createElement("div");
   sec.className = "panel-section"; sec.id = "biodiv-section";
   sec.innerHTML =
-    '<div id="biodiv-fila"><span id="biodiv-label">Distancia al borde vegetado</span>' +
+    '<div id="biodiv-fila"><span id="biodiv-label">Distancia al borde de naturaleza</span>' +
     '<button type="button" id="biodiv-sw" role="switch" aria-checked="false" aria-labelledby="biodiv-label"><span class="biodiv-knob"></span></button></div>' +
     '<div id="biodiv-cuerpo" hidden>' +
     '  <p id="biodiv-estado" role="status" hidden></p>' +
+    '  <div id="biodiv-seg" role="group" aria-label="Forma de la escala">' +
+    '    <button type="button" class="biodiv-btn" data-modo="franjas">Franjas</button>' +
+    '    <button type="button" class="biodiv-btn" data-modo="continuo">Continuo</button>' +
+    '  </div>' +
+    '  <div id="biodiv-degradado" hidden><div class="biodiv-barra"></div><div class="biodiv-marcas"></div></div>' +
     '  <ul id="biodiv-leyenda"></ul>' +
     '  <p class="biodiv-ind-titulo"></p>' +
     '  <div class="impact-row">' +
@@ -59,6 +65,18 @@ function armar() {
   sec.querySelector(".biodiv-ind-titulo").textContent = `Superficie agrícola a menos de ${BIODIV.refM} m de vegetación`;
   sec.querySelector(".biodiv-nota").textContent = NOTA;
   sw.addEventListener("click", () => setBiodiv(!biodiv.on));
+  seg = sec.querySelector("#biodiv-seg");
+  for (const b of seg.querySelectorAll(".biodiv-btn")) b.addEventListener("click", () => setBiodivModo(b.dataset.modo));
+  // barra del modo continuo: mismos colores y cortes que el shader (verde en c0, amarillo en c1, rojo desde c2); marcas cada 100 m
+  degr = sec.querySelector("#biodiv-degradado");
+  const [c0, c1, c2] = BIODIV.continuo, C = BIODIV.colors, pos = m => ((m - c0) / (c2 - c0) * 100).toFixed(2) + "%";
+  degr.querySelector(".biodiv-barra").style.background = `linear-gradient(90deg, ${C[0]} 0%, ${C[2]} ${pos(c1)}, ${C[4]} 100%)`;
+  const marcas = degr.querySelector(".biodiv-marcas");
+  for (let m = c0; m <= c2; m += 100) {
+    const s = document.createElement("span");
+    s.style.left = pos(m); s.textContent = m === c2 ? `${m}+ m` : m === c0 ? `${m} m` : String(m);
+    marcas.appendChild(s);
+  }
 
   panel.append(opSec, sec);
   btn = document.getElementById("btn-biodiv");
@@ -83,6 +101,8 @@ function pintar() {
   const calc = biodiv.status === "calculando" || !biodiv.result;
   estado.hidden = !calc; estado.textContent = calc ? TXT_CALC : "";
   lista.hidden = calc;
+  for (const b of seg.querySelectorAll(".biodiv-btn")) b.setAttribute("aria-pressed", String(b.dataset.modo === biodiv.modo));
+  degr.hidden = calc || biodiv.modo !== "continuo";
   if (calc) { vAntes.textContent = vDespues.textContent = "–"; return; }
   const r = biodiv.result, act = r[state.scenario] || r.inicial;
   lista.innerHTML = "";

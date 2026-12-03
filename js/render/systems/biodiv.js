@@ -17,16 +17,16 @@
    las sombras de los árboles se ven a través de la capa. Con relieve lleva una pre-pasada de profundidad (ver makeDepthMaterial).
    Sin animación: no pide repintado en reposo (solo un triggerRepaint al prender/apagar). */
 import * as THREE from "three";
-import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261204";
-import { on } from "../../core/events.js?v=20261204";
-import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261204";
-import { map } from "../../map/style.js?v=20261204";
-import { uniforms } from "../lighting.js?v=20261204";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261204";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261204";
-import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261204";
-import { distanceField } from "../../biodiv/distance.js?v=20261204";
-import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261204";
+import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261205";
+import { on } from "../../core/events.js?v=20261205";
+import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261205";
+import { map } from "../../map/style.js?v=20261205";
+import { uniforms } from "../lighting.js?v=20261205";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261205";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261205";
+import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261205";
+import { distanceField } from "../../biodiv/distance.js?v=20261205";
+import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261205";
 
 const DBG = params.has("qa") || params.has("debug");
 /* Fundido propio por escenario: el del escenario SIN el factor de la "Opacidad del diseño" (scenarioFade ya lo trae; se divide por
@@ -46,7 +46,7 @@ const FS =
   "varying vec3 vWp;\n" +
   "uniform sampler2D tDist;\nuniform vec4 uDT;\nuniform vec4 uBand;\nuniform float uStep;\n" +
   "uniform vec3 uC0;\nuniform vec3 uC1;\nuniform vec3 uC2;\nuniform vec3 uC3;\nuniform vec3 uC4;\nuniform vec4 uA;\nuniform float uA4;\nuniform float uLine;\n" +
-  "uniform vec3 uCamPos;\nuniform float uFade;\n" +
+  "uniform vec3 uCamPos;\nuniform float uFade;\nuniform float uModo;\nuniform vec3 uCont;\n" +
   GLSL_FOG_UNIFORMS + GLSL_ADFOG +
   "void main() {\n" +
   "  float d = texture2D(tDist, (vWp.xz - uDT.xy) * uDT.zw).r * 255.0 * uStep;\n" +   // metros (la textura satura en 255·uStep: todo eso es la última banda)
@@ -65,6 +65,14 @@ const FS =
   "  ln = max(ln, 1.0 - smoothstep(0.6, 1.4, abs(d - uBand.w) / aa));\n" +
   "  col *= 1.0 - uLine * ln;\n" +
   "  a = mix(a, max(a, 0.85), ln * uLine);\n" +
+  // modo "Continuo": verde (uC0) → amarillo (uC2) → rojo (uC4) entre los cortes uCont, sin líneas. Se mezcla en sRGB, igual que el
+  // degradado CSS de la leyenda. uModo es 0 o 1: el mix elige uno de los dos sin bifurcar el shader.
+  "  float t1 = clamp((d - uCont.x) / (uCont.y - uCont.x), 0.0, 1.0);\n" +
+  "  float t2 = clamp((d - uCont.y) / (uCont.z - uCont.y), 0.0, 1.0);\n" +
+  "  vec3 cc = mix(mix(uC0, uC2, t1), uC4, t2);\n" +
+  "  float ac = mix(mix(uA.x, uA.z, t1), uA4, t2);\n" +
+  "  col = mix(col, cc, uModo);\n" +
+  "  a = mix(a, ac, uModo);\n" +
   "  a *= uFade;\n" +
   "  if (a < 0.003) discard;\n" +
   "  gl_FragColor = vec4(col, a);\n" +   // colores sRGB de la leyenda, tal cual (sin tone mapping: la capa es un dato, no un material)
@@ -91,6 +99,8 @@ function makeDepthMaterial(color) {
   return m;
 }
 
+const uModo = { value: biodiv.modo === "continuo" ? 1 : 0 };   // compartido por los dos escenarios
+
 function makeMaterial(key, hasH, tex, df) {
   const m = new THREE.ShaderMaterial({
     vertexShader: hasH ? GLSL_DECL + VS : VS.replace("  w.y -= a6Low(w.xz);\n", ""),
@@ -106,7 +116,8 @@ function makeMaterial(key, hasH, tex, df) {
       uC0: { value: srgbVec(CFG.colors[0]) }, uC1: { value: srgbVec(CFG.colors[1]) }, uC2: { value: srgbVec(CFG.colors[2]) },
       uC3: { value: srgbVec(CFG.colors[3]) }, uC4: { value: srgbVec(CFG.colors[4]) },
       uA: { value: new THREE.Vector4(...CFG.alpha.slice(0, 4)) }, uA4: { value: CFG.alpha[4] },
-      uLine: { value: CFG.line }
+      uLine: { value: CFG.line },
+      uModo: uModo, uCont: { value: new THREE.Vector3(...CFG.continuo) }
     }
   });
   m.toneMapped = false;
@@ -208,6 +219,7 @@ function buildAll() {
 }
 
 function applyVisible() {
+  uModo.value = biodiv.modo === "continuo" ? 1 : 0;
   for (const key in S) { const s = S[key]; if (s.mesh) s.mesh.visible = biodiv.on; if (s.pre) s.pre.visible = biodiv.on; }
   if (map) map.triggerRepaint();
 }

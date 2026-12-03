@@ -14,25 +14,25 @@
    Todos los métodos salvo id y build son opcionales.
    ctx = { THREE, toScene, heightAt, quality, shaderlib, uniforms, config, rng }. */
 import * as THREE from "three";
-import * as config from "../core/config.js?v=20261204";
-import { updateCamera } from "../core/camera.js?v=20261204";
-import { emit, hasListeners, on } from "../core/events.js?v=20261204";
-import { mulberry32 } from "../core/geo.js?v=20261204";
-import { quality } from "../core/quality.js?v=20261204";
-import { HOME_VIEW, state } from "../core/state.js?v=20261204";
-import { applyCampoLighting, applyRenderSettings, createLights, uniforms, updateFog } from "./lighting.js?v=20261204";   // A1: updateFog (niebla)
-import { idleDriver } from "./idle.js?v=20261204";   // lazo único de repintado en reposo (Ola 4)
-import * as shaderlib from "./shaderlib.js?v=20261204";
-import { scenarioFade } from "./shaderlib.js?v=20261204";   // A1: uniforme de fade dither por escenario
-import trees from "./systems/trees.js?v=20261204";
-import grass from "./systems/grass.js?v=20261204";
-import ground from "./systems/ground.js?v=20261204";   // A4: suelo por shader + surcos
-import water from "./systems/water.js?v=20261204";   // A4: agua por shader
-import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261204";   // A6: relieve (heightAt real; terrain.active)
-import shadows from "./systems/shadows.js?v=20261204";   // A3: sombras de árboles (pase propio + receptor + blobs)
-import fauna from "./systems/fauna.js?v=20261204";   // A5: aves y polinizadores
-import runoff from "./systems/runoff.js?v=20261204"; // F2: simulador de escorrentía (inerte con el simulador apagado)
-import biodiv from "./systems/biodiv.js?v=20261204";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
+import * as config from "../core/config.js?v=20261205";
+import { updateCamera } from "../core/camera.js?v=20261205";
+import { emit, hasListeners, on } from "../core/events.js?v=20261205";
+import { mulberry32 } from "../core/geo.js?v=20261205";
+import { quality } from "../core/quality.js?v=20261205";
+import { HOME_VIEW, state } from "../core/state.js?v=20261205";
+import { applyCampoLighting, applyRenderSettings, createLights, uniforms, updateFog } from "./lighting.js?v=20261205";   // A1: updateFog (niebla)
+import { idleDriver } from "./idle.js?v=20261205";   // lazo único de repintado en reposo (Ola 4)
+import * as shaderlib from "./shaderlib.js?v=20261205";
+import { scenarioFade } from "./shaderlib.js?v=20261205";   // A1: uniforme de fade dither por escenario
+import trees from "./systems/trees.js?v=20261205";
+import grass from "./systems/grass.js?v=20261205";
+import ground from "./systems/ground.js?v=20261205";   // A4: suelo por shader + surcos
+import water from "./systems/water.js?v=20261205";   // A4: agua por shader
+import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261205";   // A6: relieve (heightAt real; terrain.active)
+import shadows from "./systems/shadows.js?v=20261205";   // A3: sombras de árboles (pase propio + receptor + blobs)
+import fauna from "./systems/fauna.js?v=20261205";   // A5: aves y polinizadores
+import runoff from "./systems/runoff.js?v=20261205"; // F2: simulador de escorrentía (inerte con el simulador apagado)
+import biodiv from "./systems/biodiv.js?v=20261205";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
 
 const SCENARIOS = ["inicial", "multi"];
 

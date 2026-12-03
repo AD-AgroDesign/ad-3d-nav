@@ -6,12 +6,23 @@
      result   null hasta el primer cálculo; después { inicial, multi }, cada uno con
               { ha, pctRef, bands: [{ from, to, ha, pct }], hasSources, cell }
      ms       tiempo del cálculo de los dos escenarios (grillas + mallas)
+     modo     "franjas" | "continuo": cómo se pinta la distancia (solo visual, no recalcula)
      opacity  opacidad propia de la capa (slider de su panel; independiente de la "Opacidad del diseño" de la tabla)
    Con la capa apagada no se calcula nada (costo cero): el cálculo corre la primera vez que se prende. */
-import { emit } from "../core/events.js?v=20261204";
-import { BIODIV } from "../core/config.js?v=20261204";
+import { emit } from "../core/events.js?v=20261205";
+import { BIODIV } from "../core/config.js?v=20261205";
 
-export const biodiv = { on: false, status: "off", result: null, ms: 0, opacity: BIODIV.opacidad.default };
+export const biodiv = { on: false, status: "off", result: null, ms: 0, opacity: BIODIV.opacidad.default,
+  modo: BIODIV.modo === "continuo" ? "continuo" : "franjas" };
+
+/* Solo visual: el shader alterna entre franjas y degradado con un uniform. */
+export function setBiodivModo(m) {
+  m = m === "continuo" ? "continuo" : "franjas";
+  if (m === biodiv.modo) return biodiv.modo;
+  biodiv.modo = m;
+  emit("biodiv", biodiv);
+  return biodiv.modo;
+}
 
 /* Solo visual: no recalcula nada. Acotada a BIODIV.opacidad. */
 export function setBiodivOpacity(v) {
