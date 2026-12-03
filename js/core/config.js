@@ -665,6 +665,9 @@ export const CULTIVOS = {
   windSpeed: [1.6, 0.6],                       // m/s del brillo de viento (dirección x, z de escena)
   yOffRelief: 0.4,                             // m sobre heightAt con relieve: con 0,08 asomaban cuñas de la malla de MapLibre (manchitas verdes en los bocetos; mismo valor que BIODIV)
   polygonOffset: [-2, -4],
-  renderOrder: -9.5                            // después del suelo (−10) y antes del receptor de sombras (−9): las sombras de los árboles caen sobre el cultivo
+  /* −9,6: después del suelo (−10) y antes del receptor de sombras (−9), así las sombras de los árboles caen sobre el cultivo; y ANTES
+     de la lámina del simulador de escorrentía (−9,5). Ninguno de los dos escribe profundidad, así que el desempate es solo este orden:
+     con el mismo −9,5 el dosel (opaco) se dibujaba último y tapaba el agua en los macroambientes con cultivo. */
+  renderOrder: -9.6
 };
 /* === CULTIVOS: fin === */
