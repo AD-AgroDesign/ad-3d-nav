@@ -6,21 +6,21 @@
    Supabase: ver js/auth.js.
    ============================================================ */
 
-import { loadCampos, loadData } from "./map/data.js?v=20261206";
-import { addScenarioLayers, applyGrowth, applyOpacity } from "./map/layers.js?v=20261206";
-import { applyRasterGrade, map } from "./map/style.js?v=20261206";
-import { updatePanel } from "./ui/panel.js?v=20261206";
-import { mapStyle } from "./map/style.js?v=20261206";
-import { DEBUG, state } from "./core/state.js?v=20261206";
-import { initTerrain } from "./terrain/terrain.js?v=20261206";   // A6: relieve (DEM terrarium), hillshade y terreno 3D automático
-import "./render/atmo.js?v=20261206";   // A1: capa atmo-fog (se registra sola en host.registerBeforeLayer, antes de addScenarioLayers)
-import "./ui/controls.js?v=20261206";
-import "./ui/presets-ui.js?v=20261206";   // A1 (3.1): botones de modo de hora
-import "./ui/runoff-ui.js?v=20261206";    // F2: bloque "Simulador de escorrentía" (se arma solo al importarse)
-import "./debug/fps.js?v=20261206";
-import "./debug/qa-api.js?v=20261206";
-import "./ui/biodiv-ui.js?v=20261206";   // Biodiversidad (fase A): bloque del panel con la distancia al borde vegetado
-import "./ui/cultivos-ui.js?v=20261206";   // Simulador de cultivos: panel con un desplegable por macroambiente
+import { loadCampos, loadData } from "./map/data.js?v=20261207";
+import { addScenarioLayers, applyGrowth, applyOpacity } from "./map/layers.js?v=20261207";
+import { applyRasterGrade, map } from "./map/style.js?v=20261207";
+import { updatePanel } from "./ui/panel.js?v=20261207";
+import { mapStyle } from "./map/style.js?v=20261207";
+import { DEBUG, state } from "./core/state.js?v=20261207";
+import { initTerrain } from "./terrain/terrain.js?v=20261207";   // A6: relieve (DEM terrarium), hillshade y terreno 3D automático
+import "./render/atmo.js?v=20261207";   // A1: capa atmo-fog (se registra sola en host.registerBeforeLayer, antes de addScenarioLayers)
+import "./ui/controls.js?v=20261207";
+import "./ui/presets-ui.js?v=20261207";   // A1 (3.1): botones de modo de hora
+import "./ui/runoff-ui.js?v=20261207";    // F2: bloque "Simulador de escorrentía" (se arma solo al importarse)
+import "./debug/fps.js?v=20261207";
+import "./debug/qa-api.js?v=20261207";
+import "./ui/biodiv-ui.js?v=20261207";   // Biodiversidad (fase A): bloque del panel con la distancia al borde vegetado
+import "./ui/cultivos-ui.js?v=20261207";   // Simulador de cultivos: panel con un desplegable por macroambiente
 
 /* Con ?debug se exponen el mapa, su estilo y el estado en window (inspección desde
    la consola). Antes vivía junto a la creación del mapa en main.js. */

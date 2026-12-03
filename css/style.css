@@ -656,6 +656,19 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #btn-biodiv { position: relative; }
 #btn-biodiv:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
 #btn-biodiv.biodiv-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+#biodiv-seg { display: flex; margin-bottom: 10px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; overflow: hidden; }
+#biodiv-seg .biodiv-btn { flex: 1 1 0; min-width: 0; padding: 5px 2px; font: inherit; font-size: 11.5px; line-height: 1.15; color: var(--ad-cream); background: rgba(255, 255, 255, 0.05); border: 0; border-left: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background .15s, color .15s; }
+#biodiv-seg .biodiv-btn:first-child { border-left: 0; }
+#biodiv-seg .biodiv-btn:hover { background: rgba(230, 185, 61, 0.12); }
+#biodiv-seg .biodiv-btn[aria-pressed="true"] { color: var(--ad-gold); background: rgba(230, 185, 61, 0.18); }
+#biodiv-seg .biodiv-btn:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: -2px; }
+#biodiv-degradado { margin: 0 6px 12px; }
+#biodiv-degradado[hidden] { display: none; }
+#biodiv-degradado .biodiv-barra { height: 10px; border-radius: 3px; }
+#biodiv-degradado .biodiv-marcas { position: relative; height: 14px; margin-top: 3px; font-size: 10.5px; opacity: .8; font-variant-numeric: tabular-nums; }
+#biodiv-degradado .biodiv-marcas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#biodiv-degradado .biodiv-marcas span:first-child { transform: none; }
+#biodiv-degradado .biodiv-marcas span:last-child { transform: translateX(-100%); }
 /* === BIODIV: fin === */
 /* === CULTIVOS: inicio === panel "Simulador de cultivos" (#cultivos-panel, js/ui/cultivos-ui.js). Los desplegables calcan al de Calidad
    (#quality-dd), con clases propias porque hay uno por macroambiente. */
