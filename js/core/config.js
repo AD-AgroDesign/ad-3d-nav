@@ -617,19 +617,19 @@ export const BIODIV = {
   targets: ["agri", "zona1", "zona2", "zona3"],                    // donde se mide y se pinta: los lotes agrícolas y macroambientes
   cell: 4,                     // m · celda de la grilla de distancia (crece sola si el campo pasa de maxCells celdas por lado)
   maxCells: 2048,              // tope por lado de la textura
-  bands: [50, 100, 200, 300],  // m · umbrales de las 5 franjas (exactamente 4: el shader los lee en un vec4). Distancias de muestreo del monitoreo + 300 m
+  bands: [50, 100, 200, 300],  // m · umbrales de las 5 bandas (exactamente 4: el shader los lee en un vec4). Distancias de muestreo del monitoreo + 300 m
   refM: 200,                   // m · umbral del indicador del panel: distancia de referencia de la base científica de AgroDesign (dueño, 2026-12-02)
   texStepM: 2,                 // m por unidad de la textura R8 de distancia: tope 510 m (tiene que pasar la última banda)
   /* Paleta del dashboard de AgroDesign (mapa "Impacto Producción"): verde junto a la vegetación → rojo lejos de ella. Allá es un
-     degradado; acá franjas de color pleno por banda (pedido del dueño). Colores sRGB, se escriben tal cual (sin tone mapping). */
+     degradado; acá bandas de color pleno por banda (pedido del dueño). Colores sRGB, se escriben tal cual (sin tone mapping). */
   colors: ["#2f9e44", "#a5cf6b", "#f2d35b", "#ef9545", "#c9302c"],   // verde oscuro · verde claro · amarillo · naranja · rojo
   alpha: [0.62, 0.58, 0.58, 0.58, 0.60],   // opacidad por banda (antes de multiplicar por la opacidad del panel)
   opacidad: { default: 1, min: 0.1, max: 1, step: 0.05 },   // slider "Opacidad de la capa" de su panel (independiente del diseño)
-  /* Modo "Continuo" (conmutador "Franjas | Continuo" del panel): degradado verde → amarillo → rojo con los colores 0, 2 y 4 de la
-     paleta, sin líneas. Cortes alineados con las franjas (dueño, 2026-12-03): verde en 0 m, amarillo en 150 m (centro de la franja
+  /* Modo "Continuo" (conmutador "Bandas | Continuo" del panel): degradado verde → amarillo → rojo con los colores 0, 2 y 4 de la
+     paleta, sin líneas. Cortes alineados con las bandas (dueño, 2026-12-03): verde en 0 m, amarillo en 150 m (centro de la banda
      amarilla) y rojo pleno desde 300 m, para que al alternar cada zona conserve más o menos su color. Exactamente 3 valores (vec3). */
   continuo: [0, 150, 300],
-  modo: "franjas",             // modo de arranque: "franjas" | "continuo"
+  modo: "bandas",             // modo de arranque: "bandas" | "continuo"
   line: 0.55,                  // oscurecimiento de la línea entre bandas (0 = sin línea)
   yOffRelief: 0.4,             // m sobre heightAt con relieve: con 0,08 (lo del suelo) la malla de MapLibre asomaba en cuñas por encima de la capa (QA: ?bdyoff=<m>)
   depthPrepass: true,          // con relieve: pre-pasada de profundidad contra la doble mezcla en las crestas (render/systems/biodiv.js, makeDepthMaterial)

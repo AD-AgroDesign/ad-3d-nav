@@ -1,7 +1,7 @@
-import { state } from "../core/state.js?v=20261207";
-import { emit } from "../core/events.js?v=20261207";
-import { applyGrowth, applyOpacity } from "./layers.js?v=20261207";
-import { updatePanel } from "../ui/panel.js?v=20261207";
+import { state } from "../core/state.js?v=20261208";
+import { emit } from "../core/events.js?v=20261208";
+import { applyGrowth, applyOpacity } from "./layers.js?v=20261208";
+import { updatePanel } from "../ui/panel.js?v=20261208";
 
 export const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
 

@@ -3,15 +3,15 @@
    igual que el del simulador de escorrentía. Solo DOM y eventos: el estado vive en biodiv/state.js y el cálculo y el dibujo en
    render/systems/biodiv.js.
      - "Opacidad de la capa": opacidad propia, independiente de la "Opacidad del diseño" de la tabla (deshabilitada con la capa apagada).
-     - "Franjas | Continuo": cómo se pinta la distancia (franjas de color pleno o degradado verde → amarillo → rojo).
+     - "Bandas | Continuo": cómo se pinta la distancia (bandas de color pleno o degradado verde → amarillo → rojo).
      - "Mostrar capa": interruptor (patrón de ui/relief-ui.js: button[role=switch][aria-checked]).
      - Leyenda por banda con las hectáreas del escenario visible e indicador que compara SIEMPRE los dos escenarios (hoy → con diseño).
    Se puede prender junto con el simulador: las capas se apilan (decisión del dueño). */
-import { BIODIV } from "../core/config.js?v=20261207";
-import { on } from "../core/events.js?v=20261207";
-import { state } from "../core/state.js?v=20261207";
-import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo } from "../biodiv/state.js?v=20261207";
-import { registrarPanel } from "./paneles-ui.js?v=20261207";
+import { BIODIV } from "../core/config.js?v=20261208";
+import { on } from "../core/events.js?v=20261208";
+import { state } from "../core/state.js?v=20261208";
+import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo } from "../biodiv/state.js?v=20261208";
+import { registrarPanel } from "./paneles-ui.js?v=20261208";
 
 const TXT_CALC = "Calculando distancias…";
 const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan lejos queda cada parte del lote de corredores y " +
@@ -43,7 +43,7 @@ function armar() {
     '<div id="biodiv-cuerpo" hidden>' +
     '  <p id="biodiv-estado" role="status" hidden></p>' +
     '  <div id="biodiv-seg" role="group" aria-label="Forma de la escala">' +
-    '    <button type="button" class="biodiv-btn" data-modo="franjas">Franjas</button>' +
+    '    <button type="button" class="biodiv-btn" data-modo="bandas">Bandas</button>' +
     '    <button type="button" class="biodiv-btn" data-modo="continuo">Continuo</button>' +
     '  </div>' +
     '  <div id="biodiv-degradado" hidden><div class="biodiv-barra"></div><div class="biodiv-marcas"></div></div>' +
