@@ -13,6 +13,7 @@ import { updatePanel } from "./ui/panel.js?v=20261209";
 import { mapStyle } from "./map/style.js?v=20261209";
 import { DEBUG, state } from "./core/state.js?v=20261209";
 import { initTerrain } from "./terrain/terrain.js?v=20261209";   // A6: relieve (DEM terrarium), hillshade y terreno 3D automático
+import { aplicarRecorte } from "./map/recorte.js?v=20261209";   // prueba de rendimiento ?recorte=<m> (solo ?debug/?qa)
 import "./render/atmo.js?v=20261209";   // A1: capa atmo-fog (se registra sola en host.registerBeforeLayer, antes de addScenarioLayers)
 import "./ui/controls.js?v=20261209";
 import "./ui/presets-ui.js?v=20261209";   // A1 (3.1): botones de modo de hora
@@ -43,6 +44,7 @@ async function bootEscenario() {
     loadCampos();
     applyRasterGrade(map);   // A1: ajuste de color del satélite (loadCampos puede recrear la capa)
     await loadData();
+    if (aplicarRecorte(map)) applyRasterGrade(map);   // sin ?recorte no hace nada; si rehace el satélite, se le vuelve a poner el ajuste de color
     await initTerrain(map, state.bbox, state.data.inicial);   // A6: ANTES de las capas y del host (heightAt, fuente raster-dem, hillshade, setTerrain)
     map.addImage("pastizal", (await pattern).data);
     map.addImage("pastizal-pardo", (await patternPardo).data);
