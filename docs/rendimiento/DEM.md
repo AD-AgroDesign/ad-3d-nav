@@ -47,7 +47,7 @@ Conclusiones:
 ## 3. Qué cambiaría en el simulador para campos llanos
 Con un DEM de cm en un campo llano, el agua casi no "corre": se **junta**. La pregunta útil del productor no es tanto
 "a qué velocidad baja" sino "**dónde se encharca, hacia dónde drena y qué parte del lote aporta a cada bajo**". El modelo de
-`MODELO.md` (`docs/hidro/MODELO.md`) ya calcula casi todo eso:
+`docs/hidro/MODELO.md` ya calcula casi todo eso:
 
 - **Encharcamiento** = el relleno de depresiones (`F − H`, paso 1) que hoy se usa solo para drenar: es la lámina que
   quedaría en cada bajo sin salida. En llanura es la vista más importante.
