@@ -1,8 +1,8 @@
-import { CLASS_META } from "../core/config.js?v=20261205";
-import { pointInPolygon } from "../core/geo.js?v=20261205";
-import { state } from "../core/state.js?v=20261205";
-import { map } from "./style.js?v=20261205";
-import { fmtHa } from "../ui/panel.js?v=20261205";
+import { CLASS_META } from "../core/config.js?v=20261206";
+import { pointInPolygon } from "../core/geo.js?v=20261206";
+import { state } from "../core/state.js?v=20261206";
+import { map } from "./style.js?v=20261206";
+import { fmtHa } from "../ui/panel.js?v=20261206";
 
 /* ---------- Interactividad ---------- */
 export function setupInteractivity() {
