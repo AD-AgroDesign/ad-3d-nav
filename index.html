@@ -13,8 +13,8 @@
 <meta property="og:image" content="img/portada.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/logo.png">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=20261120">
-<link rel="stylesheet" href="css/style.css?v=20261120">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=20261215">
+<link rel="stylesheet" href="css/style.css?v=20261215">
 </head>
 <body>
 
@@ -126,6 +126,46 @@
       </div>
     </div>
     <div class="topbar-tools">
+      <button id="btn-ajustes" type="button" title="Ajustes de la vista" aria-label="Ajustes de la vista" aria-controls="ajustes-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>
+        </svg>
+      </button>
+      <button id="btn-panel" aria-controls="panel" aria-expanded="true" title="Mostrar / ocultar panel">☰</button>
+      <button id="btn-runoff" type="button" title="Simulador de escorrentía" aria-label="Simulador de escorrentía" aria-controls="runoff-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8.5 3.5 C8.5 3.5 4 8.6 4 11.6 a4.5 4.5 0 0 0 9 0 C13 8.6 8.5 3.5 8.5 3.5 Z"/>
+          <path d="M11.5 19.5 H20.5"/>
+          <path d="M17.5 16.5 20.5 19.5 17.5 22"/>
+        </svg>
+      </button>
+      <button id="btn-biodiv" type="button" title="Impacto en la producción" aria-label="Impacto en la producción" aria-controls="biodiv-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.5 17.5 C6.5 10.5 11 6.5 18.5 5.5 C18 13 14 17.5 6.5 17.5 Z"/>
+          <path d="M4.5 19.5 L12.5 11.5"/>
+          <path d="M3 9.5 a6.5 6.5 0 0 1 3.2 -4.3" stroke-dasharray="1.6 2.2"/>
+          <path d="M14.5 21 a6.5 6.5 0 0 0 5.4 -3.6" stroke-dasharray="1.6 2.2"/>
+        </svg>
+      </button>
+      <button id="btn-cultivos" type="button" title="Simulador de cultivos" aria-label="Simulador de cultivos" aria-controls="cultivos-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21.5 V8"/>
+          <path d="M12 8 C10.2 6.8 10.2 4.4 12 2.5 C13.8 4.4 13.8 6.8 12 8 Z"/>
+          <path d="M12 13 C9.6 13.2 7.9 11.6 7.6 9.2 C10 9 11.7 10.6 12 13 Z"/>
+          <path d="M12 13 C14.4 13.2 16.1 11.6 16.4 9.2 C14 9 12.3 10.6 12 13 Z"/>
+          <path d="M12 18 C9.6 18.2 7.9 16.6 7.6 14.2 C10 14 11.7 15.6 12 18 Z"/>
+          <path d="M12 18 C14.4 18.2 16.1 16.6 16.4 14.2 C14 14 12.3 15.6 12 18 Z"/>
+        </svg>
+      </button>
+      <button id="btn-poliniz" type="button" title="Simulador de polinizadores" aria-label="Simulador de polinizadores" aria-controls="poliniz-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <ellipse cx="7.2" cy="9.4" rx="3.6" ry="2.3" transform="rotate(-28 7.2 9.4)"/>
+          <ellipse cx="16.8" cy="9.4" rx="3.6" ry="2.3" transform="rotate(28 16.8 9.4)"/>
+          <ellipse cx="12" cy="15" rx="3.6" ry="5.2"/>
+          <path d="M8.7 13.6 H15.3 M8.6 16.6 H15.4"/>
+          <path d="M10.8 9.9 L9.4 5.6 M13.2 9.9 L14.6 5.6"/>
+        </svg>
+      </button>
       <button id="btn-capture" title="Capturar imagen de la vista">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 8.5 h2.5 L8 6.5 h8 L17.5 8.5 H20 a1.5 1.5 0 0 1 1.5 1.5 v8 a1.5 1.5 0 0 1 -1.5 1.5 H4 a1.5 1.5 0 0 1 -1.5 -1.5 v-8 A1.5 1.5 0 0 1 4 8.5 Z"/>
@@ -137,7 +177,6 @@
           <path d="M8 3.5 H4.5 A1 1 0 0 0 3.5 4.5 V8 M16 3.5 H19.5 A1 1 0 0 1 20.5 4.5 V8 M8 20.5 H4.5 A1 1 0 0 1 3.5 19.5 V16 M16 20.5 H19.5 A1 1 0 0 0 20.5 19.5 V16"/>
         </svg>
       </button>
-      <button id="btn-panel" title="Mostrar / ocultar panel">☰</button>
       <button id="btn-logout" title="Cerrar sesión">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14.5 3.5H18a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-3.5"/>
@@ -182,6 +221,54 @@
     </div>
     <p class="impact-note" id="imp-note"></p>
   </div>
+  <div class="panel-footer">
+    <p>Alterná los escenarios y hacé click sobre las unidades del paisaje para ver su detalle.</p>
+  </div>
+</aside>
+
+<!-- Panel del simulador de escorrentía: hermano de #panel (uno a la vez); el bloque lo arma js/ui/runoff-ui.js -->
+<aside id="runoff-panel" class="panel-extra collapsed" aria-label="Simulador de escorrentía">
+  <button id="runoff-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar panel del simulador" title="Cerrar panel">×</button>
+  <div class="panel-section" id="runoff-desc">
+    <h2 id="runoff-panel-title">Simulador de escorrentía</h2>
+    <p class="panel-extra-sub">Ilustrativo · Pico de una lluvia</p>
+  </div>
+</aside>
+
+<!-- Panel "Impacto en la Producción" (programa Biodiversidad, fase A): hermano de #panel (uno a la vez); el contenido lo arma js/ui/biodiv-ui.js -->
+<aside id="biodiv-panel" class="panel-extra collapsed" aria-label="Impacto en la producción">
+  <button id="biodiv-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar panel de impacto en la producción" title="Cerrar panel">×</button>
+  <div class="panel-section" id="biodiv-desc">
+    <h2>Impacto en la Producción</h2>
+    <p class="panel-extra-sub">Distancia de los lotes a la vegetación · Ilustrativo</p>
+  </div>
+</aside>
+
+<!-- Panel "Simulador de cultivos": hermano de #panel (uno a la vez); el contenido lo arma js/ui/cultivos-ui.js -->
+<aside id="cultivos-panel" class="panel-extra collapsed" aria-label="Simulador de cultivos">
+  <button id="cultivos-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar simulador de cultivos" title="Cerrar panel">×</button>
+  <div class="panel-section" id="cultivos-desc">
+    <h2>Simulador de cultivos</h2>
+    <p class="panel-extra-sub">Macroambientes del diseño · Ilustrativo</p>
+  </div>
+</aside>
+
+<!-- Panel "Simulador de polinizadores": hermano de #panel (uno a la vez); el contenido lo arma js/ui/poliniz-ui.js -->
+<aside id="poliniz-panel" class="panel-extra collapsed" aria-label="Simulador de polinizadores">
+  <button id="poliniz-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar simulador de polinizadores" title="Cerrar panel">×</button>
+  <div class="panel-section" id="poliniz-desc">
+    <h2>Simulador de polinizadores</h2>
+    <p class="panel-extra-sub">Distancia a la naturaleza · Ilustrativo</p>
+  </div>
+</aside>
+
+<!-- Panel "Ajustes": Calidad, Hora del día y Relieve (los arman quality-dd.js, presets-ui.js y relief-ui.js dentro de #quality-section, que vive acá) -->
+<aside id="ajustes-panel" class="panel-extra collapsed" aria-label="Ajustes de la vista">
+  <button id="ajustes-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar ajustes" title="Cerrar panel">×</button>
+  <div class="panel-section" id="ajustes-desc">
+    <h2>Ajustes de la vista</h2>
+    <p class="panel-extra-sub">Calidad, hora del día y relieve</p>
+  </div>
   <div class="panel-section" id="quality-section">
     <h3>Calidad</h3>
     <select id="quality-select" aria-label="Calidad gráfica">
@@ -190,9 +277,6 @@
       <option value="media">Media</option>
       <option value="baja">Baja</option>
     </select>
-  </div>
-  <div class="panel-footer">
-    <p>Alterná los escenarios y hacé click sobre las unidades del paisaje para ver su detalle.</p>
   </div>
 </aside>
 
@@ -236,9 +320,9 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }
 </script>
-<script src="js/auth.js?v=20261120"></script>
+<script src="js/auth.js?v=20261215"></script>
 <!-- Punto de entrada ES (módulos diferidos: corre después de auth.js, que deja la
      bandera AD_ACCESS_READY si el acceso se valida antes). Al publicar, subir la fecha del ?v= para saltear la caché. -->
-<script type="module" src="js/app.js?v=20261120"></script>
+<script type="module" src="js/app.js?v=20261215"></script>
 </body>
 </html>

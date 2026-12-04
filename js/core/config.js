@@ -488,3 +488,251 @@ export const A5_FAUNA = {
   if ((q.has("debug") || q.has("qa")) && q.get("fauna") === "0") A5_FAUNA.enabled = false;
 }
 /* === A5: fin === */
+
+/* === HIDRO: inicio === */
+/* Simulador de escorrentía (js/hydro/**). Modelo y fuentes de cada número: docs/hidro/MODELO.md.
+   Los módulos de cálculo (grid/fill/flow/classes/runoff) son puros y corren también en el worker y en Node, donde
+   este archivo no se puede importar (toca window/location): reciben estos valores por parámetro (state.js los arma
+   con `paramsMotor()` y los manda en el mensaje al worker). Nada de números mágicos en hydro/. */
+export const HIDRO = {
+  /* --- lluvia --- */
+  rain: { default: 50, min: 10, max: 100, step: 5 },   // mm/h, intensidad en el pico (deslizador F3)
+  pCn: 80,                  // mm · lámina de diseño con la que se calcula C = Q_cn(P)/P (MODELO §2.6)
+  /* --- grilla --- */
+  zoom: 13,                 // DEM terrarium z13 (mismo que A6_TERRAIN.demZoom)
+  metrosPorPx0: 156543.03392,   // m/píxel a z0 en el ecuador (la celda es esto / 2^z · cos(lat))
+  margenCuencaM: 1500,      // m · margen alrededor del campo: el agua viene de afuera del lote
+  /* --- relleno y flujo --- */
+  epsFill: 1e-4,            // m · épsilon del Priority-Flood (Barnes 2014)
+  mfdP: 3,                  // exponente de Holmgren
+  contorno: { cardinal: 0.5, diagonal: 0.354 },   // largos de contorno de Quinn
+  sMin: 0.004,              // m/m · piso de la pendiente local
+  pasadasDir: 2,            // cajas 3×3 sobre la dirección media
+  pasadasPendiente: 2,      // cajas 3×3 sobre el DEM antes de derivar
+  eps: { dir: 1e-9, hMin: 1e-6, vMin: 1e-4 },   // normalización de la dirección · piso de h en v=q/h · piso de v en log
+  /* --- clases: _cls → CN (grupo B) y n de Manning (MODELO §3). "supuesto" = a validar por un especialista --- */
+  claseFuera: "agri",       // lo que no cae en ningún polígono se trata como agrícola
+  clases: {
+    "agri":          { cn: 78, n: 0.10 },   // TR-55 cultivo en hileras
+    "zona1":         { cn: 78, n: 0.10 },
+    "zona2":         { cn: 78, n: 0.10 },
+    "zona3":         { cn: 78, n: 0.10 },
+    "otros":         { cn: 78, n: 0.10 },
+    "corr-herb":     { cn: 61, n: 0.24 },   // TR-55 pastura buena, dense grasses
+    "parche-herb":   { cn: 61, n: 0.24 },
+    "corr-le":       { cn: 55, n: 0.40 },   // TR-55 bosque bueno, woods light underbrush
+    "parche-le":     { cn: 55, n: 0.40 },
+    "instalaciones": { cn: 86, n: 0.05 },   // supuesto
+    "camino":        { cn: 82, n: 0.03 },   // TR-55 caminos de tierra
+    "ganaderia":     { cn: 69, n: 0.15 },   // supuesto, a validar
+    "suelo-desnudo": { cn: 86, n: 0.05 },   // supuesto, a validar
+    "bajo":          { cn: 70, n: 0.24 },   // supuesto, a validar
+    "agua":          { cn: 98, n: 0.03 }    // supuesto
+  },
+  /* --- disponibilidad (MODELO §4): mismos umbrales que la activación automática del terreno --- */
+  disponibilidad: { desvioResidual: A6_TERRAIN.auto.desvioResidual, pendienteP95: A6_TERRAIN.auto.pendienteP95 },
+  /* --- estadísticos --- */
+  stats: { vAltaMs: 0.3, frenaDlog: -0.25 },   // ha con v > 0,3 m/s · "frena ≥ 16 %" = log2(v_multi/v_ini) < −0,25
+  /* --- visualización (la usan render y UI; el motor solo la guarda) --- */
+  vis: {
+    opacidad: { default: 1, min: 0.1, max: 1, step: 0.05 },   // slider del panel: transparencia de las capas del simulador (independiente del diseño)
+    vMinMs: 0.02, vMaxMs: 1.5,             // rango de la paleta turbo (log10) y de la leyenda
+    marcasMs: [0.02, 0.05, 0.1, 0.2, 0.5, 1, 1.5],
+    hVisibleM: 0.02, hOpacoM: 0.2,         // lámina desde la que se ve el agua / donde ya es opaca
+    estelaSegundos: 320, estelaMinM: 45, estelaMaxM: 420,   // largo de estela ≈ v·320 s, acotado
+    /* lámina de agua "natural" (sistema runoff.js; antes la constante NAT) */
+    natural: {
+      colShallow: "#60a0c4", colDeep: "#1e5280",   // somero → profundo (MODELO §6)
+      yOff: A4_GROUND.yOffRelief + 0.04,           // m sobre heightAt: por encima del suelo y del margen de la malla de MapLibre
+      alphaMin: 0.20,                              // alfa de la lámina recién visible (h ≈ hVisibleM)
+      alphaMax: 0.95,                              // alfa con lámina ≥ hOpacoM
+      edgeNoise: 0.6,                              // celdas · distorsión de dominio del borde (ruido estático)
+      outside: 0.35,                               // alfa relativa fuera del campo (cuenca de aporte atenuada)
+      gain: 0.82,                                  // calibración del cuerpo (igual que A4_WATER.gain)
+      waveScale: [5, 11],                          // m · período de las dos capas de normales
+      waveSlope: 0.30,                             // pendiente máx. de las normales
+      waveFade: [160, 600],                        // m · las ondas se aplanan con la distancia
+      cycle: 2.0,                                  // s · ciclo de las dos fases cruzadas del flowmap
+      speedBase: 0.15, speedGain: 2.0,             // rapidez visual de las ondas (m/s) = base + gain·v
+      reflection: 0.55, spec: [300, 0.8], f0: 0.02,   // reflejo, brillo especular [exponente, intensidad], reflectancia a 0°
+      idleMaxDist: 1500                            // m · más lejos no hace falta animar en reposo
+    },
+    /* mapa de velocidad: turbo sobre log10(v) en [vMinMs, vMaxMs] */
+    velocidad: {
+      opacidad: 0.85,                              // alfa del mapa sobre el satélite
+      bordeSuaveCeldas: 3,                         // celdas · difuminado del borde del campo
+      /* subida del agua sobre el relieve (uLift; en runoff.js era LIFT/uLift0): y += liftDist·max(dist_cam − liftDistDesdeM, 0) + liftFijoM.
+         liftDist (m por m) y liftDistDesdeM aplican a TODAS las capas (natural, velocidad, estelas); liftFijoM solo a velocidad y estelas (la natural no lo usa) */
+      liftDist: 0.002, liftDistDesdeM: 600, liftFijoM: 0.4,
+      haloM: 300                                   // m · el mapa se desvanece a 0 a esta distancia del borde del campo
+    },
+    /* partículas de flujo */
+    particulas: {
+      presupuesto: { ultra: 20000, alta: 15000, media: 8000, baja: 0 },   // partículas animadas por calidad
+      vidaS: [2, 6],                               // s · vida de cada partícula (rango aleatorio)
+      puntosEstela: 8,                             // puntos de la cola
+      /* velocidad visual = v·exageracion m/s. La cola abarca ~2 s de historia, así que su largo es
+         v·exageracion·2 = v·estelaSegundos (320) → exageracion = 160 */
+      exageracion: 160,
+      anchoPx: 1.75,                               // px · ancho de la estela
+      alfaCabeza: 0.9,                             // alfa en la cabeza (la cola se desvanece)
+      estaticasBaja: 3000,                         // estelas estáticas precalculadas en Baja (sin animación)
+      factorMovil: 0.5,                            // × presupuesto de partículas con IS_MOBILE (G2-1a); lo aplica el render
+      idleMaxDistM: 8000,                          // m · las estelas se animan en reposo hasta esta distancia de la cámara (la natural: 1500)
+      yExtraM: 0.06,                               // m · sobre la grilla del mapa de velocidad
+      pesoFuera: 0.05,                             // peso de reaparición de una celda fuera del campo vs una de adentro
+      pesoRapidez: 2.0,                            // peso extra en celdas rápidas (cauces angostos)
+      fadeInS: 0.4, fadeOutS: 0.6,                 // s · envolvente de alfa al nacer / al morir
+      distAlfa: [1500, 5000, 0.5],                 // m · alfa pleno hasta [0], baja a [2]× hacia [1]
+      distFrac: [2500, 7000, 0.35],                // m · fracción de estelas dibujadas: todas hasta [0], [2] hacia [1]
+      rasante: [0.10, 0.55, 0.06],                 // seno de elevación de la vista: alfa × [2] bajo [0], pleno desde [1]
+      pasoColaM: 6,                                // m · paso máximo al marchar la cola
+      giroColaCos: 0.5,                            // coseno mínimo entre pasos de la cola (60°); si no, se corta
+      subdivBaja: 3                                // subdivisiones por tramo en Baja (estelas fijas)
+    },
+    /* vista Diferencia (MODELO §6): log2(v_multi/v_ini) divergente; frena = azul, acelera = naranja/rojo */
+    diferencia: {
+      umbral: 0.06, saturacion: -1.15,             // única fuente (antes difUmbral/difSatura); saturado en −55 % de velocidad (log2(0,45) = −1,15)
+      colFrena: ["#96cdff", "#1946c8"],            // de umbral a saturación, desaturando hacia el satélite
+      colAcelera: ["#ffbe8c", "#c8321e"],
+      opacidad: 0.85,                              // igual que velocidad
+      traza: {                                     // contorno punteado del diseño (corredores y parches)
+        clases: ["corr-herb", "corr-le", "parche-herb", "parche-le"],
+        color: "#ffffff", alfa: 0.9, rayaPx: 8, huecoPx: 6, anchoPx: 1.5
+      },
+      /* métricas del panel: nombres exactos en result.stats (ver handoff F4) */
+      metricas: ["inicial.haVMayor", "multi.haVMayor", "inicial.vMediaMs", "multi.vMediaMs", "frenaHa"]
+    },
+    marca: { texto: "Ilustrativo · No es un estudio hidrológico" }   // marca chica sobre el mapa mientras el simulador está prendido
+  },
+  /* --- worker --- */
+  worker: { tiempoMaxMs: 1500 }            // objetivo de PLAN §5 (los dos escenarios); solo informativo
+};
+/* === HIDRO: fin === */
+/* === BIODIV: inicio === */
+/* Programa "Biodiversidad", fase A: distancia de cada lote agrícola al borde vegetado más cercano (js/biodiv/, render/systems/biodiv.js,
+   ui/biodiv-ui.js). Es geometría del GeoJSON, no un dato medido: la UI lo rotula como ilustrativo. Plan: docs/biodiv/PLAN.md. */
+export const BIODIV = {
+  sources: ["parche-le", "corr-le", "parche-herb", "corr-herb"],   // vegetación seminatural (= NATURE_CLASSES, lo que el panel llama "naturaleza")
+  targets: ["agri", "zona1", "zona2", "zona3"],                    // donde se mide y se pinta: los lotes agrícolas y macroambientes
+  cell: 4,                     // m · celda de la grilla de distancia (crece sola si el campo pasa de maxCells celdas por lado)
+  maxCells: 2048,              // tope por lado de la textura
+  bands: [50, 100, 200, 300],  // m · umbrales de las 5 bandas (exactamente 4: el shader los lee en un vec4). Distancias de muestreo del monitoreo + 300 m
+  refM: 200,                   // m · umbral del indicador del panel: distancia de referencia de la base científica de AgroDesign (dueño, 2026-12-02)
+  texStepM: 2,                 // m por unidad de la textura R8 de distancia: tope 510 m (tiene que pasar la última banda)
+  /* Paleta del dashboard de AgroDesign (mapa "Impacto Producción"): verde junto a la vegetación → rojo lejos de ella. Allá es un
+     degradado; acá bandas de color pleno por banda (pedido del dueño). Colores sRGB, se escriben tal cual (sin tone mapping). */
+  colors: ["#2f9e44", "#a5cf6b", "#f2d35b", "#ef9545", "#c9302c"],   // verde oscuro · verde claro · amarillo · naranja · rojo
+  alpha: [0.62, 0.58, 0.58, 0.58, 0.60],   // opacidad por banda (antes de multiplicar por la opacidad del panel)
+  opacidad: { default: 1, min: 0.1, max: 1, step: 0.05 },   // slider "Opacidad de la capa" de su panel (independiente del diseño)
+  /* Modo "Continuo" (conmutador "Bandas | Continuo" del panel): degradado verde → amarillo → rojo con los colores 0, 2 y 4 de la
+     paleta, sin líneas. Cortes alineados con las bandas (dueño, 2026-12-03): verde en 0 m, amarillo en 150 m (centro de la banda
+     amarilla) y rojo pleno desde 300 m, para que al alternar cada zona conserve más o menos su color. Exactamente 3 valores (vec3). */
+  continuo: [0, 150, 300],
+  modo: "bandas",             // modo de arranque: "bandas" | "continuo"
+  line: 0.55,                  // oscurecimiento de la línea entre bandas (0 = sin línea)
+  yOffRelief: 0.4,             // m sobre heightAt con relieve: con 0,08 (lo del suelo) la malla de MapLibre asomaba en cuñas por encima de la capa (QA: ?bdyoff=<m>)
+  depthPrepass: true,          // con relieve: pre-pasada de profundidad contra la doble mezcla en las crestas (render/systems/biodiv.js, makeDepthMaterial)
+  polygonOffset: [-2, -4],     // [factor, unidades] con relieve (QA: ?bdpo=f,u)
+  renderOrder: -7.5            // después del suelo (−10), del receptor de sombras (−9) y de las manchas de sombra (−8): su profundidad no tapa sombras
+};
+/* === BIODIV: fin === */
+/* === CULTIVOS: inicio === */
+/* Programa "Simulador de cultivos": textura de cultivo por macroambiente (js/cultivos/, render/systems/cultivos.js). Es una
+   ilustración (no un dato GIS ni un modelo agronómico): la UI lo rotula como ilustrativo. Plan: docs/cultivos/PLAN.md.
+   Dibujo: variante V2 de los bocetos (dosel pintado + relieve falso + brillo de viento), elegida por el dueño el 2026-12-02. */
+export const CULTIVOS = {
+  zonas: ["zona1", "zona2", "zona3"],   // clases que el panel ofrece (macroambientes); el panel muestra solo las presentes en el GeoJSON multi
+  /* Cada cultivo: etapa más reconocible (decisión del dueño). spacing = m entre hileras; period = m que cubre el tile pintado (múltiplo
+     entero del espaciado: las hileras empalman en la costura); wind = brillo de viento;
+     rowA = oscurecimiento del entresurco (hileras analíticas); top = [color, peso] de la capa de arriba que se ve en el rasante; gain = brillo. */
+  tipos: {
+    soja:    { label: "Soja",    spacing: 0.52,  period: 4.16,  wind: 0.06, rowA: 0.18, top: ["#466f2c", 0.25], gain: 1.0, legend: "#3f7a2a" },
+    maiz:    { label: "Maíz",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.30, top: ["#6e6c3e", 0.35], gain: 0.85, legend: "#6f9a3a" },
+    trigo:   { label: "Trigo",   spacing: 0.175, period: 2.8,   wind: 0.13, rowA: 0.12, top: ["#c49a45", 0.35], gain: 0.85, legend: "#cfae55" },
+    girasol: { label: "Girasol", spacing: 0.70,  period: 5.6,   wind: 0.03, rowA: 0.22, top: ["#d6a21e", 0.25], gain: 0.95, legend: "#e9b725" }
+  },
+  orden: ["soja", "maiz", "trigo", "girasol"],   // orden del desplegable e índice del cultivo en el shader
+  /* Vigor por macroambiente (mayor PP más oscuro y parejo; menor PP más claro): multiplicador de brillo y de amarilleo. */
+  vigor: { zona1: [0.94, 0.0], zona2: [1.0, 0.05], zona3: [1.05, 0.12] },
+  texSize: { full: 512, lite: 256 },          // px del tile de cada cultivo (Baja: lite)
+  gain: 0.86,                                  // brillo general del dosel (con la luz de la escena quedaba más claro que el satélite vecino)
+  macroNoise: 0.16,                            // ± luminancia de los manchones de vigor dentro del lote (ruido de 3 escalas)
+  streak: 0.07,                                // ± luminancia de las vetas a lo largo de las hileras
+  tram: [28, 2.8, 0.45, 0.75],                 // huellas de pulverizadora: cada [0] m, trocha [1] m, ancho [2] m, intensidad [3]
+  soil: "#5a4a36",                             // color de suelo de las huellas
+  bumpM: 0.12,                                 // m de relieve falso a partir del brillo del tile
+  windSpeed: [1.6, 0.6],                       // m/s del brillo de viento (dirección x, z de escena)
+  yOffRelief: 0.4,                             // m sobre heightAt con relieve: con 0,08 asomaban cuñas de la malla de MapLibre (manchitas verdes en los bocetos; mismo valor que BIODIV)
+  polygonOffset: [-2, -4],
+  /* −9,6: después del suelo (−10) y antes del receptor de sombras (−9), así las sombras de los árboles caen sobre el cultivo; y ANTES
+     de la lámina del simulador de escorrentía (−9,5). Ninguno de los dos escribe profundidad, así que el desempate es solo este orden:
+     con el mismo −9,5 el dosel (opaco) se dibujaba último y tapaba el agua en los macroambientes con cultivo. */
+  renderOrder: -9.6
+};
+/* === CULTIVOS: fin === */
+/* === POLINIZ: inicio === Simulador de polinizadores (docs/poliniz/PLAN.md). Modelo: js/poliniz/model.js; dibujo:
+   render/systems/poliniz.js; panel e interacción: ui/poliniz-ui.js. ILUSTRATIVO: números orientativos y exagerados a propósito
+   (dueño, 2026-12-04: sin estacionalidad, el mejor caso; no se nombra ninguna fuente). */
+export const POLINIZ = {
+  /* Qué es naturaleza: lo mismo que "Impacto en la Producción" (BIODIV.sources), para que las dos herramientas digan lo mismo. */
+  cell: 4,                     // m · celda de la grilla de distancia (crece sola en campos muy grandes, como en biodiv)
+  maxCells: 2048,
+  /* Curvas (model.js). Abundancia: 64 junto a la naturaleza, ~33 a 100 m, piso 12 desde ~300 m (relación ~5:1, exagerada). */
+  abundancia: { max: 64, min: 12, lambda: 110 },
+  /* Riqueza: 12 especies junto a la naturaleza, ~11 a 100 m (la diversidad aguanta), ~5 a 250 m, piso 4. */
+  riqueza: { max: 12, min: 4, d50: 170, ancho: 35 },
+  /* Grupos (leyenda) y catálogo genérico de morfoespecies, de la MÁS TOLERANTE a la MÁS SENSIBLE (las últimas son las primeras en
+     irse). peso = abundancia relativa entre las presentes. El color sale de los tonos del grupo (`colores`, abajo): la especie toma el tono
+     según su orden dentro del grupo. */
+  grupos: [
+    { id: "abejas",      label: "Abejas y abejorros" },
+    { id: "moscas",      label: "Moscas de las flores" },
+    { id: "escarabajos", label: "Escarabajos de las flores" },
+    { id: "mariposas",   label: "Mariposas y polillas" }
+  ],
+  especies: [
+    { grupo: "abejas",      peso: 10 },
+    { grupo: "moscas",      peso: 5 },
+    { grupo: "mariposas",   peso: 3 },
+    { grupo: "abejas",      peso: 4 },
+    { grupo: "escarabajos", peso: 3 },
+    { grupo: "moscas",      peso: 3 },
+    { grupo: "abejas",      peso: 3 },
+    { grupo: "mariposas",   peso: 2 },
+    { grupo: "abejas",      peso: 3 },
+    { grupo: "escarabajos", peso: 2 },
+    { grupo: "moscas",      peso: 2 },
+    { grupo: "mariposas",   peso: 2 }
+  ],
+  /* Colores por grupo (definitivo, dueño 2026-12-04): una sola escala cálida amarillo → naranja → coral → frambuesa; cada grupo es
+     un tramo y sus especies, tonos vecinos. Así se ve qué puntos son parientes y cómo se apagan los tramos al alejarse de la
+     naturaleza. (Se probaron un color por grupo y familias de colores distintos: quedó esta.) */
+  colores: { abejas: ["#fff2a6", "#ffe46e", "#ffd43d", "#f2bf1c"], moscas: ["#ffb54c", "#ff9c34", "#f28220"],
+             escarabajos: ["#ff6c47", "#e9522f"], mariposas: ["#ee5086", "#d73b73", "#bb2c66"] },
+  /* Nube (render/systems/poliniz.js). No está a escala. */
+  radio: 55,                   // m · radio de la nube sobre el suelo
+  radioMinPx: 46,              // px · de lejos la nube no se achica por debajo de esto (se agranda en metros)
+  alto: [0.6, 5],              // m sobre el suelo · revuelo de cada bicho
+  puntoPx: 8,                  // px · diámetro del puntito (± 20 % por individuo), con halo oscuro para leerse sobre cualquier fondo
+  seguir: 0.16,                // s · constante del resorte con que la nube sigue al puntero (la nube "persigue" al mouse)
+  llegada: 0.9,                // s · un bicho que llega vuela desde afuera de la nube hasta su lugar
+  salida: 1.1,                 // s · uno que se va sale volando hacia arriba y afuera, y se desvanece
+  cambiosPorSeg: 45,           // tope de llegadas + salidas por segundo y por nube (las transiciones se ven como un flujo)
+  /* Localizador en el suelo (pedido del dueño, 2026-12-04): anillos concéntricos bajo cada nube, girando en sentidos distintos y con un
+     latido suave. Ubican en el terreno a la nube, que vuela despegada del suelo. Colores pastel claros (a definir con el dueño):
+     [principal, secundario] para la nube del puntero y para las ancladas. */
+  aro: {
+    escala: 1.15,              // radio del aro exterior / radio de la nube
+    lift: 0.5,                 // m sobre el suelo (más polygonOffset): no se hunde en el relieve
+    malla: 17,                 // vértices por lado de la malla apoyada en el suelo (se re-muestrea al moverse la nube)
+    alfa: 0.85,
+    latido: 0.035,             // amplitud del latido (fracción del radio)
+    giro: 1,                   // multiplicador de las velocidades de giro
+    colores: { cursor: ["#c8f2a4", "#f3eda2"], ancla: ["#f6e38e", "#fff5c4"] }
+  },
+  maxAnclas: 3,
+  maxBichos: 96,               // por nube (holgura sobre abundancia.max)
+  renderOrder: 6               // después de árboles y pasto: los bichos vuelan por encima de todo
+};
+/* === POLINIZ: fin === */

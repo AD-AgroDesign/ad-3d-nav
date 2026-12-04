@@ -10,16 +10,21 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261120";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261120";
-import { map } from "../map/style.js?v=20261120";
-import { setScenario } from "../map/scenario.js?v=20261120";
-import { getCamera } from "../core/camera.js?v=20261120";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261120";
-import { host } from "../render/host.js?v=20261120";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261120";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261120";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261120";
+import { HOME_VIEW, state } from "../core/state.js?v=20261215";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261215";
+import { map } from "../map/style.js?v=20261215";
+import { setScenario } from "../map/scenario.js?v=20261215";
+import { getCamera } from "../core/camera.js?v=20261215";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261215";
+import * as hidro from "../hydro/state.js?v=20261215";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261215";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261215";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261215";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261215";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261215";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261215";
+import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261215";
+import { polinizSeed } from "../render/systems/poliniz.js?v=20261215";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -207,6 +212,16 @@ import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20
     /* Reemplaza Math.random por mulberry32(n): el tour (waypoints y corredor)
        pasa a ser reproducible. Solo existe en modo QA. */
     seed(n) { Math.random = mulberry32(n >>> 0); },
+    /* F2: simulador de escorrentía. ready es getter: cada lectura pide el resultado vigente. */
+    runoff: {
+      set: mode => hidro.setMode(mode),
+      rain: mmh => hidro.setRain(mmh, true),
+      get ready() { return hidro.ensureComputed(); },
+      stats() {
+        const { mode, rainMmH, available, reason, computing, error, result } = hidro.getState();
+        return { mode, rainMmH, available, reason, computing, error, result: result ? { stats: result.stats } : null };
+      },
+    },
     stats,
     frameTimes,
     views: computeViews,
@@ -236,6 +251,46 @@ import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20
     preset() { return { name: presetName, state: JSON.parse(JSON.stringify(atm)) }; },
     /* Calidad: cambia el nivel real (core/quality.js) sin persistir en localStorage (determinismo). */
     qualities: LEVELS.slice(),
-    setQuality(name) { return setQuality(name, { persist: false, reload: false }); }
+    setQuality(name) { return setQuality(name, { persist: false, reload: false }); },
+    /* Biodiversidad (fase A): set(true|false) prende/apaga la capa de distancia al borde vegetado y espera el cálculo y el reposo;
+       state() devuelve { on, status, result, ms } (result: superficie por banda y % a < refM m, por escenario). */
+    biodiv: {
+      async set(on_) {
+        setBiodiv(on_);
+        while (on_ && biodiv.status !== "listo") await sleep(50);
+        await waitIdle();
+        return JSON.parse(JSON.stringify(biodiv));
+      },
+      state() { return JSON.parse(JSON.stringify(biodiv)); }
+    },
+    /* Simulador de cultivos: set({ zona1: "soja", zona2: "maiz", … }) asigna (reemplaza todo lo anterior; {} = sin cultivos) y espera
+       el reposo; state() = { asignado, zonas }. Los números de la capa (malla, texturas, plantas) salen en stats().instances.multi.cultivos. */
+    cultivos: {
+      async set(mapa) {
+        setCultivos(mapa || {}, { reemplazar: true });
+        await sleep(50);
+        await waitIdle();
+        return JSON.parse(JSON.stringify(cultivos));
+      },
+      state() { return JSON.parse(JSON.stringify(cultivos)); }
+    },
+    /* Simulador de polinizadores: set(on) prende/apaga y espera las grillas; cursor([lng, lat] | null) pone la nube del puntero;
+       anchor([lng, lat]) ancla una; clear() quita las anclas; query([lng, lat]) = { inside, d }; seed(n) fija el azar de los bichos.
+       Las nubes se pueblan con un tope de cambios por segundo: esperar ~2 s antes de capturar. Sin waitIdle: con bichos no hay reposo. */
+    poliniz: {
+      async set(on_) {
+        setPoliniz(on_);
+        while (on_ && poliniz.status !== "listo") await sleep(50);
+        await sleep(100);
+        return this.state();
+      },
+      cursor(ll) { setCursor(ll || null); map.triggerRepaint(); },
+      anchor(ll) { const id = addAnchor(ll); map.triggerRepaint(); return id; },
+      clear() { clearAnchors(); map.triggerRepaint(); },
+      query(ll) { return poliniz.query ? poliniz.query(ll) : null; },
+      seed(n) { polinizSeed(n); },
+      state() { return JSON.parse(JSON.stringify({ on: poliniz.on, status: poliniz.status, cursor: poliniz.cursor, anchors: poliniz.anchors,
+        info: poliniz.info, count: poliniz.count || 0, ms: poliniz.ms })); }
+    }
   };
 })();

@@ -424,6 +424,35 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
   .topbar-right { width: 100%; justify-content: space-between; }
 }
 
+/* ---------- Barra en celular y tablet (pedido del dueño, 2026-12-04, polinizadores) ----------
+   Con 9 botones el selector de campo y la botonera no entran en la misma línea y se pisaban (medido: de 501 a ~590 px, justo el
+   ancho de muchos celulares con la escala de pantalla reducida). En todo el corte móvil (≤ 830 px, el mismo de arriba):
+   línea 1 logo y selector de campo (a la derecha), línea 2 la botonera sola de izquierda a derecha, línea 3 el conmutador de
+   escenario. `display: contents` hace que el selector y la botonera sean ítems directos del header. La altura del header la mide
+   controls.js (--topbar-h), así que el mapa y los paneles bajan solos. */
+@media (max-width: 830px) {
+  .topbar-right { display: contents; }
+  #campo-dd { order: 1; flex: 1 1 0; display: flex; justify-content: flex-end; min-width: 0; }   /* cede ancho antes que saltar de línea */
+  #campo-btn { max-width: min(150px, 100%); }
+  .topbar-tools { order: 2; width: 100%; justify-content: flex-start; gap: 6px; }
+  #scenario-switch { order: 3; }
+}
+/* Escritorio angosto con 9 botones (polinizadores): medido con un nombre de campo largo, entre 831 y ~1110 px el selector se montaba
+   sobre los botones y a 831 px el de cerrar sesión se salía de la pantalla. En ese rango (el corte de "escritorio angosto" de
+   arriba, extendido de 1024 a 1120 px) el selector cede primero, con puntos suspensivos, y después los botones bajan hasta 28 px.
+   Por encima de 1120 px la barra queda exactamente como antes. */
+@media (max-width: 1120px) and (min-width: 831px) {
+  #campo-btn { min-width: 0; }
+  #campo-dd { flex: 1 1 0; display: flex; justify-content: flex-end; min-width: 62px; }   /* se queda con lo que sobra (puntos suspensivos); 62 px = sus márgenes internos */
+  .topbar-tools { flex: 0 1 auto; min-width: 0; gap: 4px; }
+  .topbar-right .topbar-tools > button { flex: 0 1 auto; width: 38px; min-width: 28px; }   /* base 38 px (así mide su contenido), cede hasta 28 */
+}
+@media (max-width: 500px) {
+  .topbar-tools { gap: 4px; }
+  /* botones de 36 px que se achican hasta 29 px si no entran (teléfonos de 320 px) */
+  .topbar-right .topbar-tools button { flex: 0 1 36px; width: auto; min-width: 29px; height: 34px; }
+}
+
 /* === P (P-7): inicio === selector de calidad del panel, discreto */
 #quality-section { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #quality-section h3 { margin-bottom: 0; }
@@ -521,3 +550,243 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #campo-menu, #quality-menu { pointer-events: none; }
 #campo-dd.open #campo-menu, #quality-dd.open #quality-menu { pointer-events: auto; }
 /* === ORQ G4: fin === */
+
+/* === HIDRO: inicio === */
+/* Bloque "Simulador de escorrentía" (js/ui/runoff-ui.js): mismo lenguaje que "Hora del día" (segmentado) y "Relieve" (interruptor) */
+#runoff-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#runoff-fila .runoff-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--ad-gold); }
+#runoff-sw { flex: none; position: relative; width: 34px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); cursor: pointer; transition: background .15s, border-color .15s; }
+#runoff-sw .runoff-knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ad-cream); transition: transform .15s, background .15s; }
+#runoff-sw[aria-checked="true"] { background: rgba(230, 185, 61, 0.28); border-color: var(--ad-gold); }
+#runoff-sw[aria-checked="true"] .runoff-knob { transform: translateX(16px); background: var(--ad-gold); }
+#runoff-sw[aria-disabled="true"] { opacity: .4; cursor: default; }
+#runoff-sw:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#runoff-estado { margin: 8px 0 0; font-size: 11px; line-height: 1.35; opacity: .8; }
+#runoff-estado.runoff-error { color: #f0b0a0; opacity: 1; }
+#runoff-seg { display: flex; margin-top: 10px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; overflow: hidden; }
+#runoff-seg[hidden], #runoff-leyenda[hidden], #runoff-rotulo[hidden], #runoff-estado[hidden], #runoff-nota[hidden] { display: none; }
+#runoff-seg .runoff-btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px 2px; white-space: nowrap; font: inherit; font-size: 10.5px; line-height: 1.15; color: var(--ad-cream); background: rgba(255, 255, 255, 0.05); border: 0; border-left: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background .15s, color .15s; }
+#runoff-seg .runoff-btn:first-child { border-left: 0; }
+#runoff-seg .runoff-btn small { font-size: 9px; opacity: .7; }
+#runoff-seg .runoff-btn:hover { background: rgba(230, 185, 61, 0.12); }
+#runoff-seg .runoff-btn[aria-pressed="true"] { color: var(--ad-gold); background: rgba(230, 185, 61, 0.18); }
+#runoff-seg .runoff-btn[aria-disabled="true"] { opacity: .45; cursor: default; background: rgba(255, 255, 255, 0.05); }
+#runoff-seg .runoff-btn:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: -2px; }
+#runoff-leyenda { margin-top: 10px; }
+#runoff-leyenda .runoff-barra { height: 8px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.2); }
+#runoff-leyenda .runoff-escala { display: flex; justify-content: space-between; margin-top: 3px; font-size: 10.5px; opacity: .8; }
+#runoff-leyenda p { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .7; }
+#runoff-rotulo { margin: 8px 0 0; font-size: 10.5px; line-height: 1.35; font-style: italic; opacity: .7; }
+#runoff-nota { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .7; }
+#runoff-section[aria-busy="true"] #runoff-estado { animation: runoff-pulso 1.2s ease-in-out infinite; }
+#runoff-lluvia { margin-top: 10px; }
+#runoff-lluvia[hidden] { display: none; }
+#runoff-lluvia .runoff-lluvia-fila { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 11px; }
+#runoff-lluvia-val { color: var(--ad-gold); font-variant-numeric: tabular-nums; }
+#runoff-lluvia-in { display: block; width: 100%; margin: 0; -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--ad-green-mid), var(--ad-green-bright)); outline: none; cursor: pointer; }
+#runoff-lluvia-in::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
+#runoff-lluvia-in::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; cursor: grab; }
+#runoff-lluvia-in:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 4px; }
+#runoff-leyenda .runoff-titulo { margin: 0 0 4px; font-size: 11px; opacity: .9; }
+#runoff-leyenda .runoff-marcas { position: relative; height: 22px; margin: 0 10px; font-size: 9.5px; opacity: .85; }
+#runoff-leyenda .runoff-marca { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#runoff-leyenda .runoff-marca i { width: 1px; height: 4px; background: rgba(255, 255, 255, 0.6); margin-bottom: 1px; }
+#runoff-leyenda .runoff-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+#runoff-leyenda .runoff-barra.runoff-vel { margin: 0 10px; }
+#runoff-marca { position: fixed; left: 50%; transform: translateX(-50%); bottom: 36px; z-index: 20; white-space: nowrap; font: 600 11.5px/1.2 sans-serif; letter-spacing: .02em; color: rgba(255, 255, 255, .95); background: rgba(10, 18, 12, .72); padding: 3px 8px; border-radius: 4px; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); pointer-events: none; max-width: calc(100vw - 12px); }
+/* en pantallas angostas la atribución desplegada ocupa hasta 3 renglones (~64 px): la marca va arriba de ella */
+@media (max-width: 830px) { #runoff-marca { bottom: 78px; } }
+#runoff-leyenda .runoff-escala-dif { margin: 0 10px; }
+#runoff-leyenda .runoff-traza { display: flex; align-items: center; gap: 6px; }
+#runoff-leyenda .runoff-traza i { flex: none; width: 22px; height: 0; border-top: 2px dashed rgba(255, 255, 255, 0.9); }
+#runoff-metricas { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 11px; line-height: 1.35; }
+#runoff-metricas[hidden] { display: none; }
+#runoff-metricas .runoff-titulo { margin: 0 0 4px; font-size: 10.5px; opacity: .7; }
+#runoff-metricas ul { list-style: none; margin: 0; padding: 0; }
+#runoff-metricas li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; column-gap: 8px; padding: 2px 0; }
+#runoff-metricas li span { opacity: .8; }
+#runoff-metricas li b { font-weight: 600; color: var(--ad-gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes runoff-pulso { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { #runoff-section[aria-busy="true"] #runoff-estado { animation: none; } }
+/* Paneles exclusivos (.panel-extra: simulador y ajustes): hermanos de #panel, mismo estilo y mismos breakpoints (las reglas de #panel no se tocan) */
+.panel-extra {
+  position: fixed; top: calc(var(--topbar-h) + 12px); left: 12px; z-index: 25;
+  width: 300px; max-height: calc(100% - var(--topbar-h) - 24px);
+  overflow-y: auto;
+  background: var(--panel-bg); backdrop-filter: blur(8px);
+  border: 1px solid rgba(230,185,61,.25); border-radius: 14px;
+  color: var(--ad-cream);
+  transition: transform .35s ease, opacity .35s;
+}
+.panel-extra.collapsed { transform: translateX(-120%); opacity: 0; pointer-events: none; visibility: hidden; transition: transform .35s ease, opacity .35s, visibility 0s .35s; }
+.panel-extra h2 { font-size: 19px; margin-bottom: 3px; }
+.panel-extra h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--ad-gold); margin-bottom: 10px; }
+.panel-extra-sub { font-size: 12.5px; opacity: .7; }
+.panel-extra-close { display: none; }
+@media (max-width: 830px) {
+  .panel-extra { width: calc(100% - 24px); max-height: 45%; top: auto; bottom: 12px; }
+  .panel-extra.collapsed { transform: translateY(130%); }
+  .panel-extra-close {
+    display: flex; align-items: center; justify-content: center;
+    position: sticky; top: 8px; float: right; z-index: 2; margin: 8px 8px -36px 0;
+    width: 28px; height: 28px; padding: 0; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.35);
+    color: var(--ad-cream); font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .panel-extra-close:hover, .panel-extra-close:active { background: rgba(230,185,61,.25); color: var(--ad-gold); }
+  .panel-extra .panel-section:first-of-type { padding-right: 44px; }
+}
+.panel-extra-close:focus-visible, #btn-runoff:focus-visible, #btn-ajustes:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+/* Ajustes: el contenido es corto, así que el panel no recorta (overflow visible): el menú de calidad se dibuja por encima del borde, sin scrollbar
+   (antes el menú oculto, absoluto, agrandaba el área desplazable y aparecía una barra permanente). En escritorio abre hacia abajo; en la hoja inferior, hacia arriba. */
+#ajustes-panel { overflow: visible; }
+@media (min-width: 831px) { #ajustes-panel #quality-dd.arriba #quality-menu { top: calc(100% + 6px); bottom: auto; } }
+/* opacidad del diseño repetida en el panel del simulador: mismo aspecto que #opacity-slider / #opacity-val (que se estilan por id) */
+#runoff-opacity-slider { flex: 1; -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--ad-green-mid), var(--ad-green-bright)); outline: none; cursor: pointer; }
+#runoff-opacity-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
+#runoff-opacity-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; cursor: grab; }
+#runoff-opacity-slider:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 4px; }
+#runoff-opacity-val { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ad-gold); font-weight: 700; min-width: 40px; text-align: right; }
+#runoff-opacity-section.runoff-off { opacity: .45; }   /* simulador apagado o no disponible: sin capas sobre las que actuar */
+#runoff-opacity-section.runoff-off #runoff-opacity-slider { pointer-events: none; cursor: default; }
+/* Ajustes: Calidad / Hora del día / Relieve como tres secciones con la misma línea y el mismo espaciado que .panel-section (borde fino a todo el ancho del panel,
+   16 px arriba y abajo). Los módulos agregan sus filas a #quality-section en runtime, así que se separa con margen negativo en vez de envolver nodos. */
+#ajustes-panel #quality-section .hora-label, #ajustes-panel #relieve-fila {
+  box-sizing: border-box; flex: 0 0 calc(100% + 36px); margin: 16px -18px 0; padding: 16px 18px 0;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+#ajustes-panel #quality-section .hora-label { margin-bottom: 0; padding-bottom: 8px; }
+/* puntito dorado: simulador prendido con el panel cerrado */
+#btn-runoff { position: relative; }
+#btn-runoff.runoff-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+/* === HIDRO: fin === */
+/* === BIODIV: inicio === panel "Impacto en la Producción" (#biodiv-panel, js/ui/biodiv-ui.js). Switch, slider y puntito del botón calcan a los del simulador. */
+#biodiv-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#biodiv-label { font-size: 13px; }
+#biodiv-sw { position: relative; flex: none; width: 34px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); cursor: pointer; transition: background .15s, border-color .15s; }
+#biodiv-sw .biodiv-knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ad-cream); transition: transform .15s, background .15s; }
+#biodiv-sw[aria-checked="true"] { background: rgba(230, 185, 61, 0.28); border-color: var(--ad-gold); }
+#biodiv-sw[aria-checked="true"] .biodiv-knob { transform: translateX(16px); background: var(--ad-gold); }
+#biodiv-sw:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#biodiv-cuerpo { margin-top: 10px; }
+#biodiv-estado { font-size: 12px; opacity: .75; margin: 4px 0; }
+#biodiv-leyenda { list-style: none; margin-bottom: 10px; }
+#biodiv-leyenda li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 13px; line-height: 1.25; }
+#biodiv-leyenda .ha { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; opacity: .85; font-size: 12.5px; white-space: nowrap; flex: none; }
+.biodiv-ind-titulo { font-size: 11.5px; opacity: .8; margin-bottom: 6px; }
+.biodiv-nota { margin-top: 10px; font-size: 11.5px; line-height: 1.4; opacity: .7; }
+#biodiv-opacity-slider { flex: 1; -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--ad-green-mid), var(--ad-green-bright)); outline: none; cursor: pointer; }
+#biodiv-opacity-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
+#biodiv-opacity-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; cursor: grab; }
+#biodiv-opacity-slider:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 4px; }
+#biodiv-opacity-val { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ad-gold); font-weight: 700; min-width: 40px; text-align: right; }
+#biodiv-opacity-section.biodiv-off { opacity: .45; }
+#biodiv-opacity-section.biodiv-off #biodiv-opacity-slider { pointer-events: none; cursor: default; }
+#btn-biodiv { position: relative; }
+#btn-biodiv:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#btn-biodiv.biodiv-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+#biodiv-seg { display: flex; margin-bottom: 10px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; overflow: hidden; }
+#biodiv-seg .biodiv-btn { flex: 1 1 0; min-width: 0; padding: 5px 2px; font: inherit; font-size: 11.5px; line-height: 1.15; color: var(--ad-cream); background: rgba(255, 255, 255, 0.05); border: 0; border-left: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background .15s, color .15s; }
+#biodiv-seg .biodiv-btn:first-child { border-left: 0; }
+#biodiv-seg .biodiv-btn:hover { background: rgba(230, 185, 61, 0.12); }
+#biodiv-seg .biodiv-btn[aria-pressed="true"] { color: var(--ad-gold); background: rgba(230, 185, 61, 0.18); }
+#biodiv-seg .biodiv-btn:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: -2px; }
+#biodiv-degradado { margin: 0 6px 12px; }
+#biodiv-degradado[hidden] { display: none; }
+#biodiv-degradado .biodiv-barra { height: 10px; border-radius: 3px; }
+#biodiv-degradado .biodiv-marcas { position: relative; height: 14px; margin-top: 3px; font-size: 10.5px; opacity: .8; font-variant-numeric: tabular-nums; }
+#biodiv-degradado .biodiv-marcas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#biodiv-degradado .biodiv-marcas span:first-child { transform: none; }
+#biodiv-degradado .biodiv-marcas span:last-child { transform: translateX(-100%); }
+/* === BIODIV: fin === */
+/* === CULTIVOS: inicio === panel "Simulador de cultivos" (#cultivos-panel, js/ui/cultivos-ui.js). Los desplegables calcan al de Calidad
+   (#quality-dd), con clases propias porque hay uno por macroambiente. */
+#cultivos-lista { list-style: none; margin-bottom: 12px; }
+#cultivos-lista li { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+#cultivos-lista li:last-child { border-bottom: none; }
+.cu-zona { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.cu-nombre { font-size: 13px; }
+.cu-ha { font-size: 11.5px; opacity: .7; font-variant-numeric: tabular-nums; }
+.cu-dd { position: relative; flex: none; }
+.cu-btn {
+  position: relative; display: flex; align-items: center; min-width: 100px; height: 30px;
+  padding: 0 28px 0 12px; border-radius: 8px; cursor: pointer;
+  background: rgba(255,255,255,.06); color: var(--ad-cream); font: inherit; font-size: 12.5px; font-weight: 700;
+  border: 1px solid rgba(255,255,255,.22);
+}
+.cu-dd.con-cultivo .cu-btn { background: rgba(230,185,61,.12); border-color: rgba(230,185,61,.6); }
+.cu-dd.con-cultivo .cu-current { color: var(--ad-gold); }
+.cu-btn:hover { background: rgba(230,185,61,.2); }
+.cu-btn:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+.cu-btn .dd-caret { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--ad-gold); font-size: 11px; transition: transform .25s; }
+.cu-dd.open .dd-caret { transform: translateY(-50%) rotate(180deg); }
+.cu-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 150px; z-index: 40;
+  list-style: none; padding: 4px 0;
+  background: var(--ad-green-dark); border: 1px solid rgba(230,185,61,.45); border-radius: 10px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.5);
+  display: none;   /* cerrado sin ocupar lugar: con visibility:hidden los menús de abajo estiraban el panel y aparecía una barra de scroll */
+}
+.cu-dd.open .cu-menu { display: block; animation: cu-abrir .22s ease; }
+@keyframes cu-abrir { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .cu-dd.open .cu-menu { animation: none; } }
+.cu-dd.arriba .cu-menu { top: auto; bottom: calc(100% + 6px); }
+#cultivos-lista .cu-menu li {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer;
+  color: var(--ad-cream); font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.05);
+}
+#cultivos-lista .cu-menu li:last-child { border-bottom: none; }
+#cultivos-lista .cu-menu li:hover { background: var(--ad-green-mid); }
+.cu-menu li .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: rgba(244,241,230,.35); }
+.cu-menu li .dd-name { flex: 1; }
+.cu-menu li .check { color: var(--ad-gold); font-weight: 700; visibility: hidden; }
+#cultivos-lista .cu-menu li.selected { color: var(--ad-gold); font-weight: 700; background: rgba(230,185,61,.12); }
+.cu-menu li.selected .check { visibility: visible; }
+#cultivos-quitar {
+  height: 30px; padding: 0 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12.5px;
+  background: transparent; color: var(--ad-cream); border: 1px solid rgba(255,255,255,.22);
+}
+#cultivos-quitar:hover:not(:disabled) { border-color: var(--ad-gold); color: var(--ad-gold); }
+#cultivos-quitar:disabled { opacity: .4; cursor: default; }
+#cultivos-quitar:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#cultivos-aviso { font-size: 12px; color: var(--ad-gold); margin-bottom: 8px; line-height: 1.35; }
+#cultivos-vacio { font-size: 12.5px; opacity: .75; }
+.cultivos-nota { margin-top: 12px; font-size: 11.5px; line-height: 1.4; opacity: .7; }
+#btn-cultivos { position: relative; }
+#btn-cultivos:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#btn-cultivos.cultivos-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+/* === CULTIVOS: fin === */
+/* === POLINIZ: inicio === panel "Simulador de polinizadores" (#poliniz-panel, js/ui/poliniz-ui.js) y rótulos flotantes de las nubes.
+   Switch y puntito del botón calcan a los de biodiv (mismo lenguaje en todos los paneles). */
+.poliniz-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#poliniz-label, #poliniz-rot-label { font-size: 13px; }
+.poliniz-sw { position: relative; flex: none; width: 34px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); cursor: pointer; transition: background .15s, border-color .15s; }
+.poliniz-sw .poliniz-knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ad-cream); transition: transform .15s, background .15s; }
+.poliniz-sw[aria-checked="true"] { background: rgba(230, 185, 61, 0.28); border-color: var(--ad-gold); }
+.poliniz-sw[aria-checked="true"] .poliniz-knob { transform: translateX(16px); background: var(--ad-gold); }
+.poliniz-sw:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#poliniz-cuerpo { margin-top: 10px; }
+#poliniz-cuerpo h3 { margin: 12px 0 6px; }
+#poliniz-estado { font-size: 12px; opacity: .75; margin: 4px 0; }
+#poliniz-ayuda { list-style: none; margin: 2px 0 4px; }
+#poliniz-ayuda li { display: flex; align-items: flex-start; gap: 9px; padding: 3px 0; font-size: 12.5px; line-height: 1.35; }
+#poliniz-ayuda li svg { flex: none; color: var(--ad-gold); margin-top: -1px; }
+#poliniz-leyenda { list-style: none; }
+#poliniz-leyenda li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 13px; line-height: 1.25; }
+.poliniz-tonos { display: inline-flex; gap: 3px; flex: none; width: 66px; }
+.poliniz-punto { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(10, 10, 8, .7); }
+.poliniz-clave { font-size: 11.5px; opacity: .75; margin: 6px 0 12px; }
+#poliniz-quitar { margin-top: 10px; width: 100%; padding: 6px 8px; font: inherit; font-size: 12px; color: var(--ad-cream); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; cursor: pointer; }
+#poliniz-quitar:hover:not(:disabled) { background: rgba(230, 185, 61, 0.14); border-color: var(--ad-gold); }
+#poliniz-quitar:disabled { opacity: .45; cursor: default; }
+.poliniz-nota { margin-top: 10px; font-size: 11.5px; line-height: 1.4; opacity: .7; }
+#btn-poliniz { position: relative; }
+#btn-poliniz:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#btn-poliniz.poliniz-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+#poliniz-rotulos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.poliniz-rotulo { position: absolute; left: 0; top: 0; padding: 3px 8px; border-radius: 6px; background: rgba(10, 16, 12, .72); color: var(--ad-cream);
+  font-size: 11.5px; line-height: 1.3; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); will-change: transform; }
+.poliniz-rotulo b { color: var(--ad-gold); font-variant-numeric: tabular-nums; }
+.poliniz-rotulo span { opacity: .8; font-size: 10.5px; }
+.poliniz-rotulo.ancla { border: 1px solid rgba(230, 185, 61, .55); }
+/* === POLINIZ: fin === */
