@@ -18,18 +18,18 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261211";
-import { on } from "../../core/events.js?v=20261211";
-import { mulberry32 } from "../../core/geo.js?v=20261211";
-import { quality } from "../../core/quality.js?v=20261211";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261211";
-import { map } from "../../map/style.js?v=20261211";
-import { uniforms } from "../lighting.js?v=20261211";
-import { idleDriver } from "../idle.js?v=20261211";
-import { chainShader } from "./chunks.js?v=20261211";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261211";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261211";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261211";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261212";
+import { on } from "../../core/events.js?v=20261212";
+import { mulberry32 } from "../../core/geo.js?v=20261212";
+import { quality } from "../../core/quality.js?v=20261212";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261212";
+import { map } from "../../map/style.js?v=20261212";
+import { uniforms } from "../lighting.js?v=20261212";
+import { idleDriver } from "../idle.js?v=20261212";
+import { chainShader } from "./chunks.js?v=20261212";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261212";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261212";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261212";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays

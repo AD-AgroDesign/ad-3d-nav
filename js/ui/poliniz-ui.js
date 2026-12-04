@@ -10,12 +10,12 @@
      Táctil   un toque pone la nube; otro toque en otro lado la mueve; un toque sobre la nube la ancla; arrastrar una anclada
               la mueve y tocarla la quita. El arrastre del mapa sigue como siempre.
    Rótulos: lectura numérica junto a cada nube (a prueba: el dueño decide si se queda). Se reubican en cada "render" del mapa. */
-import { POLINIZ } from "../core/config.js?v=20261211";
-import { on } from "../core/events.js?v=20261211";
-import { map } from "../map/style.js?v=20261211";
-import { especiesPorGrupo } from "../poliniz/model.js?v=20261211";
-import { PALETA, addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261211";
-import { registrarPanel } from "./paneles-ui.js?v=20261211";
+import { POLINIZ } from "../core/config.js?v=20261212";
+import { on } from "../core/events.js?v=20261212";
+import { map } from "../map/style.js?v=20261212";
+import { especiesPorGrupo } from "../poliniz/model.js?v=20261212";
+import { PALETA, addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261212";
+import { registrarPanel } from "./paneles-ui.js?v=20261212";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de biodiversidad y los bichitos no están a escala. Cerca de corredores y " +
   "parches de naturaleza hay más polinizadores y más especies; hacia el centro del lote, menos. Probá cambiar de paisaje con la " +

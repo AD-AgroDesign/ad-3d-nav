@@ -14,27 +14,27 @@
    Todos los métodos salvo id y build son opcionales.
    ctx = { THREE, toScene, heightAt, quality, shaderlib, uniforms, config, rng }. */
 import * as THREE from "three";
-import * as config from "../core/config.js?v=20261211";
-import { updateCamera } from "../core/camera.js?v=20261211";
-import { emit, hasListeners, on } from "../core/events.js?v=20261211";
-import { mulberry32 } from "../core/geo.js?v=20261211";
-import { quality } from "../core/quality.js?v=20261211";
-import { HOME_VIEW, state } from "../core/state.js?v=20261211";
-import { applyCampoLighting, applyRenderSettings, createLights, uniforms, updateFog } from "./lighting.js?v=20261211";   // A1: updateFog (niebla)
-import { idleDriver } from "./idle.js?v=20261211";   // lazo único de repintado en reposo (Ola 4)
-import * as shaderlib from "./shaderlib.js?v=20261211";
-import { scenarioFade } from "./shaderlib.js?v=20261211";   // A1: uniforme de fade dither por escenario
-import trees from "./systems/trees.js?v=20261211";
-import grass from "./systems/grass.js?v=20261211";
-import ground from "./systems/ground.js?v=20261211";   // A4: suelo por shader + surcos
-import water from "./systems/water.js?v=20261211";   // A4: agua por shader
-import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261211";   // A6: relieve (heightAt real; terrain.active)
-import shadows from "./systems/shadows.js?v=20261211";   // A3: sombras de árboles (pase propio + receptor + blobs)
-import fauna from "./systems/fauna.js?v=20261211";   // A5: aves y polinizadores
-import runoff from "./systems/runoff.js?v=20261211"; // F2: simulador de escorrentía (inerte con el simulador apagado)
-import biodiv from "./systems/biodiv.js?v=20261211";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
-import cultivos from "./systems/cultivos.js?v=20261211";   // Simulador de cultivos: vacío hasta que se asigna el primer cultivo
-import poliniz from "./systems/poliniz.js?v=20261211";   // Simulador de polinizadores: vacío hasta que se prende
+import * as config from "../core/config.js?v=20261212";
+import { updateCamera } from "../core/camera.js?v=20261212";
+import { emit, hasListeners, on } from "../core/events.js?v=20261212";
+import { mulberry32 } from "../core/geo.js?v=20261212";
+import { quality } from "../core/quality.js?v=20261212";
+import { HOME_VIEW, state } from "../core/state.js?v=20261212";
+import { applyCampoLighting, applyRenderSettings, createLights, uniforms, updateFog } from "./lighting.js?v=20261212";   // A1: updateFog (niebla)
+import { idleDriver } from "./idle.js?v=20261212";   // lazo único de repintado en reposo (Ola 4)
+import * as shaderlib from "./shaderlib.js?v=20261212";
+import { scenarioFade } from "./shaderlib.js?v=20261212";   // A1: uniforme de fade dither por escenario
+import trees from "./systems/trees.js?v=20261212";
+import grass from "./systems/grass.js?v=20261212";
+import ground from "./systems/ground.js?v=20261212";   // A4: suelo por shader + surcos
+import water from "./systems/water.js?v=20261212";   // A4: agua por shader
+import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261212";   // A6: relieve (heightAt real; terrain.active)
+import shadows from "./systems/shadows.js?v=20261212";   // A3: sombras de árboles (pase propio + receptor + blobs)
+import fauna from "./systems/fauna.js?v=20261212";   // A5: aves y polinizadores
+import runoff from "./systems/runoff.js?v=20261212"; // F2: simulador de escorrentía (inerte con el simulador apagado)
+import biodiv from "./systems/biodiv.js?v=20261212";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
+import cultivos from "./systems/cultivos.js?v=20261212";   // Simulador de cultivos: vacío hasta que se asigna el primer cultivo
+import poliniz from "./systems/poliniz.js?v=20261212";   // Simulador de polinizadores: vacío hasta que se prende
 
 const SCENARIOS = ["inicial", "multi"];
 
