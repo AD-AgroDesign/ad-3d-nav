@@ -422,6 +422,15 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
    así nunca quedan apilados y pegados al selector ---------- */
 @media (max-width: 500px) {
   .topbar-right { width: 100%; justify-content: space-between; }
+  /* Pedido del dueño (2026-12-04, polinizadores): con 9 botones el selector de campo y la botonera no entraban en la misma línea
+     y se pisaban. Línea 1: logo y selector de campo (a la derecha). Línea 2: la botonera sola, de izquierda a derecha. Línea 3: el
+     conmutador de escenario. `display: contents` hace que el selector y la botonera sean ítems directos del header. */
+  .topbar-right { display: contents; }
+  #campo-dd { order: 1; flex: 1 1 0; display: flex; justify-content: flex-end; min-width: 0; }   /* cede ancho antes que saltar de línea */
+  #campo-btn { max-width: min(150px, 100%); }
+  .topbar-tools { order: 2; width: 100%; justify-content: flex-start; gap: 4px; }
+  /* botones de 36 px que se achican hasta 29 px si no entran (teléfonos de 320 px) */
+  .topbar-right .topbar-tools button { flex: 0 1 36px; width: auto; min-width: 29px; height: 34px; }
 }
 
 /* === P (P-7): inicio === selector de calidad del panel, discreto */
@@ -760,10 +769,4 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 .poliniz-rotulo b { color: var(--ad-gold); font-variant-numeric: tabular-nums; }
 .poliniz-rotulo span { opacity: .8; font-size: 10.5px; }
 .poliniz-rotulo.ancla { border: 1px solid rgba(230, 185, 61, .55); }
-/* Con la abejita la botonera suma 9 botones: a 375 px desbordaba 41 px (el de cerrar sesión quedaba afuera). Dentro del breakpoint
-   existente de 500 px los botones bajan de 38 a 34 px y el espacio de 8 a 4 px (no se agrega ningún breakpoint nuevo). */
-@media (max-width: 500px) {
-  .topbar-tools { gap: 4px; }
-  .topbar-right .topbar-tools button { width: 34px; height: 34px; }
-}
 /* === POLINIZ: fin === */
