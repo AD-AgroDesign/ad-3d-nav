@@ -13,8 +13,8 @@
 <meta property="og:image" content="img/portada.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/logo.png">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=20261209">
-<link rel="stylesheet" href="css/style.css?v=20261209">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=20261210">
+<link rel="stylesheet" href="css/style.css?v=20261210">
 </head>
 <body>
 
@@ -157,6 +157,15 @@
           <path d="M12 18 C14.4 18.2 16.1 16.6 16.4 14.2 C14 14 12.3 15.6 12 18 Z"/>
         </svg>
       </button>
+      <button id="btn-poliniz" type="button" title="Simulador de polinizadores" aria-label="Simulador de polinizadores" aria-controls="poliniz-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <ellipse cx="7.2" cy="9.4" rx="3.6" ry="2.3" transform="rotate(-28 7.2 9.4)"/>
+          <ellipse cx="16.8" cy="9.4" rx="3.6" ry="2.3" transform="rotate(28 16.8 9.4)"/>
+          <ellipse cx="12" cy="15" rx="3.6" ry="5.2"/>
+          <path d="M8.7 13.6 H15.3 M8.6 16.6 H15.4"/>
+          <path d="M10.8 9.9 L9.4 5.6 M13.2 9.9 L14.6 5.6"/>
+        </svg>
+      </button>
       <button id="btn-capture" title="Capturar imagen de la vista">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 8.5 h2.5 L8 6.5 h8 L17.5 8.5 H20 a1.5 1.5 0 0 1 1.5 1.5 v8 a1.5 1.5 0 0 1 -1.5 1.5 H4 a1.5 1.5 0 0 1 -1.5 -1.5 v-8 A1.5 1.5 0 0 1 4 8.5 Z"/>
@@ -244,6 +253,15 @@
   </div>
 </aside>
 
+<!-- Panel "Simulador de polinizadores": hermano de #panel (uno a la vez); el contenido lo arma js/ui/poliniz-ui.js -->
+<aside id="poliniz-panel" class="panel-extra collapsed" aria-label="Simulador de polinizadores">
+  <button id="poliniz-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar simulador de polinizadores" title="Cerrar panel">×</button>
+  <div class="panel-section" id="poliniz-desc">
+    <h2>Simulador de polinizadores</h2>
+    <p class="panel-extra-sub">Distancia a la naturaleza · Ilustrativo</p>
+  </div>
+</aside>
+
 <!-- Panel "Ajustes": Calidad, Hora del día y Relieve (los arman quality-dd.js, presets-ui.js y relief-ui.js dentro de #quality-section, que vive acá) -->
 <aside id="ajustes-panel" class="panel-extra collapsed" aria-label="Ajustes de la vista">
   <button id="ajustes-panel-close" class="panel-extra-close" type="button" aria-label="Cerrar ajustes" title="Cerrar panel">×</button>
@@ -302,9 +320,9 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }
 </script>
-<script src="js/auth.js?v=20261209"></script>
+<script src="js/auth.js?v=20261210"></script>
 <!-- Punto de entrada ES (módulos diferidos: corre después de auth.js, que deja la
      bandera AD_ACCESS_READY si el acceso se valida antes). Al publicar, subir la fecha del ?v= para saltear la caché. -->
-<script type="module" src="js/app.js?v=20261209"></script>
+<script type="module" src="js/app.js?v=20261210"></script>
 </body>
 </html>

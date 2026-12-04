@@ -671,3 +671,63 @@ export const CULTIVOS = {
   renderOrder: -9.6
 };
 /* === CULTIVOS: fin === */
+/* === POLINIZ: inicio === Simulador de polinizadores (docs/poliniz/PLAN.md). Modelo: js/poliniz/model.js; dibujo:
+   render/systems/poliniz.js; panel e interacción: ui/poliniz-ui.js. ILUSTRATIVO: números orientativos y exagerados a propósito
+   (dueño, 2026-12-04: sin estacionalidad, el mejor caso; no se nombra ninguna fuente). */
+export const POLINIZ = {
+  /* Qué es naturaleza: lo mismo que "Impacto en la Producción" (BIODIV.sources), para que las dos herramientas digan lo mismo. */
+  cell: 4,                     // m · celda de la grilla de distancia (crece sola en campos muy grandes, como en biodiv)
+  maxCells: 2048,
+  /* Curvas (model.js). Abundancia: 64 junto a la naturaleza, ~33 a 100 m, piso 12 desde ~300 m (relación ~5:1, exagerada). */
+  abundancia: { max: 64, min: 12, lambda: 110 },
+  /* Riqueza: 12 especies junto a la naturaleza, ~11 a 100 m (la diversidad aguanta), ~5 a 250 m, piso 4. */
+  riqueza: { max: 12, min: 4, d50: 170, ancho: 35 },
+  /* Grupos (leyenda) y catálogo genérico de morfoespecies, de la MÁS TOLERANTE a la MÁS SENSIBLE (las últimas son las primeras en
+     irse). Paleta propia de alto contraste sobre satélite verde y rastrojo: la familia de color es el grupo, el tono la especie.
+     peso = abundancia relativa entre las presentes. */
+  grupos: [
+    { id: "abejas",      label: "Abejas y abejorros" },
+    { id: "moscas",      label: "Moscas de las flores" },
+    { id: "escarabajos", label: "Escarabajos de las flores" },
+    { id: "mariposas",   label: "Mariposas y polillas" }
+  ],
+  especies: [
+    { grupo: "abejas",      color: "#ffc21a", peso: 10 },
+    { grupo: "moscas",      color: "#3cc8ff", peso: 5 },
+    { grupo: "mariposas",   color: "#ff5a4e", peso: 3 },
+    { grupo: "abejas",      color: "#ff8c1a", peso: 4 },
+    { grupo: "escarabajos", color: "#e04bff", peso: 3 },
+    { grupo: "moscas",      color: "#a8ecff", peso: 3 },
+    { grupo: "abejas",      color: "#fff08a", peso: 3 },
+    { grupo: "mariposas",   color: "#ffb0a3", peso: 2 },
+    { grupo: "abejas",      color: "#e05a00", peso: 3 },
+    { grupo: "escarabajos", color: "#a35cff", peso: 2 },
+    { grupo: "moscas",      color: "#1f7fff", peso: 2 },
+    { grupo: "mariposas",   color: "#fbf6ea", peso: 2 }
+  ],
+  /* Nube (render/systems/poliniz.js). No está a escala. */
+  radio: 55,                   // m · radio de la nube sobre el suelo
+  radioMinPx: 46,              // px · de lejos la nube no se achica por debajo de esto (se agranda en metros)
+  alto: [0.6, 5],              // m sobre el suelo · revuelo de cada bicho
+  puntoPx: 8,                  // px · diámetro del puntito (± 20 % por individuo), con halo oscuro para leerse sobre cualquier fondo
+  seguir: 0.16,                // s · constante del resorte con que la nube sigue al puntero (la nube "persigue" al mouse)
+  llegada: 0.9,                // s · un bicho que llega vuela desde afuera de la nube hasta su lugar
+  salida: 1.1,                 // s · uno que se va sale volando hacia arriba y afuera, y se desvanece
+  cambiosPorSeg: 45,           // tope de llegadas + salidas por segundo y por nube (las transiciones se ven como un flujo)
+  /* Localizador en el suelo (pedido del dueño, 2026-12-04): anillos concéntricos bajo cada nube, girando en sentidos distintos y con un
+     latido suave. Ubican en el terreno a la nube, que vuela despegada del suelo. Colores pastel claros (a definir con el dueño):
+     [principal, secundario] para la nube del puntero y para las ancladas. */
+  aro: {
+    escala: 1.15,              // radio del aro exterior / radio de la nube
+    lift: 0.5,                 // m sobre el suelo (más polygonOffset): no se hunde en el relieve
+    malla: 17,                 // vértices por lado de la malla apoyada en el suelo (se re-muestrea al moverse la nube)
+    alfa: 0.85,
+    latido: 0.035,             // amplitud del latido (fracción del radio)
+    giro: 1,                   // multiplicador de las velocidades de giro
+    colores: { cursor: ["#c8f2a4", "#f3eda2"], ancla: ["#f6e38e", "#fff5c4"] }
+  },
+  maxAnclas: 3,
+  maxBichos: 96,               // por nube (holgura sobre abundancia.max)
+  renderOrder: 6               // después de árboles y pasto: los bichos vuelan por encima de todo
+};
+/* === POLINIZ: fin === */
