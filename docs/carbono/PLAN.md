@@ -1,0 +1,82 @@
+# Programa "Simulador de carbono" — plan
+
+> Hermano de `docs/poliniz/` (mismos preceptos y mismo lenguaje visual). Reglas permanentes: `/CLAUDE.md`.
+> Repo PÚBLICO: acá no se nombra ningún estudio, fuente, campo ni investigador (decisión del dueño, 2026-12-04).
+> Se prueba solo con el campo sintético (`?fixture=demo_relieve`).
+
+## Qué se construye
+Una nube que sigue al mouse sobre el campo, como la de polinizadores. Larga **bolitas negras** (esferitas con brillo) y cada una
+mira el ambiente donde nace:
+- **Atrapa carbono** (monte, pasturas perennes, bajo, pastizal; macroambientes con maíz o trigo): la bolita cae desde arriba con
+  un remolino y se hunde en el suelo.
+- **Pierde carbono** (agricultura continua, soja, girasol, suelo desnudo): la bolita brota del suelo, sube y se la lleva el viento.
+- **Sin intercambio** (agua, caminos, instalaciones): no nace nada.
+
+Más bolitas por segundo = tasa más alta. Una nube a caballo entre dos ambientes muestra las dos cosas a la vez, y el aro del suelo se
+pinta por sectores: **verde** donde atrapa, **terracota** donde pierde, neutro donde no hay intercambio. No está a escala; la UI dice
+que es una simulación ilustrativa. Mensaje: **el diseño multifuncional convierte al campo en sumidero de carbono**.
+
+## Decisiones del dueño (2026-12-04)
+| Tema | Decisión |
+|---|---|
+| Unidad | t CO₂e/ha·año (t C × 44/12). |
+| Fuente | No se menciona ningún estudio ni fuente. Tasas orientativas; se pueden exagerar. |
+| Horizonte | Tasa fija de los primeros ~10 años (la etapa más rápida), sin saturación. El selector de años con carbono acumulado quedó como idea para más adelante. |
+| Dibujo | Bolitas negras (no nube de humo), con brillo para que parezcan esferitas. Captura y emisión, todas negras. |
+| Aros | Los de polinizadores, coloreados por sector según lo que hay debajo. |
+| Convivencia | Excluyente con polinizadores: prender uno apaga el otro. |
+| Rótulos de ambientes | Uno por tipo de ambiente (en su polígono más grande, en el punto más adentro), con interruptor en el panel, **apagado de arranque**. |
+| Rótulo de la nube | Tasa media dentro de la nube + el ambiente que más ocupa ("+5,8 t CO₂e/ha·año · mayormente monte"). |
+| Paisaje Actual | Los lotes agrícolas usan la tasa de agricultura continua, sin importar el cultivo. |
+| Balance | Tarjeta (KPI) con el balance de todo el campo en los dos paisajes y lo que suma el diseño. |
+| Botón | Opción A de tres: una C dentro de un círculo (como ©). |
+| Publicación | Rama de preview `claude/staging`, como el resto. Producción la decide el equipo. |
+
+**Pendiente de confirmar con el dueño:** "Sin cultivo" en el simulador de cultivos es el estado de arranque de todos los
+macroambientes. Con barbecho (−0,5 t C) el balance de arranque daba al Multifuncional **peor** que al Actual (−589 contra −470 t CO₂e),
+así que sin cultivo elegido se toma la misma agricultura continua del Paisaje Actual (balance de arranque −267 contra −470). Para
+mostrar barbecho haría falta una opción "Barbecho" en el desplegable de cultivos.
+
+## Tasas (CARBONO en `js/core/config.js`; orientativas)
+| Ambiente | t C/ha/año | t CO₂e/ha·año |
+|---|---|---|
+| Parche o corredor leñoso (monte) | +2,0 | +7,3 |
+| Parche o corredor herbáceo (pastura perenne) | +0,9 | +3,3 |
+| Bajo en recuperación | +0,6 | +2,2 |
+| Ganadería (pastizal) | +0,3 | +1,1 |
+| Lote agrícola (agricultura continua) y macroambiente sin cultivo | −0,3 | −1,1 |
+| Macroambiente con maíz / trigo | +0,2 / +0,1 | +0,7 / +0,4 |
+| Macroambiente con girasol / soja | −0,1 / −0,2 | −0,4 / −0,7 |
+| Suelo desnudo | −0,6 | −2,2 |
+| Agua, caminos, instalaciones, otros | 0 | sin bolitas |
+
+Macroambientes × lluvia: mayor PP ×1,2 · intermedia ×1 · menor PP ×0,8.
+Flujo: `intentosPorSeg` (70) por nube, cada intento prospera con `(|tasa| / 7,3)^0,5`: el lote agrícola igual se ve.
+
+## Código
+| Archivo | Qué |
+|---|---|
+| `js/carbono/model.js` | tasas, nombres, flujo, balance, punto interior para rótulos (sin Three ni DOM; tests en `dev/test/carbono.test.mjs`) |
+| `js/carbono/state.js` | estado `{ on, status, cursor, anchors, rotulos, ambientes, balance, ha, etiquetas }` y evento `"carbono"` |
+| `js/render/systems/carbono.js` | grilla de ambientes por paisaje, nubes, bolitas (InstancedMesh, esferitas en el shader), aros por sector, relieve vivo, idleDriver |
+| `js/ui/carbono-ui.js` | panel, tarjeta de balance, tasas por ambiente, interacción mouse/táctil (calcada de polinizadores), rótulos |
+| `index.html`, `css/style.css` (sección `CARBONO`) | botón y panel; regla ≤ 360 px de la barra (10 botones) |
+| Compartidos | `biodiv/distance.js` (exporta `fillPoly`), `map/interact.js` (sin popups con el simulador prendido), `events.js`, `host.js`, `app.js`, `qa-api.js` |
+
+El código de polinizadores no se tocó (quedó cerrado): la exclusión se hace desde `carbono-ui.js`, escuchando su evento.
+Costo cero apagado: no calcula ni dibuja nada hasta que se prende por primera vez.
+
+## Fases
+| Fase | Qué | Estado |
+|---|---|---|
+| C1 | Nube, bolitas que caen o salen, aros por sector, anclas, panel con balance y tasas, rótulos de nube y de ambientes, celular, excluyente con polinizadores | **en staging** |
+
+## QA
+`node dev/qa/carbono.mjs --out out/carbono` (con el repo servido en :8080): campo sintético apagado/prendido con la nube sobre el
+monte y sobre el lote (Actual), en el borde de una pastura y sobre un macroambiente sin cultivo y con maíz (Multifuncional), el
+rasante y tres anclas con los rótulos de ambientes; `medidas.json` trae tasa, ambiente, bolitas, balance y draws. Entrega C1:
+`docs/carbono/entrega/`.
+Medido (SwiftShader, 1280×720): +2 draws prendido (bolitas + aro por nube), 0 apagado; grilla de los dos paisajes ~20 ms.
+Balance del campo sintético: Actual −470 · Multifuncional −267 sin cultivos (+203 el diseño) · con maíz en zona1 y soja en zona2 +60.
+Barra superior: sin desbordes ni solapes de 320 a 1440 px. Táctil (Pixel 7 emulado): un toque pone la nube, tocarla la ancla.
+Helpers: `__nav3d.carbono.set(on)`, `.cursor([lng, lat])`, `.anchor([lng, lat])`, `.ambientes(on)`, `.state()`.

@@ -33,7 +33,7 @@ function edt1d(f, n, d, v, z) {
 }
 
 /* Rellena con `val` las celdas cuyo centro cae dentro del polígono (anillos: exterior + huecos, par-impar). */
-function fillPoly(grid, W, H, x0, z0, c, rings, val) {
+export function fillPoly(grid, W, H, x0, z0, c, rings, val) {
   let zmin = Infinity, zmax = -Infinity;
   for (const p of rings[0]) { if (p[1] < zmin) zmin = p[1]; if (p[1] > zmax) zmax = p[1]; }
   const j0 = Math.max(0, Math.floor((zmin - z0) / c)), j1 = Math.min(H - 1, Math.ceil((zmax - z0) / c));

@@ -736,3 +736,52 @@ export const POLINIZ = {
   renderOrder: 6               // después de árboles y pasto: los bichos vuelan por encima de todo
 };
 /* === POLINIZ: fin === */
+/* === CARBONO: inicio === Simulador de carbono (docs/carbono/PLAN.md). Modelo: js/carbono/model.js; dibujo:
+   render/systems/carbono.js; panel e interacción: ui/carbono-ui.js. ILUSTRATIVO: tasas orientativas de los primeros ~10 años (la etapa
+   de captura más rápida), sin horizonte ni saturación, y se pueden exagerar (dueño, 2026-12-04). No se nombra ninguna fuente. */
+export const CARBONO = {
+  cell: 4,                     // m · celda de la grilla de ambientes (crece sola en campos muy grandes)
+  maxCells: 2048,
+  /* Tasa neta de cada ambiente en t C/ha/año (positiva = el ambiente atrapa carbono; negativa = lo pierde). La UI la muestra en
+     t CO₂e/ha·año (× 44/12). Lo que no figura (agua, caminos, instalaciones, otros) no intercambia: sin bolitas. */
+  clases: {
+    "parche-le":     { c: 2.0,  nombre: "monte" },                // suelo + madera de las leñosas
+    "corr-le":       { c: 2.0,  nombre: "corredor de monte" },
+    "parche-herb":   { c: 0.9,  nombre: "pastura perenne" },      // casi todo en el suelo (raíces)
+    "corr-herb":     { c: 0.9,  nombre: "corredor de pastura" },
+    "bajo":          { c: 0.6,  nombre: "bajo en recuperación" },
+    "ganaderia":     { c: 0.3,  nombre: "pastizal ganadero" },
+    "agri":          { c: -0.3, nombre: "lote agrícola" },        // agricultura continua: lo que hay en el Paisaje Actual
+    "suelo-desnudo": { c: -0.6, nombre: "suelo desnudo" }
+  },
+  /* Macroambientes (zona1/2/3): la tasa depende del cultivo elegido en el simulador de cultivos. Más rastrojo, más carbono. Sin
+     cultivo elegido (el estado de arranque del simulador de cultivos) = la misma agricultura continua del Paisaje Actual: así el
+     balance compara paisajes y no "barbecho contra agricultura". La lluvia multiplica: mayor PP más intercambio (en los dos sentidos). */
+  cultivos: { sin: -0.3, soja: -0.2, maiz: 0.2, trigo: 0.1, girasol: -0.1 },
+  nombreCultivo: { soja: "soja", maiz: "maíz", trigo: "trigo", girasol: "girasol" },
+  pp: { zona1: 1.2, zona2: 1.0, zona3: 0.8 },
+  co2: 44 / 12,                // t CO₂e por t C
+  /* Nube (render/systems/carbono.js). No está a escala: mismo tamaño y lógica que la de polinizadores. */
+  radio: 55,                   // m
+  radioMinPx: 46,              // px
+  seguir: 0.16,                // s · resorte con que la nube sigue al puntero
+  intentosPorSeg: 70,          // bolitas por segundo y por nube con la tasa de referencia (o más)
+  refCO2: 7.3,                 // t CO₂e/ha·año que dan el flujo pleno (el monte); por debajo, proporción ^ exponente
+  exponente: 0.5,              // < 1 levanta las tasas chicas para que se vean (el lote agrícola igual se distingue)
+  bolitaPx: 8,                 // px · diámetro de la bolita (± 20 %)
+  caida: { alto: [14, 30], vida: 2.6 },    // captura: cae desde [alto] m sobre el suelo en [vida] s y se hunde
+  salida: { alto: [16, 32], vida: 3.0 },   // emisión: sale del suelo, sube [alto] m en [vida] s y se aleja
+  viento: [1.6, 0.7],          // m/s (x este, z sur) · deriva de las que se van
+  hundir: 0.16,                // fracción final de la caída en la que la bolita se achica dentro del suelo
+  /* Localizador en el suelo: los mismos aros que polinizadores, pero coloreados por lo que hay debajo de cada sector: verde donde
+     el suelo atrapa, terracota donde pierde, neutro donde no hay intercambio. [principal, secundario]. */
+  aro: {
+    escala: 1.15, lift: 0.5, malla: 21, alfa: 0.85, latido: 0.035, giro: 1,
+    colores: { captura: ["#b4ec84", "#dcf7a6"], emision: ["#f08a58", "#f6b582"], neutro: ["#e6e2d6", "#f2efe6"] }
+  },
+  muestras: 61,                // puntos dentro de la nube para su tasa media y el ambiente que más ocupa (rótulo)
+  maxAnclas: 3,
+  maxBolitas: 1600,            // tope de instancias (todas las nubes)
+  renderOrder: 6
+};
+/* === CARBONO: fin === */

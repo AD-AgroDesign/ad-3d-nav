@@ -452,6 +452,11 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
   /* botones de 36 px que se achican hasta 29 px si no entran (teléfonos de 320 px) */
   .topbar-right .topbar-tools button { flex: 0 1 36px; width: auto; min-width: 29px; height: 34px; }
 }
+@media (max-width: 360px) {
+  /* con el botón de carbono son 10: a 320 px no entraban con 29 px y 4 px de separación */
+  .topbar-tools { gap: 3px; }
+  .topbar-right .topbar-tools button { min-width: 26px; }
+}
 
 /* === P (P-7): inicio === selector de calidad del panel, discreto */
 #quality-section { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -790,3 +795,50 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 .poliniz-rotulo span { opacity: .8; font-size: 10.5px; }
 .poliniz-rotulo.ancla { border: 1px solid rgba(230, 185, 61, .55); }
 /* === POLINIZ: fin === */
+/* === CARBONO: inicio === panel "Simulador de carbono" (#carbono-panel, js/ui/carbono-ui.js), tarjeta de balance, tasas por ambiente y
+   rótulos. Reusa el switch y el rótulo de nube de POLINIZ (.poliniz-sw, .poliniz-rotulo): mismo lenguaje visual. Verde = atrapa;
+   terracota = pierde (los colores de los aros). */
+#carbono-label, #carbono-rot-label, #carbono-amb-label { font-size: 13px; }
+.carbono-fila2 { margin-top: 8px; }
+#carbono-cuerpo { margin-top: 10px; }
+#carbono-cuerpo h3 { margin: 12px 0 6px; }
+.carbono-uni { font-weight: 400; opacity: .6; font-size: 11px; text-transform: none; letter-spacing: 0; }
+#carbono-estado { font-size: 12px; opacity: .75; margin: 4px 0; }
+#carbono-ayuda { list-style: none; margin: 2px 0 4px; }
+#carbono-ayuda li { display: flex; align-items: flex-start; gap: 9px; padding: 3px 0; font-size: 12.5px; line-height: 1.35; }
+#carbono-ayuda li svg { flex: none; color: var(--ad-gold); margin-top: -1px; }
+#carbono-kpi { margin: 10px 0 2px; padding: 9px 11px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+#carbono-kpi:empty { display: none; }
+.carbono-kpi-tit { font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+.carbono-kpi-tit span { font-weight: 400; opacity: .6; font-size: 11px; margin-left: 4px; }
+.carbono-kpi-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 0; font-size: 12.5px; opacity: .7; }
+.carbono-kpi-fila.actual { opacity: 1; }
+.carbono-kpi-fila b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.carbono-kpi-dif { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 12px; }
+.carbono-kpi-dif b { color: var(--ad-gold); font-variant-numeric: tabular-nums; }
+.carbono-kpi-pie { margin-top: 3px; font-size: 10.5px; opacity: .55; }
+b.cap { color: #b9ec8f; }
+b.em { color: #f4a77c; }
+#carbono-tasas { list-style: none; }
+#carbono-tasas li { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 12.5px; line-height: 1.25; }
+.carbono-n { flex: 1 1 auto; min-width: 0; }
+.carbono-barra { flex: none; height: 7px; border-radius: 4px; }
+.carbono-barra.cap { background: #a9e07c; }
+.carbono-barra.em { background: #ef9a6c; }
+#carbono-tasas li b { flex: none; width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.carbono-clave { font-size: 11.5px; opacity: .75; margin: 8px 0 12px; line-height: 1.4; }
+#carbono-quitar { margin-top: 10px; width: 100%; padding: 6px 8px; font: inherit; font-size: 12px; color: var(--ad-cream); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; cursor: pointer; }
+#carbono-quitar:hover:not(:disabled) { background: rgba(230, 185, 61, 0.14); border-color: var(--ad-gold); }
+#carbono-quitar:disabled { opacity: .45; cursor: default; }
+.carbono-nota { margin-top: 10px; font-size: 11.5px; line-height: 1.4; opacity: .7; }
+#btn-carbono { position: relative; }
+#btn-carbono:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#btn-carbono.carbono-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+#carbono-rotulos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.carbono-rotulo b.cap, .carbono-rotulo b.em { font-size: 12.5px; }
+.carbono-amb { position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 10px; background: rgba(10, 16, 12, .62); color: var(--ad-cream);
+  font-size: 11px; line-height: 1.3; white-space: nowrap; border: 1px solid rgba(169, 224, 124, .55); will-change: transform; }
+.carbono-amb.em { border-color: rgba(239, 154, 108, .6); }
+.carbono-amb b { color: #b9ec8f; font-variant-numeric: tabular-nums; }
+.carbono-amb.em b { color: #f4a77c; }
+/* === CARBONO: fin === */

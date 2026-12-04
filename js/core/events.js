@@ -7,8 +7,9 @@
      "runoff"    payload: estado del simulador al cambiar lluvia/suelo/escenario (hydro/state.js)
      "biodiv"    payload: biodiv               capa de distancia al borde vegetado: prendida/apagada, calculando, resultado (biodiv/state.js)
      "cultivos"  payload: cultivos             simulador de cultivos: cultivo asignado por macroambiente (cultivos/state.js)
-     "poliniz"   payload: poliniz              simulador de polinizadores: prendido, calculando/listo, anclas, rótulos (poliniz/state.js) */
-export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv", "cultivos", "poliniz"];
+     "poliniz"   payload: poliniz              simulador de polinizadores: prendido, calculando/listo, anclas, rótulos (poliniz/state.js)
+     "carbono"   payload: carbono              simulador de carbono: prendido, calculando/listo, anclas, rótulos, balance (carbono/state.js) */
+export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv", "cultivos", "poliniz", "carbono"];
 
 const handlers = {};
 

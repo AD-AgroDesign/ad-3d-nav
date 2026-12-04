@@ -1,9 +1,10 @@
-import { CLASS_META } from "../core/config.js?v=20261215";
-import { pointInPolygon } from "../core/geo.js?v=20261215";
-import { state } from "../core/state.js?v=20261215";
-import { map } from "./style.js?v=20261215";
-import { poliniz } from "../poliniz/state.js?v=20261215";
-import { fmtHa } from "../ui/panel.js?v=20261215";
+import { CLASS_META } from "../core/config.js?v=20261216";
+import { pointInPolygon } from "../core/geo.js?v=20261216";
+import { state } from "../core/state.js?v=20261216";
+import { map } from "./style.js?v=20261216";
+import { poliniz } from "../poliniz/state.js?v=20261216";
+import { carbono } from "../carbono/state.js?v=20261216";
+import { fmtHa } from "../ui/panel.js?v=20261216";
 
 /* ---------- Interactividad ---------- */
 export function setupInteractivity() {
@@ -13,7 +14,7 @@ export function setupInteractivity() {
   };
 
   map.on("click", e => {
-    if (poliniz.on) return;   // con el simulador de polinizadores prendido el clic ancla nubes (ui/poliniz-ui.js): sin popups
+    if (poliniz.on || carbono.on) return;   // con un simulador de nubes prendido el clic ancla nubes (ui/poliniz-ui.js, ui/carbono-ui.js): sin popups
     const layers = CLICKABLE[state.scenario].filter(id => map.getLayer(id));
     let feats = map.queryRenderedFeatures(e.point, { layers });
     feats = feats.filter(f => f.properties._cls);

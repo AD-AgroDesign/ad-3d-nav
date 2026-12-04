@@ -9,8 +9,8 @@
      modo     "bandas" | "continuo": cómo se pinta la distancia (solo visual, no recalcula)
      opacity  opacidad propia de la capa (slider de su panel; independiente de la "Opacidad del diseño" de la tabla)
    Con la capa apagada no se calcula nada (costo cero): el cálculo corre la primera vez que se prende. */
-import { emit } from "../core/events.js?v=20261215";
-import { BIODIV } from "../core/config.js?v=20261215";
+import { emit } from "../core/events.js?v=20261216";
+import { BIODIV } from "../core/config.js?v=20261216";
 
 export const biodiv = { on: false, status: "off", result: null, ms: 0, opacity: BIODIV.opacidad.default,
   modo: BIODIV.modo === "continuo" ? "continuo" : "bandas" };

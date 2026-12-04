@@ -10,21 +10,23 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261215";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261215";
-import { map } from "../map/style.js?v=20261215";
-import { setScenario } from "../map/scenario.js?v=20261215";
-import { getCamera } from "../core/camera.js?v=20261215";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261215";
-import * as hidro from "../hydro/state.js?v=20261215";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261215";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261215";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261215";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261215";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261215";
-import { cultivos, setCultivos } from "../cultivos/state.js?v=20261215";
-import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261215";
-import { polinizSeed } from "../render/systems/poliniz.js?v=20261215";
+import { HOME_VIEW, state } from "../core/state.js?v=20261216";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261216";
+import { map } from "../map/style.js?v=20261216";
+import { setScenario } from "../map/scenario.js?v=20261216";
+import { getCamera } from "../core/camera.js?v=20261216";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261216";
+import * as hidro from "../hydro/state.js?v=20261216";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261216";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261216";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261216";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261216";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261216";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261216";
+import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261216";
+import { polinizSeed } from "../render/systems/poliniz.js?v=20261216";
+import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor } from "../carbono/state.js?v=20261216";
+import { carbonoSeed } from "../render/systems/carbono.js?v=20261216";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -291,6 +293,24 @@ import { polinizSeed } from "../render/systems/poliniz.js?v=20261215";
       seed(n) { polinizSeed(n); },
       state() { return JSON.parse(JSON.stringify({ on: poliniz.on, status: poliniz.status, cursor: poliniz.cursor, anchors: poliniz.anchors,
         info: poliniz.info, count: poliniz.count || 0, ms: poliniz.ms })); }
+    },
+    /* Simulador de carbono: igual que poliniz; ambientes(on) prende los rótulos de ambientes. query([lng, lat]) = { inside, cls }. */
+    carbono: {
+      async set(on_) {
+        if (on_ && poliniz.on) setPoliniz(false);
+        setCarbono(on_);
+        while (on_ && carbono.status !== "listo") await sleep(50);
+        await sleep(100);
+        return this.state();
+      },
+      cursor(ll) { cSetCursor(ll || null); map.triggerRepaint(); },
+      anchor(ll) { const id = cAddAnchor(ll); map.triggerRepaint(); return id; },
+      clear() { cClearAnchors(); map.triggerRepaint(); },
+      ambientes(v) { cSetAmbientes(v); map.triggerRepaint(); },
+      query(ll) { return carbono.query ? carbono.query(ll) : null; },
+      seed(n) { carbonoSeed(n); },
+      state() { return JSON.parse(JSON.stringify({ on: carbono.on, status: carbono.status, cursor: carbono.cursor, anchors: carbono.anchors,
+        info: carbono.info, count: carbono.count || 0, ms: carbono.ms, balance: carbono.balance, ha: carbono.ha, etiquetas: carbono.etiquetas })); }
     }
   };
 })();
