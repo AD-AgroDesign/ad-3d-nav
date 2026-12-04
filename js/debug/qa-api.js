@@ -10,21 +10,21 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261212";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261212";
-import { map } from "../map/style.js?v=20261212";
-import { setScenario } from "../map/scenario.js?v=20261212";
-import { getCamera } from "../core/camera.js?v=20261212";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261212";
-import * as hidro from "../hydro/state.js?v=20261212";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261212";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261212";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261212";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261212";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261212";
-import { cultivos, setCultivos } from "../cultivos/state.js?v=20261212";
-import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261212";
-import { polinizSeed } from "../render/systems/poliniz.js?v=20261212";
+import { HOME_VIEW, state } from "../core/state.js?v=20261213";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261213";
+import { map } from "../map/style.js?v=20261213";
+import { setScenario } from "../map/scenario.js?v=20261213";
+import { getCamera } from "../core/camera.js?v=20261213";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261213";
+import * as hidro from "../hydro/state.js?v=20261213";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261213";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261213";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261213";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261213";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261213";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261213";
+import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261213";
+import { polinizSeed } from "../render/systems/poliniz.js?v=20261213";
 
 (() => {
   const _q = new URLSearchParams(location.search);
