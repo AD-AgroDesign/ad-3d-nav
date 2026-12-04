@@ -20,7 +20,7 @@ No está a escala (ni los bichos ni su cantidad): la UI dice que es una simulaci
 | Estación | Sin estacionalidad: se toma el mejor caso (verano). |
 | Qué es naturaleza | La misma definición que "Impacto en la Producción": parches y corredores, leñosos y herbáceos (`BIODIV.sources`). |
 | Centro del lote | Más de ~250 m: ahí la curva llega a su piso y no se extrapola hacia cero. |
-| Especies | Catálogo genérico de 12 morfoespecies en 4 grupos, paleta propia: la familia de color es el grupo, el tono la especie. Las especialistas desaparecen primero. |
+| Especies | Catálogo genérico de 12 morfoespecies en 4 grupos, paleta propia en degradado (amarillo → naranja → coral → frambuesa): el tramo de la escala es el grupo, el tono la especie. Las especialistas desaparecen primero. |
 | Botón | Abejita en la barra superior. Abre un panel propio como los demás (exclusivo con la tabla, el simulador, impacto y cultivos). |
 | Panel | Interruptor "Simular polinizadores", leyenda de grupos, lectura numérica (a prueba), nota ilustrativa, "Quitar nubes ancladas". |
 | Fuera del campo | Si el mouse sale del contorno del establecimiento (cualquier polígono del escenario), la nube desaparece. |
@@ -56,7 +56,7 @@ Costo cero apagado: no calcula ni dibuja nada hasta que se prende por primera ve
 | Fase | Qué | Estado |
 |---|---|---|
 | P1 | Nube que sigue al mouse, transiciones, anclas, panel, rótulos, celular | **en curso** |
-| P2 | Ronda 1 del dueño (2026-12-04): instrucciones con iconos, paleta en degradado de una misma escala (a prueba: `?polpal=cuatro` y `?polpal=contraste` para comparar; si no convence se vuelve a `paleta: "contraste"`), textos con mayúsculas | **en staging** |
+| P2 | Rondas del dueño (2026-12-04): instrucciones con iconos (manito tocando en el celular), paleta en degradado de una misma escala (**definitiva**; se probaron un color por grupo y familias distintas), textos con mayúsculas, barra en tres líneas en celular y tablet | **en staging** |
 | P3 | Más ajustes mirando (tamaño, cantidades, colores de los aros, rótulo sí/no) | pendiente |
 
 ## QA

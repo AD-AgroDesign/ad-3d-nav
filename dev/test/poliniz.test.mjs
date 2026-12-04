@@ -51,14 +51,11 @@ t("catálogo: grupos válidos y leyenda completa", () => {
   assert.ok(CFG.maxBichos >= CFG.abundancia.max);
 });
 
-t("paletas: cada especie tiene color; en 'cuatro' todo el grupo comparte color; en 'degradado' los tonos del grupo son distintos", () => {
-  for (const nombre of Object.keys(CFG.paletas)) {
-    const col = coloresEspecies(CFG, nombre);
-    assert.equal(col.length, CFG.especies.length);
-    assert.ok(col.every(c => /^#[0-9a-f]{6}$/i.test(c)), nombre);
-  }
-  for (const g of especiesPorGrupo(CFG, "cuatro")) assert.equal(new Set(g.especies.map(e => e.color)).size, 1, g.id);
-  for (const g of especiesPorGrupo(CFG, "degradado")) assert.equal(new Set(g.especies.map(e => e.color)).size, g.especies.length, g.id);
+t("colores: cada especie tiene color y los tonos de un mismo grupo son distintos entre sí", () => {
+  const col = coloresEspecies(CFG);
+  assert.equal(col.length, CFG.especies.length);
+  assert.ok(col.every(c => /^#[0-9a-f]{6}$/i.test(c)));
+  for (const g of especiesPorGrupo(CFG)) assert.equal(new Set(g.especies.map(e => e.color)).size, g.especies.length, g.id);
 });
 
 console.log(`\n${ok} tests ok`);

@@ -683,7 +683,7 @@ export const POLINIZ = {
   /* Riqueza: 12 especies junto a la naturaleza, ~11 a 100 m (la diversidad aguanta), ~5 a 250 m, piso 4. */
   riqueza: { max: 12, min: 4, d50: 170, ancho: 35 },
   /* Grupos (leyenda) y catálogo genérico de morfoespecies, de la MÁS TOLERANTE a la MÁS SENSIBLE (las últimas son las primeras en
-     irse). peso = abundancia relativa entre las presentes. El color sale de la paleta del grupo (abajo): la especie toma el tono
+     irse). peso = abundancia relativa entre las presentes. El color sale de los tonos del grupo (`colores`, abajo): la especie toma el tono
      según su orden dentro del grupo. */
   grupos: [
     { id: "abejas",      label: "Abejas y abejorros" },
@@ -705,20 +705,11 @@ export const POLINIZ = {
     { grupo: "moscas",      peso: 2 },
     { grupo: "mariposas",   peso: 2 }
   ],
-  /* Paletas (dueño, 2026-12-04: "que las familias sean más parecidas entre sí, como un degradado de una misma escala", a prueba).
-       degradado  una sola escala cálida amarillo → naranja → coral → frambuesa; cada grupo es un tramo y sus especies, tonos
-                  vecinos: se ve qué puntos son parientes y cómo se apagan los tramos al alejarse de la naturaleza.
-       cuatro     un color por grupo (todas las especies del grupo iguales).
-       contraste  la primera paleta (familias de colores distintos: ámbar, celeste, violeta, rojo).
-     Se elige con `paleta` o, para comparar, con ?polpal=degradado|cuatro|contraste. */
-  paleta: "degradado",
-  paletas: {
-    degradado: { abejas: ["#fff2a6", "#ffe46e", "#ffd43d", "#f2bf1c"], moscas: ["#ffb54c", "#ff9c34", "#f28220"],
-                 escarabajos: ["#ff6c47", "#e9522f"], mariposas: ["#ee5086", "#d73b73", "#bb2c66"] },
-    cuatro:    { abejas: ["#ffd43d"], moscas: ["#ff9c34"], escarabajos: ["#f2602f"], mariposas: ["#d73b73"] },
-    contraste: { abejas: ["#ffc21a", "#ff8c1a", "#fff08a", "#e05a00"], moscas: ["#3cc8ff", "#a8ecff", "#1f7fff"],
-                 escarabajos: ["#e04bff", "#a35cff"], mariposas: ["#ff5a4e", "#ffb0a3", "#fbf6ea"] }
-  },
+  /* Colores por grupo (definitivo, dueño 2026-12-04): una sola escala cálida amarillo → naranja → coral → frambuesa; cada grupo es
+     un tramo y sus especies, tonos vecinos. Así se ve qué puntos son parientes y cómo se apagan los tramos al alejarse de la
+     naturaleza. (Se probaron un color por grupo y familias de colores distintos: quedó esta.) */
+  colores: { abejas: ["#fff2a6", "#ffe46e", "#ffd43d", "#f2bf1c"], moscas: ["#ffb54c", "#ff9c34", "#f28220"],
+             escarabajos: ["#ff6c47", "#e9522f"], mariposas: ["#ee5086", "#d73b73", "#bb2c66"] },
   /* Nube (render/systems/poliniz.js). No está a escala. */
   radio: 55,                   // m · radio de la nube sobre el suelo
   radioMinPx: 46,              // px · de lejos la nube no se achica por debajo de esto (se agranda en metros)

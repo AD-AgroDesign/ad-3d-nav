@@ -26,12 +26,12 @@ import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=2026
 import { dedupRing } from "./ground.js?v=20261214";
 import { distanceField } from "../../biodiv/distance.js?v=20261214";
 import { coloresEspecies, composicion } from "../../poliniz/model.js?v=20261214";
-import { PALETA, poliniz, setPolinizReady } from "../../poliniz/state.js?v=20261214";
+import { poliniz, setPolinizReady } from "../../poliniz/state.js?v=20261214";
 
 const TAU = Math.PI * 2;
 const MAXI = (1 + CFG.maxAnclas) * CFG.maxBichos * 2;   // ×2: los que se van conviven un rato con los que llegan
 const K = CFG.especies.length;
-const SP_RGB = coloresEspecies(CFG, PALETA).map(h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; });
+const SP_RGB = coloresEspecies(CFG).map(h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; });
 
 let ctx0 = null, scene0 = null, built = false, mesh = null, geo = null, mat = null;
 const DATA = {};      // scenarioKey → FeatureCollection

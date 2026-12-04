@@ -14,7 +14,7 @@ import { POLINIZ } from "../core/config.js?v=20261214";
 import { on } from "../core/events.js?v=20261214";
 import { map } from "../map/style.js?v=20261214";
 import { especiesPorGrupo } from "../poliniz/model.js?v=20261214";
-import { PALETA, addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261214";
+import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261214";
 import { registrarPanel } from "./paneles-ui.js?v=20261214";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de biodiversidad y los bichitos no están a escala. Cerca de corredores y " +
@@ -79,10 +79,9 @@ function armar() {
   sec.querySelector(".poliniz-nota").textContent = NOTA;
   sec.querySelector(".poliniz-clave").textContent = CLAVE;
   const ley = sec.querySelector("#poliniz-leyenda");
-  for (const g of especiesPorGrupo(POLINIZ, PALETA)) {
+  for (const g of especiesPorGrupo(POLINIZ)) {
     const li = document.createElement("li");
-    const tonos = [...new Set(g.especies.map(e => e.color))];   // con la paleta de cuatro colores, un solo punto por grupo
-    li.innerHTML = '<span class="poliniz-tonos">' + tonos.map(c => `<span class="poliniz-punto" style="background:${c}"></span>`).join("") +
+    li.innerHTML = '<span class="poliniz-tonos">' + g.especies.map(e => e.color).map(c => `<span class="poliniz-punto" style="background:${c}"></span>`).join("") +
       `</span><span>${g.label}</span>`;
     ley.appendChild(li);
   }

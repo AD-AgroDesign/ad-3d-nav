@@ -12,10 +12,6 @@
 import { emit } from "../core/events.js?v=20261214";
 import { POLINIZ } from "../core/config.js?v=20261214";
 
-/* Paleta vigente: la de config, salvo ?polpal=<nombre> (para comparar paletas con el dueño sin tocar código). */
-const pedida = new URLSearchParams(location.search).get("polpal");
-export const PALETA = pedida && POLINIZ.paletas[pedida] ? pedida : POLINIZ.paleta;
-
 let nextId = 1;
 export const poliniz = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, info: {}, query: null, ready: false };
 
