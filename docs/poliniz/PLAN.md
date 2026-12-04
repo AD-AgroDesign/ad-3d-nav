@@ -27,11 +27,11 @@ No está a escala (ni los bichos ni su cantidad): la UI dice que es una simulaci
 | Fauna existente | Mariposas decorativas y bandadas quedan: enriquecen el entorno. |
 | Nubes ancladas | Clic ancla la nube (hasta 3). Se arrastran para moverlas; clic sin arrastrar la quita. |
 | Celular | Un toque pone la nube; otro toque la mueve; toque sobre la nube la ancla; el arrastre del mapa sigue igual. |
-| Tamaño | Radio fijo en metros (~40 m) con un mínimo visible en pantalla. Se ajusta mirando. |
-| Lectura numérica | Rótulo junto a cada nube; si estorba o no aporta, se saca. |
+| Tamaño | Radio fijo de 55 m con un mínimo visible en pantalla (46 px); puntos de 8 px. **Cerrado** (dueño, 2026-12-04). |
+| Lectura numérica | Rótulo junto a cada nube (individuos, especies y distancia a la naturaleza), con interruptor en el panel. **Se queda** (dueño, 2026-12-04). |
 | Mapa de calor | Ya existe: es la capa "Impacto en la Producción". Se pueden prender juntas. |
 | Publicación | Rama de preview `claude/staging` junto con escorrentía, cultivos e impacto. Producción la decide el equipo. |
-| Localizador | Anillos concéntricos proyectados en el suelo bajo cada nube, girando en sentidos distintos, con un latido leve. Colores pastel claros (verde para la nube del puntero, amarillo para las ancladas; `POLINIZ.aro.colores`): se definen con el dueño mirando capturas. |
+| Localizador | Anillos concéntricos proyectados en el suelo bajo cada nube, girando en sentidos distintos, con un latido leve. Colores pastel claros (verde para la nube del puntero, amarillo para las ancladas; `POLINIZ.aro.colores`). **Quedan así** (dueño, 2026-12-04). |
 
 ## Modelo (js/poliniz/model.js, puro, con tests en `dev/test/poliniz.test.mjs`)
 - Distancia `d` (m) a la naturaleza, de la grilla de `js/biodiv/distance.js` (4 m, transformada exacta).
@@ -57,7 +57,7 @@ Costo cero apagado: no calcula ni dibuja nada hasta que se prende por primera ve
 |---|---|---|
 | P1 | Nube que sigue al mouse, transiciones, anclas, panel, rótulos, celular | **en curso** |
 | P2 | Rondas del dueño (2026-12-04): instrucciones con iconos (manito tocando en el celular), paleta en degradado de una misma escala (**definitiva**; se probaron un color por grupo y familias distintas), textos con mayúsculas, barra en tres líneas en celular y tablet | **en staging** |
-| P3 | Más ajustes mirando (tamaño, cantidades, colores de los aros, rótulo sí/no) | pendiente |
+| P3 | Cierre (dueño, 2026-12-04): colores de los aros, rótulo, tamaño, cantidades y radio quedan como están. **No se toca nada más** salvo pedido nuevo del dueño. | **cerrado** |
 
 ## QA
 `node dev/qa/poliniz.mjs --out out/poliniz` (con el repo servido en :8080): capturas del campo sintético apagado/prendido con la nube
