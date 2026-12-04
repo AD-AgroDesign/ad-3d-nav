@@ -25,10 +25,10 @@ const CLAVE = "Color = especie. Cantidad de puntos = cantidad de individuos.";
 const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
   mover: SVG('<rect x="8" y="4" width="8" height="13" rx="4"/><path d="M12 4v4"/><path d="M4.5 9.5 2.5 11.5 4.5 13.5M19.5 9.5l2 2-2 2"/><path d="M8 21h8"/>'),
-  /* toque (pedido del dueño): mano con el índice hacia arriba y dos arcos de toque alrededor de la punta del dedo */
+  /* toque (pedido del dueño): mano con el índice hacia arriba y un arco de toque sobre la punta del dedo */
   tocar: SVG('<path d="M9.5 16.6V10a1.5 1.5 0 0 1 3 0v4.4"/><path d="M12.5 13.4a1.5 1.5 0 0 1 3 0v1"/>' +
     '<path d="M15.5 14a1.5 1.5 0 0 1 3 0v3a5 5 0 0 1-5 5h-1.2a5 5 0 0 1-4.1-2.1l-2.4-3.3a1.4 1.4 0 0 1 2.2-1.7l1.5 1.7"/>' +
-    '<path d="M7.6 9.6a3.4 3.4 0 0 1 6.8 0"/><path d="M5 9.6a6 6 0 0 1 12 0"/>'),
+    '<path d="M7.6 9.6a3.4 3.4 0 0 1 6.8 0"/>'),
   anclar: SVG('<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>'),
   arrastrar: SVG('<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
   quitar: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>')
