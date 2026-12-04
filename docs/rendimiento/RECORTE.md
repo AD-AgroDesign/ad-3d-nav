@@ -34,3 +34,12 @@ CPU, solo sirve para comparar entre sí; no son fps reales). Una primera corrida
 ## Pendiente
 - fps reales en un equipo con GPU (el dueño, con `?fps`), mapa completo vs `recorte=1000`, en campos reales (Monte Hermoso,
   Silesia) con login.
+
+## Prueba del dueño en staging (2026-12-04) y cierre
+Probado con un campo real con `&recorte=` en staging. **Resultado: se descarta por ahora.** El recorte genera artefactos
+que no se aceptan:
+- **Paredes verticales en el borde del recorte**: afuera de la caja MapLibre no tiene DEM y arma el relieve a altura 0,
+  así que el borde del campo (que está a la altura real del terreno) queda como un escalón con "paredes" estiradas.
+- **Placas flotando en el horizonte**: las teselas lejanas sin datos se dibujan como planos sueltos con faldones verticales.
+Arreglarlo pediría diseñar el borde (rellenar afuera con un DEM de baja resolución en vez de dejarlo sin datos, o una malla
+propia tipo maqueta). Queda como antecedente si se retoma la idea; el código de la prueba se saca de staging.
