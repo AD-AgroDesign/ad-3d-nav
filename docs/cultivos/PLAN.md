@@ -53,6 +53,12 @@ El dueño eligió **V2** (2026-12-02). Se quitaron V1/V3 (`?cultivovar`, plantas
 - Panel sin desbordes a 1440/830/500/375 px; la barra superior entra con el botón nuevo. Consola limpia.
 - Hojas: `entrega/hoja_antes_despues.jpg` (Alta A/B, Baja, sin relieve, con Impacto) y `entrega/hoja_panel.jpg`.
 
+## Barbecho (dueño, 2026-12-04, para el simulador de carbono)
+Quinta opción del desplegable: **Barbecho**. Tile propio (suelo pardo con terrones, línea de rastrojo en cada hilera a 52 cm, pajas
+sueltas casi todas a lo largo de la hilera, tallos cortados y algún manchón de maleza), sin brillo de viento. Los arreglos uniform del
+shader pasaron de 4 a `CFG.orden.length` (5); +1 textura (6,7 MB GPU con las cinco a 512²). En el simulador de carbono el barbecho es
+lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no mostrar textura.
+
 ## Archivos
 - `js/cultivos/state.js` — estado `{ asignado, zonas }` y evento `"cultivos"` (agregado a `EVENTS`).
 - `js/render/systems/cultivos.js` — malla, tiles pintados y shader. Registrado en `render/host.js`.

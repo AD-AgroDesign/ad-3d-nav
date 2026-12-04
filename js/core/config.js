@@ -650,9 +650,12 @@ export const CULTIVOS = {
     soja:    { label: "Soja",    spacing: 0.52,  period: 4.16,  wind: 0.06, rowA: 0.18, top: ["#466f2c", 0.25], gain: 1.0, legend: "#3f7a2a" },
     maiz:    { label: "Maíz",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.30, top: ["#6e6c3e", 0.35], gain: 0.85, legend: "#6f9a3a" },
     trigo:   { label: "Trigo",   spacing: 0.175, period: 2.8,   wind: 0.13, rowA: 0.12, top: ["#c49a45", 0.35], gain: 0.85, legend: "#cfae55" },
-    girasol: { label: "Girasol", spacing: 0.70,  period: 5.6,   wind: 0.03, rowA: 0.22, top: ["#d6a21e", 0.25], gain: 0.95, legend: "#e9b725" }
+    girasol: { label: "Girasol", spacing: 0.70,  period: 5.6,   wind: 0.03, rowA: 0.22, top: ["#d6a21e", 0.25], gain: 0.95, legend: "#e9b725" },
+    /* Barbecho (pedido del dueño, 2026-12-04, para el simulador de carbono): lote sin cultivo, suelo pardo con el rastrojo de la cosecha
+       anterior en hileras. Sin brillo de viento (no hay hojas que se doblen). */
+    barbecho: { label: "Barbecho", spacing: 0.52, period: 4.16,  wind: 0.0,  rowA: 0.16, top: ["#8f7a55", 0.20], gain: 1.0, legend: "#9c8460" }
   },
-  orden: ["soja", "maiz", "trigo", "girasol"],   // orden del desplegable e índice del cultivo en el shader
+  orden: ["soja", "maiz", "trigo", "girasol", "barbecho"],   // orden del desplegable e índice del cultivo en el shader
   /* Vigor por macroambiente (mayor PP más oscuro y parejo; menor PP más claro): multiplicador de brillo y de amarilleo. */
   vigor: { zona1: [0.94, 0.0], zona2: [1.0, 0.05], zona3: [1.05, 0.12] },
   texSize: { full: 512, lite: 256 },          // px del tile de cada cultivo (Baja: lite)
@@ -754,11 +757,12 @@ export const CARBONO = {
     "agri":          { c: -0.3, nombre: "lote agrícola" },        // agricultura continua: lo que hay en el Paisaje Actual
     "suelo-desnudo": { c: -0.6, nombre: "suelo desnudo" }
   },
-  /* Macroambientes (zona1/2/3): la tasa depende del cultivo elegido en el simulador de cultivos. Más rastrojo, más carbono. Sin
-     cultivo elegido (el estado de arranque del simulador de cultivos) = la misma agricultura continua del Paisaje Actual: así el
-     balance compara paisajes y no "barbecho contra agricultura". La lluvia multiplica: mayor PP más intercambio (en los dos sentidos). */
-  cultivos: { sin: -0.3, soja: -0.2, maiz: 0.2, trigo: 0.1, girasol: -0.1 },
-  nombreCultivo: { soja: "soja", maiz: "maíz", trigo: "trigo", girasol: "girasol" },
+  /* Macroambientes (zona1/2/3): la tasa depende del cultivo elegido en el simulador de cultivos. Más rastrojo, más carbono; el barbecho
+     (opción propia del desplegable de cultivos, dueño 2026-12-04) es lo que más pierde. Sin cultivo elegido (el estado de arranque) = la
+     misma agricultura continua del Paisaje Actual: así el balance de arranque compara paisajes. La lluvia multiplica: mayor PP más
+     intercambio (en los dos sentidos). */
+  cultivos: { sin: -0.3, soja: -0.2, maiz: 0.2, trigo: 0.1, girasol: -0.1, barbecho: -0.5 },
+  nombreCultivo: { soja: "soja", maiz: "maíz", trigo: "trigo", girasol: "girasol", barbecho: "barbecho" },
   pp: { zona1: 1.2, zona2: 1.0, zona3: 0.8 },
   co2: 44 / 12,                // t CO₂e por t C
   /* Nube (render/systems/carbono.js). No está a escala: mismo tamaño y lógica que la de polinizadores. */

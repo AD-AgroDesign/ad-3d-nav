@@ -6,15 +6,16 @@
      - Los macroambientes solo existen en el Paisaje Multifuncional (decisión del dueño): si el panel se abre o se elige un cultivo
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261216";
-import { on } from "../core/events.js?v=20261216";
-import { state } from "../core/state.js?v=20261216";
-import { setScenario } from "../map/scenario.js?v=20261216";
-import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261216";
-import { registrarPanel } from "./paneles-ui.js?v=20261216";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261217";
+import { on } from "../core/events.js?v=20261217";
+import { state } from "../core/state.js?v=20261217";
+import { setScenario } from "../map/scenario.js?v=20261217";
+import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261217";
+import { registrarPanel } from "./paneles-ui.js?v=20261217";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Muestra cómo se vería cada macroambiente con el cultivo elegido, " +
-  "en su etapa más reconocible (soja en pleno desarrollo, maíz con panoja, trigo espigado y girasol en flor).";
+  "en su etapa más reconocible (soja en pleno desarrollo, maíz con panoja, trigo espigado y girasol en flor), o en barbecho con el rastrojo " +
+  "de la cosecha anterior.";
 const AVISO = "Los macroambientes existen en el Paisaje Multifuncional: se cambió de escenario.";
 const SIN = { v: "", label: "Sin cultivo", color: null };
 const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];

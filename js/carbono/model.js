@@ -24,7 +24,10 @@ export const tasaCO2 = (cfg, cls, cultivo) => tasaC(cfg, cls, cultivo) * cfg.co2
 
 /* Nombre corto del ambiente para los rótulos ("monte", "macroambiente con soja", "barbecho"). */
 export function nombre(cfg, cls, cultivo) {
-  if (esZona(cls)) return cultivo && cfg.nombreCultivo[cultivo] ? `macroambiente con ${cfg.nombreCultivo[cultivo]}` : "macroambiente agrícola";
+  if (esZona(cls)) {
+    if (cultivo === "barbecho") return "macroambiente en barbecho";
+    return cultivo && cfg.nombreCultivo[cultivo] ? `macroambiente con ${cfg.nombreCultivo[cultivo]}` : "macroambiente agrícola";
+  }
   return cfg.clases[cls] ? cfg.clases[cls].nombre : "sin intercambio";
 }
 

@@ -23,6 +23,8 @@ t("macroambientes: el cultivo cambia el signo y la lluvia multiplica", () => {
   assert.ok(tasaC(CFG, "zona1", "maiz") > tasaC(CFG, "zona2", "maiz") && tasaC(CFG, "zona2", "maiz") > tasaC(CFG, "zona3", "maiz"));
   assert.equal(nombre(CFG, "zona1", "maiz"), "macroambiente con maíz");
   assert.equal(nombre(CFG, "zona1", null), "macroambiente agrícola");
+  assert.equal(nombre(CFG, "zona1", "barbecho"), "macroambiente en barbecho");
+  assert.ok(tasaC(CFG, "zona2", "barbecho") < tasaC(CFG, "zona2", null), "el barbecho pierde más que la agricultura continua");
 });
 
 t("flujo: pleno con la referencia, 0 sin intercambio, monótono", () => {

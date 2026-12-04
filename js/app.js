@@ -6,23 +6,23 @@
    Supabase: ver js/auth.js.
    ============================================================ */
 
-import { loadCampos, loadData } from "./map/data.js?v=20261216";
-import { addScenarioLayers, applyGrowth, applyOpacity } from "./map/layers.js?v=20261216";
-import { applyRasterGrade, map } from "./map/style.js?v=20261216";
-import { updatePanel } from "./ui/panel.js?v=20261216";
-import { mapStyle } from "./map/style.js?v=20261216";
-import { DEBUG, state } from "./core/state.js?v=20261216";
-import { initTerrain } from "./terrain/terrain.js?v=20261216";   // A6: relieve (DEM terrarium), hillshade y terreno 3D automático
-import "./render/atmo.js?v=20261216";   // A1: capa atmo-fog (se registra sola en host.registerBeforeLayer, antes de addScenarioLayers)
-import "./ui/controls.js?v=20261216";
-import "./ui/presets-ui.js?v=20261216";   // A1 (3.1): botones de modo de hora
-import "./ui/runoff-ui.js?v=20261216";    // F2: bloque "Simulador de escorrentía" (se arma solo al importarse)
-import "./debug/fps.js?v=20261216";
-import "./debug/qa-api.js?v=20261216";
-import "./ui/biodiv-ui.js?v=20261216";   // Biodiversidad (fase A): bloque del panel con la distancia al borde vegetado
-import "./ui/cultivos-ui.js?v=20261216";   // Simulador de cultivos: panel con un desplegable por macroambiente
-import "./ui/poliniz-ui.js?v=20261216";   // Simulador de polinizadores: panel, nube que sigue al mouse, anclas y rótulos
-import "./ui/carbono-ui.js?v=20261216";   // Simulador de carbono: panel, nube que sigue al mouse, anclas, balance y rótulos
+import { loadCampos, loadData } from "./map/data.js?v=20261217";
+import { addScenarioLayers, applyGrowth, applyOpacity } from "./map/layers.js?v=20261217";
+import { applyRasterGrade, map } from "./map/style.js?v=20261217";
+import { updatePanel } from "./ui/panel.js?v=20261217";
+import { mapStyle } from "./map/style.js?v=20261217";
+import { DEBUG, state } from "./core/state.js?v=20261217";
+import { initTerrain } from "./terrain/terrain.js?v=20261217";   // A6: relieve (DEM terrarium), hillshade y terreno 3D automático
+import "./render/atmo.js?v=20261217";   // A1: capa atmo-fog (se registra sola en host.registerBeforeLayer, antes de addScenarioLayers)
+import "./ui/controls.js?v=20261217";
+import "./ui/presets-ui.js?v=20261217";   // A1 (3.1): botones de modo de hora
+import "./ui/runoff-ui.js?v=20261217";    // F2: bloque "Simulador de escorrentía" (se arma solo al importarse)
+import "./debug/fps.js?v=20261217";
+import "./debug/qa-api.js?v=20261217";
+import "./ui/biodiv-ui.js?v=20261217";   // Biodiversidad (fase A): bloque del panel con la distancia al borde vegetado
+import "./ui/cultivos-ui.js?v=20261217";   // Simulador de cultivos: panel con un desplegable por macroambiente
+import "./ui/poliniz-ui.js?v=20261217";   // Simulador de polinizadores: panel, nube que sigue al mouse, anclas y rótulos
+import "./ui/carbono-ui.js?v=20261217";   // Simulador de carbono: panel, nube que sigue al mouse, anclas, balance y rótulos
 
 /* Con ?debug se exponen el mapa, su estilo y el estado en window (inspección desde
    la consola). Antes vivía junto a la creación del mapa en main.js. */

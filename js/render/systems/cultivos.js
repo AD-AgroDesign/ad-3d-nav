@@ -18,22 +18,23 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261216";
-import { on } from "../../core/events.js?v=20261216";
-import { mulberry32 } from "../../core/geo.js?v=20261216";
-import { quality } from "../../core/quality.js?v=20261216";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261216";
-import { map } from "../../map/style.js?v=20261216";
-import { uniforms } from "../lighting.js?v=20261216";
-import { idleDriver } from "../idle.js?v=20261216";
-import { chainShader } from "./chunks.js?v=20261216";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261216";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261216";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261216";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261217";
+import { on } from "../../core/events.js?v=20261217";
+import { mulberry32 } from "../../core/geo.js?v=20261217";
+import { quality } from "../../core/quality.js?v=20261217";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261217";
+import { map } from "../../map/style.js?v=20261217";
+import { uniforms } from "../lighting.js?v=20261217";
+import { idleDriver } from "../idle.js?v=20261217";
+import { chainShader } from "./chunks.js?v=20261217";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261217";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261217";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261217";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
 const ORD = CFG.orden;                           // índice de cultivo en el shader = posición en CFG.orden
+const NT = ORD.length;                           // largo de los arreglos uniform del shader (5: soja, maíz, trigo, girasol, barbecho)
 
 /* ======================= tiles de cultivo pintados en canvas =======================
    Vista cenital del dosel, a escala real: el tile cubre CFG.tipos[t].period m (múltiplo del espaciado entre hileras, así las hileras
@@ -135,10 +136,32 @@ const PAINT = {
       P.ell(x, y, R * 0.56, R * 0.56, 0, "#3e2810");
       P.ell(x - R * 0.08, y - R * 0.08, R * 0.42, R * 0.42, 0, "#5a3a1a");
     }
+  },
+  /* Barbecho: suelo pardo sin cultivo, con el rastrojo de la cosecha anterior: tallos cortados en las hileras y pajas sueltas
+     mayormente a lo largo de ellas (la cosechadora las tira así), algún manchón de maleza. Claro de lejos, para no confundirse con un cultivo. */
+  barbecho(c, S, r) {
+    const T = CFG.tipos.barbecho, ppm = S / T.period, rows = Math.round(T.period / T.spacing), dx = S / rows, P = painter(c, S);
+    c.fillStyle = "#4e3f2c"; c.fillRect(0, 0, S, S);
+    for (let k = 0; k < S * 2; k++) P.ell(r() * S, r() * S, 1 + r() * 2.5, 0.8 + r() * 1.5, r() * 3, pick(r, ["#5a4934", "#463826", "#615039"]));   // terrones
+    for (let i = 0; i < rows; i++) { c.fillStyle = "rgba(120,100,68,0.35)"; c.fillRect((i + 0.5) * dx - dx * 0.18, 0, dx * 0.36, S); }   // línea de rastrojo
+    const paja = ["#b39c6c", "#a48d5e", "#c6b083", "#8f7b52", "#d2bf92"];
+    for (let j = 0; j < rows * S / 3.2; j++) {   // pajas y hojas secas: casi todas a lo largo de la hilera, algunas cruzadas
+      const x = r() * S, y = r() * S, a = Math.PI / 2 + (r() < 0.75 ? (r() - 0.5) * 0.7 : (r() - 0.5) * 3.0);
+      P.line(x, y, a, (0.04 + r() * 0.12) * ppm, Math.max(0.8, (0.006 + r() * 0.006) * ppm), pick(r, paja));
+    }
+    for (let i = 0; i < rows; i++) for (let y = r() * 0.2 * ppm; y < S; y += (0.16 + r() * 0.1) * ppm) {   // tallos cortados (vistos desde arriba)
+      const x = (i + 0.5) * dx + gauss(r) * 2;
+      P.ell(x + 1, y + 1, 0.014 * ppm, 0.014 * ppm, 0, "rgba(40,30,18,0.5)");
+      P.ell(x, y, 0.012 * ppm, 0.012 * ppm, 0, pick(r, ["#cdb889", "#bba574"]));
+    }
+    for (let k = 0; k < 10; k++) {   // manchones de maleza
+      const x = r() * S, y = r() * S;
+      for (let l = 0; l < 14; l++) P.ell(x + gauss(r) * 0.05 * ppm, y + gauss(r) * 0.05 * ppm, 0.015 * ppm, 0.009 * ppm, r() * 3, pick(r, ["#5d6f34", "#6d7f3c"]));
+    }
   }
 };
 
-const SEED = { soja: 11, maiz: 23, trigo: 37, girasol: 41 };
+const SEED = { soja: 11, maiz: 23, trigo: 37, girasol: 41, barbecho: 53 };
 const TEX = { size: 0, t: {}, ms: 0, mean: {} };
 function paintCrop(tipo, S) {
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
@@ -266,7 +289,7 @@ function makeMaterial(ctx, hasH) {
   const vig = [], yel = [];
   for (let i = 0; i < MAXZ; i++) { const z = M.zones[i], v = z && CFG.vigor[z.cls] ? CFG.vigor[z.cls] : [1, 0]; vig.push(v[0]); yel.push(v[1]); }
   const U = {
-    t_soja: { value: t.soja }, t_maiz: { value: t.maiz }, t_trigo: { value: t.trigo }, t_girasol: { value: t.girasol },
+    t_soja: { value: t.soja }, t_maiz: { value: t.maiz }, t_trigo: { value: t.trigo }, t_girasol: { value: t.girasol }, t_barbecho: { value: t.barbecho },
     tNoise: { value: getNoiseTex() }, uZoneCrop, uTime: uniforms.uTime,
     uPer: { value: per }, uWind: { value: wind }, uVig: { value: vig }, uYel: { value: yel },
     uMacro: { value: CFG.macroNoise }, uGainC: { value: CFG.gain }, uGainT: { value: ORD.map(k => CFG.tipos[k].gain) },
@@ -289,16 +312,16 @@ function makeMaterial(ctx, hasH) {
         "vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nvarying vec2 vRow;\nflat varying float vCrop;\nflat varying vec2 vVig;\n" +
-        "uniform sampler2D t_soja;\nuniform sampler2D t_maiz;\nuniform sampler2D t_trigo;\nuniform sampler2D t_girasol;\nuniform sampler2D tNoise;\n" +
-        "uniform float uPer[4];\nuniform float uSp[4];\nuniform float uRowA[4];\nuniform vec3 uTop[4];\nuniform float uTopK[4];\nuniform float uGainC;\nuniform float uGainT[4];\nuniform float uWind[4];\nuniform float uStreak;\nuniform vec4 uTram;\nuniform vec3 uSoil;\nuniform float uTime;\nuniform float uMacro;\nuniform float uBump;\nuniform vec2 uWindV;\n" +
+        "uniform sampler2D t_soja;\nuniform sampler2D t_maiz;\nuniform sampler2D t_trigo;\nuniform sampler2D t_girasol;\nuniform sampler2D t_barbecho;\nuniform sampler2D tNoise;\n" +
+        "uniform float uPer[" + NT + "];\nuniform float uSp[" + NT + "];\nuniform float uRowA[" + NT + "];\nuniform vec3 uTop[" + NT + "];\nuniform float uTopK[" + NT + "];\nuniform float uGainC;\nuniform float uGainT[" + NT + "];\nuniform float uWind[" + NT + "];\nuniform float uStreak;\nuniform vec4 uTram;\nuniform vec3 uSoil;\nuniform float uTime;\nuniform float uMacro;\nuniform float uBump;\nuniform vec2 uWindV;\n" +
         "float cuH;\n")
       .replace("void main() {", "void main() {\n  if (vCrop < -0.5) discard;")
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         "int ci = int(vCrop + 0.5);\n" +
-        "float per = ci == 0 ? uPer[0] : ci == 1 ? uPer[1] : ci == 2 ? uPer[2] : uPer[3];\n" +
-        "float wk = ci == 0 ? uWind[0] : ci == 1 ? uWind[1] : ci == 2 ? uWind[2] : uWind[3];\n" +
+        "float per = ci == 0 ? uPer[0] : ci == 1 ? uPer[1] : ci == 2 ? uPer[2] : ci == 3 ? uPer[3] : uPer[4];\n" +
+        "float wk = ci == 0 ? uWind[0] : ci == 1 ? uWind[1] : ci == 2 ? uWind[2] : ci == 3 ? uWind[3] : uWind[4];\n" +
         "vec2 uv = vRow * per, ux = dFdx(uv), uy = dFdy(uv);\n" +
-        "vec3 tx = ci == 0 ? textureGrad(t_soja, uv, ux, uy).rgb : ci == 1 ? textureGrad(t_maiz, uv, ux, uy).rgb : ci == 2 ? textureGrad(t_trigo, uv, ux, uy).rgb : textureGrad(t_girasol, uv, ux, uy).rgb;\n" +
+        "vec3 tx = ci == 0 ? textureGrad(t_soja, uv, ux, uy).rgb : ci == 1 ? textureGrad(t_maiz, uv, ux, uy).rgb : ci == 2 ? textureGrad(t_trigo, uv, ux, uy).rgb : ci == 3 ? textureGrad(t_girasol, uv, ux, uy).rgb : textureGrad(t_barbecho, uv, ux, uy).rgb;\n" +
         // manchones de vigor dentro del lote (3 escalas de la textura de ruido del suelo): rompen la repetición del tile
         "vec2 p = vWp.xz;\n" +
         "float n1 = texture2D(tNoise, mat2(0.80, -0.60, 0.60, 0.80) * p * " + nu(1.5) + ").r;\n" +
@@ -312,17 +335,17 @@ function makeMaterial(ctx, hasH) {
         "col = mix(col, col * vec3(1.18, 1.06, 0.62), yel);\n" +   // menor PP: dosel algo más claro y amarillento
         // hileras analíticas (antialias por derivadas, como los surcos de ground.js): de cerca y en el rasante el tile ya se promedió por
         // mipmap y las hileras se perdían; esta modulación las dibuja nítidas en perspectiva hasta que el período baja de ~3 px
-        "float sp = ci == 0 ? uSp[0] : ci == 1 ? uSp[1] : ci == 2 ? uSp[2] : uSp[3];\n" +
-        "float ra = ci == 0 ? uRowA[0] : ci == 1 ? uRowA[1] : ci == 2 ? uRowA[2] : uRowA[3];\n" +
+        "float sp = ci == 0 ? uSp[0] : ci == 1 ? uSp[1] : ci == 2 ? uSp[2] : ci == 3 ? uSp[3] : uSp[4];\n" +
+        "float ra = ci == 0 ? uRowA[0] : ci == 1 ? uRowA[1] : ci == 2 ? uRowA[2] : ci == 3 ? uRowA[3] : uRowA[4];\n" +
         "float wR = max(fwidth(vRow.x), 1e-4) / sp;\n" +
         "col *= 1.0 - ra * (1.0 - smoothstep(0.10, 0.33, wR)) * (0.5 + 0.5 * cos(6.2831853 * (vRow.x / sp - 0.5)));\n" +
         // de costado se ve la capa de arriba del cultivo (panojas, capítulos, espigas): el color tira hacia ella en el rasante
         "vec3 vd = normalize(uCamPos - vWp);\n" +
         "float graz = pow(1.0 - clamp(vd.y, 0.0, 1.0), 2.0);\n" +
-        "vec3 top = ci == 0 ? uTop[0] : ci == 1 ? uTop[1] : ci == 2 ? uTop[2] : uTop[3];\n" +
-        "float tk = ci == 0 ? uTopK[0] : ci == 1 ? uTopK[1] : ci == 2 ? uTopK[2] : uTopK[3];\n" +
+        "vec3 top = ci == 0 ? uTop[0] : ci == 1 ? uTop[1] : ci == 2 ? uTop[2] : ci == 3 ? uTop[3] : uTop[4];\n" +
+        "float tk = ci == 0 ? uTopK[0] : ci == 1 ? uTopK[1] : ci == 2 ? uTopK[2] : ci == 3 ? uTopK[3] : uTopK[4];\n" +
         "col = mix(col, top * (1.0 + uMacro * mac), graz * tk);\n" +
-        "col *= uGainC * (ci == 0 ? uGainT[0] : ci == 1 ? uGainT[1] : ci == 2 ? uGainT[2] : uGainT[3]);\n" +
+        "col *= uGainC * (ci == 0 ? uGainT[0] : ci == 1 ? uGainT[1] : ci == 2 ? uGainT[2] : ci == 3 ? uGainT[3] : uGainT[4]);\n" +
         // huellas de la pulverizadora: dos líneas de suelo cada uTram.x m (lo que más delata un lote cultivado visto de lejos)
         "float fu = max(fwidth(vRow.x), 1e-4);\n" +
         "float q = mod(vRow.x + 0.37 * uTram.x, uTram.x) - uTram.x * 0.5;\n" +

@@ -32,10 +32,10 @@ que es una simulación ilustrativa. Mensaje: **el diseño multifuncional convier
 | Botón | Opción A de tres: una C dentro de un círculo (como ©). |
 | Publicación | Rama de preview `claude/staging`, como el resto. Producción la decide el equipo. |
 
-**Pendiente de confirmar con el dueño:** "Sin cultivo" en el simulador de cultivos es el estado de arranque de todos los
-macroambientes. Con barbecho (−0,5 t C) el balance de arranque daba al Multifuncional **peor** que al Actual (−589 contra −470 t CO₂e),
-así que sin cultivo elegido se toma la misma agricultura continua del Paisaje Actual (balance de arranque −267 contra −470). Para
-mostrar barbecho haría falta una opción "Barbecho" en el desplegable de cultivos.
+**Barbecho (dueño, 2026-12-04):** "Sin cultivo" es el estado de arranque de todos los macroambientes; tomado como barbecho, el balance
+de arranque daba al Multifuncional peor que al Actual (−589 contra −470 t CO₂e). Quedó así: sin cultivo elegido = la misma agricultura
+continua del Paisaje Actual (arranque −267 contra −470), y el barbecho es una **opción propia del desplegable de cultivos** (textura
+de suelo con rastrojo en hileras, `CULTIVOS.tipos.barbecho`), con −0,5 t C/ha/año.
 
 ## Tasas (CARBONO en `js/core/config.js`; orientativas)
 | Ambiente | t C/ha/año | t CO₂e/ha·año |
@@ -47,6 +47,7 @@ mostrar barbecho haría falta una opción "Barbecho" en el desplegable de cultiv
 | Lote agrícola (agricultura continua) y macroambiente sin cultivo | −0,3 | −1,1 |
 | Macroambiente con maíz / trigo | +0,2 / +0,1 | +0,7 / +0,4 |
 | Macroambiente con girasol / soja | −0,1 / −0,2 | −0,4 / −0,7 |
+| Macroambiente en barbecho | −0,5 | −1,8 |
 | Suelo desnudo | −0,6 | −2,2 |
 | Agua, caminos, instalaciones, otros | 0 | sin bolitas |
 
@@ -70,6 +71,7 @@ Costo cero apagado: no calcula ni dibuja nada hasta que se prende por primera ve
 | Fase | Qué | Estado |
 |---|---|---|
 | C1 | Nube, bolitas que caen o salen, aros por sector, anclas, panel con balance y tasas, rótulos de nube y de ambientes, celular, excluyente con polinizadores | **en staging** |
+| C2 | Opción "Barbecho" en el desplegable de cultivos (textura y tasa propias). Con barbecho en zona1, maíz en zona2 y soja en zona3: balance Multifuncional +9 t CO₂e/año | **en staging** |
 
 ## QA
 `node dev/qa/carbono.mjs --out out/carbono` (con el repo servido en :8080): campo sintético apagado/prendido con la nube sobre el
