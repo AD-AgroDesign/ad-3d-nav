@@ -10,20 +10,38 @@
      Táctil   un toque pone la nube; otro toque en otro lado la mueve; un toque sobre la nube la ancla; arrastrar una anclada
               la mueve y tocarla la quita. El arrastre del mapa sigue como siempre.
    Rótulos: lectura numérica junto a cada nube (a prueba: el dueño decide si se queda). Se reubican en cada "render" del mapa. */
-import { POLINIZ } from "../core/config.js?v=20261210";
-import { on } from "../core/events.js?v=20261210";
-import { map } from "../map/style.js?v=20261210";
-import { especiesPorGrupo } from "../poliniz/model.js?v=20261210";
-import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261210";
-import { registrarPanel } from "./paneles-ui.js?v=20261210";
+import { POLINIZ } from "../core/config.js?v=20261211";
+import { on } from "../core/events.js?v=20261211";
+import { map } from "../map/style.js?v=20261211";
+import { especiesPorGrupo } from "../poliniz/model.js?v=20261211";
+import { PALETA, addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261211";
+import { registrarPanel } from "./paneles-ui.js?v=20261211";
 
-const NOTA = "Simulación ilustrativa · no es un estudio de biodiversidad. Los bichitos no están a escala: el color es la " +
-  "especie y la cantidad de puntitos, la de individuos. Cerca de corredores y parches de naturaleza hay más polinizadores y " +
-  "más especies; hacia el centro del lote, menos. Probá cambiar de paisaje con la nube quieta.";
-const AYUDA_MOUSE = "Mové el mouse sobre el campo: la nube lo sigue. Hacé clic para dejar una nube anclada (hasta " +
-  POLINIZ.maxAnclas + "); arrastrala para moverla y hacé clic sobre ella para quitarla.";
-const AYUDA_TACTIL = "Tocá el campo para poner la nube y tocá en otro lugar para moverla. Tocá la nube para anclarla (hasta " +
-  POLINIZ.maxAnclas + "); arrastrá una nube anclada para moverla y tocala para quitarla.";
+const NOTA = "Simulación ilustrativa. No es un estudio de biodiversidad y los bichitos no están a escala. Cerca de corredores y " +
+  "parches de naturaleza hay más polinizadores y más especies; hacia el centro del lote, menos. Probá cambiar de paisaje con la " +
+  "nube quieta.";
+const CLAVE = "Color = especie. Cantidad de puntos = cantidad de individuos.";
+/* Iconos de las instrucciones (trazo, color del texto dorado por CSS). 24×24 como los de la barra. */
+const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  mover: SVG('<rect x="8" y="4" width="8" height="13" rx="4"/><path d="M12 4v4"/><path d="M4.5 9.5 2.5 11.5 4.5 13.5M19.5 9.5l2 2-2 2"/><path d="M8 21h8"/>'),
+  tocar: SVG('<circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="9" stroke-dasharray="2 2.6"/>'),
+  anclar: SVG('<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>'),
+  arrastrar: SVG('<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
+  quitar: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>')
+};
+const AYUDA_MOUSE = [
+  ["mover", "Mové el mouse sobre el campo: la nube te sigue."],
+  ["anclar", `Clic: deja una nube anclada (hasta ${POLINIZ.maxAnclas}).`],
+  ["arrastrar", "Arrastrá una nube anclada para moverla."],
+  ["quitar", "Clic sobre una nube anclada: la quita."]
+];
+const AYUDA_TACTIL = [
+  ["tocar", "Tocá el campo para poner la nube; tocá en otro lugar para moverla."],
+  ["anclar", `Tocá la nube para anclarla (hasta ${POLINIZ.maxAnclas}).`],
+  ["arrastrar", "Arrastrá una nube anclada para moverla."],
+  ["quitar", "Tocá una nube anclada para quitarla."]
+];
 
 let btn, sw, cuerpo, estado, quitar, rotSw, capa;
 let tactil = matchMedia("(hover: none)").matches;   // se corrige con el tipo del último puntero
@@ -41,10 +59,10 @@ function armar() {
     '<button type="button" id="poliniz-sw" class="poliniz-sw" role="switch" aria-checked="false" aria-labelledby="poliniz-label"><span class="poliniz-knob"></span></button></div>' +
     '<div id="poliniz-cuerpo" hidden>' +
     '  <p id="poliniz-estado" role="status" hidden></p>' +
-    '  <p id="poliniz-ayuda"></p>' +
+    '  <ul id="poliniz-ayuda"></ul>' +
     '  <h3>Grupos</h3>' +
     '  <ul id="poliniz-leyenda"></ul>' +
-    '  <p class="poliniz-clave">Color = especie · cantidad de puntitos = cantidad de individuos</p>' +
+    '  <p class="poliniz-clave"></p>' +
     '  <div class="poliniz-fila"><span id="poliniz-rot-label">Mostrar lectura numérica</span>' +
     '  <button type="button" id="poliniz-rot" class="poliniz-sw" role="switch" aria-checked="true" aria-labelledby="poliniz-rot-label"><span class="poliniz-knob"></span></button></div>' +
     '  <button type="button" id="poliniz-quitar">Quitar nubes ancladas</button>' +
@@ -56,10 +74,12 @@ function armar() {
   quitar = sec.querySelector("#poliniz-quitar");
   rotSw = sec.querySelector("#poliniz-rot");
   sec.querySelector(".poliniz-nota").textContent = NOTA;
+  sec.querySelector(".poliniz-clave").textContent = CLAVE;
   const ley = sec.querySelector("#poliniz-leyenda");
-  for (const g of especiesPorGrupo(POLINIZ)) {
+  for (const g of especiesPorGrupo(POLINIZ, PALETA)) {
     const li = document.createElement("li");
-    li.innerHTML = '<span class="poliniz-tonos">' + g.especies.map(e => `<span class="poliniz-punto" style="background:${e.color}"></span>`).join("") +
+    const tonos = [...new Set(g.especies.map(e => e.color))];   // con la paleta de cuatro colores, un solo punto por grupo
+    li.innerHTML = '<span class="poliniz-tonos">' + tonos.map(c => `<span class="poliniz-punto" style="background:${c}"></span>`).join("") +
       `</span><span>${g.label}</span>`;
     ley.appendChild(li);
   }
@@ -83,7 +103,11 @@ function pintar() {
   cuerpo.hidden = !poliniz.on;
   const calc = poliniz.status === "calculando";
   estado.hidden = !calc; estado.textContent = calc ? "Calculando distancias a la naturaleza…" : "";
-  document.getElementById("poliniz-ayuda").textContent = tactil ? AYUDA_TACTIL : AYUDA_MOUSE;
+  const ay = document.getElementById("poliniz-ayuda"), modo = tactil ? "tactil" : "mouse";
+  if (ay.dataset.modo !== modo) {
+    ay.dataset.modo = modo;
+    ay.innerHTML = (tactil ? AYUDA_TACTIL : AYUDA_MOUSE).map(([i, t]) => `<li>${ICO[i]}<span>${t}</span></li>`).join("");
+  }
   quitar.disabled = !poliniz.anchors.length;
   quitar.textContent = poliniz.anchors.length ? `Quitar nubes ancladas (${poliniz.anchors.length})` : "Quitar nubes ancladas";
   if (!poliniz.on && map) map.getCanvas().style.cursor = "";

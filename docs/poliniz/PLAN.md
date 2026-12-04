@@ -56,7 +56,8 @@ Costo cero apagado: no calcula ni dibuja nada hasta que se prende por primera ve
 | Fase | Qué | Estado |
 |---|---|---|
 | P1 | Nube que sigue al mouse, transiciones, anclas, panel, rótulos, celular | **en curso** |
-| P2 | Ajustes mirando con el dueño (tamaño, cantidades, colores, rótulo sí/no) | pendiente |
+| P2 | Ronda 1 del dueño (2026-12-04): instrucciones con iconos, paleta en degradado de una misma escala (a prueba: `?polpal=cuatro` y `?polpal=contraste` para comparar; si no convence se vuelve a `paleta: "contraste"`), textos con mayúsculas | **en staging** |
+| P3 | Más ajustes mirando (tamaño, cantidades, colores de los aros, rótulo sí/no) | pendiente |
 
 ## QA
 `node dev/qa/poliniz.mjs --out out/poliniz` (con el repo servido en :8080): capturas del campo sintético apagado/prendido con la nube

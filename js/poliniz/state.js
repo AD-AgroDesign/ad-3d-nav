@@ -9,8 +9,12 @@
      rotulos  mostrar la lectura numérica junto a cada nube
      info     id → { inside, d, n, s, R, lngLat }: lo escribe el sistema en cada frame ("cursor" o el id de cada ancla)
      query    (lngLat) → { inside, d } | null: lo pone el sistema cuando la grilla está lista (la UI lo usa para tocar en el celular) */
-import { emit } from "../core/events.js?v=20261210";
-import { POLINIZ } from "../core/config.js?v=20261210";
+import { emit } from "../core/events.js?v=20261211";
+import { POLINIZ } from "../core/config.js?v=20261211";
+
+/* Paleta vigente: la de config, salvo ?polpal=<nombre> (para comparar paletas con el dueño sin tocar código). */
+const pedida = new URLSearchParams(location.search).get("polpal");
+export const PALETA = pedida && POLINIZ.paletas[pedida] ? pedida : POLINIZ.paleta;
 
 let nextId = 1;
 export const poliniz = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, info: {}, query: null, ready: false };

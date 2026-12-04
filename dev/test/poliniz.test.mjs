@@ -2,7 +2,7 @@
    La config se lee del texto de config.js (que no se puede importar en Node porque toca window). */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { composicion, curvas, especiesPorGrupo } from "../../js/poliniz/model.js";
+import { coloresEspecies, composicion, curvas, especiesPorGrupo } from "../../js/poliniz/model.js";
 
 const src = fs.readFileSync(new URL("../../js/core/config.js", import.meta.url), "utf8");
 const block = src.slice(src.indexOf("export const POLINIZ"), src.indexOf("/* === POLINIZ: fin === */"));
@@ -49,6 +49,16 @@ t("catálogo: grupos válidos y leyenda completa", () => {
   assert.equal(g.reduce((a, x) => a + x.especies.length, 0), CFG.especies.length);
   assert.ok(g.every(x => x.especies.length > 0));
   assert.ok(CFG.maxBichos >= CFG.abundancia.max);
+});
+
+t("paletas: cada especie tiene color; en 'cuatro' todo el grupo comparte color; en 'degradado' los tonos del grupo son distintos", () => {
+  for (const nombre of Object.keys(CFG.paletas)) {
+    const col = coloresEspecies(CFG, nombre);
+    assert.equal(col.length, CFG.especies.length);
+    assert.ok(col.every(c => /^#[0-9a-f]{6}$/i.test(c)), nombre);
+  }
+  for (const g of especiesPorGrupo(CFG, "cuatro")) assert.equal(new Set(g.especies.map(e => e.color)).size, 1, g.id);
+  for (const g of especiesPorGrupo(CFG, "degradado")) assert.equal(new Set(g.especies.map(e => e.color)).size, g.especies.length, g.id);
 });
 
 console.log(`\n${ok} tests ok`);

@@ -49,7 +49,16 @@ export function composicion(cfg, d) {
   return { n, s: present.length, counts };
 }
 
-/* Índices de especie agrupados por grupo, en el orden de cfg.grupos (para la leyenda). */
-export function especiesPorGrupo(cfg) {
-  return cfg.grupos.map(g => ({ ...g, especies: cfg.especies.map((e, i) => ({ ...e, i })).filter(e => e.grupo === g.id) }));
+/* Color (hex) de cada especie con la paleta `nombre`: la n-ésima especie de un grupo toma el n-ésimo tono del grupo (el último se
+   repite si faltan tonos; con un solo tono, todo el grupo es del mismo color). */
+export function coloresEspecies(cfg, nombre) {
+  const pal = cfg.paletas[nombre] || cfg.paletas[cfg.paleta];
+  const n = {};
+  return cfg.especies.map(e => { const tonos = pal[e.grupo], k = n[e.grupo] = (n[e.grupo] ?? -1) + 1; return tonos[Math.min(k, tonos.length - 1)]; });
+}
+
+/* Especies agrupadas por grupo, en el orden de cfg.grupos (para la leyenda), con su color en la paleta `nombre`. */
+export function especiesPorGrupo(cfg, nombre) {
+  const col = coloresEspecies(cfg, nombre || cfg.paleta);
+  return cfg.grupos.map(g => ({ ...g, especies: cfg.especies.map((e, i) => ({ ...e, i, color: col[i] })).filter(e => e.grupo === g.id) }));
 }

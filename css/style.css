@@ -739,7 +739,9 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #poliniz-cuerpo { margin-top: 10px; }
 #poliniz-cuerpo h3 { margin: 12px 0 6px; }
 #poliniz-estado { font-size: 12px; opacity: .75; margin: 4px 0; }
-#poliniz-ayuda { font-size: 12px; line-height: 1.4; opacity: .85; }
+#poliniz-ayuda { list-style: none; margin: 2px 0 4px; }
+#poliniz-ayuda li { display: flex; align-items: flex-start; gap: 9px; padding: 3px 0; font-size: 12.5px; line-height: 1.35; }
+#poliniz-ayuda li svg { flex: none; color: var(--ad-gold); margin-top: -1px; }
 #poliniz-leyenda { list-style: none; }
 #poliniz-leyenda li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 13px; line-height: 1.25; }
 .poliniz-tonos { display: inline-flex; gap: 3px; flex: none; width: 66px; }

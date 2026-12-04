@@ -16,22 +16,22 @@
    y sube posición, color, alfa y tamaño. Relieve vivo: la altura del suelo se toma con el relieve completo (heightAtScene) y el
    vertex shader resta a6Low (sigue al factor k sin recargar). Reposo: idleDriver mientras haya bichos (nunca un rAF propio). */
 import * as THREE from "three";
-import { BIODIV, POLINIZ as CFG } from "../../core/config.js?v=20261210";
-import { on } from "../../core/events.js?v=20261210";
-import { state as appState } from "../../core/state.js?v=20261210";
-import { map } from "../../map/style.js?v=20261210";
-import { idleDriver } from "../idle.js?v=20261210";
-import { uniforms } from "../lighting.js?v=20261210";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261210";
-import { dedupRing } from "./ground.js?v=20261210";
-import { distanceField } from "../../biodiv/distance.js?v=20261210";
-import { composicion } from "../../poliniz/model.js?v=20261210";
-import { poliniz, setPolinizReady } from "../../poliniz/state.js?v=20261210";
+import { BIODIV, POLINIZ as CFG } from "../../core/config.js?v=20261211";
+import { on } from "../../core/events.js?v=20261211";
+import { state as appState } from "../../core/state.js?v=20261211";
+import { map } from "../../map/style.js?v=20261211";
+import { idleDriver } from "../idle.js?v=20261211";
+import { uniforms } from "../lighting.js?v=20261211";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261211";
+import { dedupRing } from "./ground.js?v=20261211";
+import { distanceField } from "../../biodiv/distance.js?v=20261211";
+import { coloresEspecies, composicion } from "../../poliniz/model.js?v=20261211";
+import { PALETA, poliniz, setPolinizReady } from "../../poliniz/state.js?v=20261211";
 
 const TAU = Math.PI * 2;
 const MAXI = (1 + CFG.maxAnclas) * CFG.maxBichos * 2;   // ×2: los que se van conviven un rato con los que llegan
 const K = CFG.especies.length;
-const SP_RGB = CFG.especies.map(e => { const n = parseInt(e.color.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; });
+const SP_RGB = coloresEspecies(CFG, PALETA).map(h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; });
 
 let ctx0 = null, scene0 = null, built = false, mesh = null, geo = null, mat = null;
 const DATA = {};      // scenarioKey → FeatureCollection
