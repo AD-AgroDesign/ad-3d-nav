@@ -17,7 +17,6 @@ import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261209
 import { emit, on } from "../core/events.js?v=20261209";
 import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261209";
 import { params, state } from "../core/state.js?v=20261209";
-import { recorteBounds } from "../map/recorte.js?v=20261209";
 import { quality, terrainEnabled } from "../core/quality.js?v=20261209";
 import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261209";
 import { loadHeightfield } from "./heightfield.js?v=20261209";
@@ -213,8 +212,7 @@ function maskDe(fc) {
 
 /* ---------- MapLibre: fuente raster-dem, hillshade y malla ---------- */
 function agregarFuenteYHillshade(map) {
-  const rb = recorteBounds();   // prueba ?recorte=<m> (solo ?debug/?qa): el DEM se pide solo cerca del campo
-  const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [C.demUrl], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(rb ? { bounds: rb } : {}), ...(attribution ? { attribution } : {}), ...over });
+  const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [C.demUrl], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(attribution ? { attribution } : {}), ...over });
   // G2: el hillshade usa una fuente propia más gruesa (menos teselas y menos píxeles a sombrear por frame que con z13)
   const hsz = DBG && params.get("hsz") ? parseInt(params.get("hsz"), 10) : C.hillshade.maxzoom;
   const hsTs = DBG && params.get("hsts") ? parseInt(params.get("hsts"), 10) : C.hillshade.tileSize;
