@@ -183,7 +183,8 @@ export class Heightfield {
 }
 
 /* Carga los tiles que cubren bbox=[oeste,sur,este,norte] a zoom z y arma el mosaico.
- * opts: { z=13 (recomendado: ver handoff A6-1; z14 pesa 4x más y no aporta información), url=TERRARIUM_URL, pixelCenter=false } */
+ * opts: { z=13 (recomendado: ver handoff A6-1; z14 pesa 4x más y no aporta información), url=TERRARIUM_URL, pixelCenter=false }
+ * `url` puede ser una plantilla {z}/{x}/{y} o una función (z, x, y) → URL (altimetría precisa: teselas parchadas + AWS). */
 export async function loadHeightfield(bbox, opts = {}) {
   const z = opts.z ?? 13, url = opts.url ?? TERRARIUM_URL;
   const pixelCenter = opts.pixelCenter ?? false;   // medido: la esquina (false) coincide con MapLibre al 100%
@@ -196,7 +197,8 @@ export async function loadHeightfield(bbox, opts = {}) {
   const data = new Float32Array(W * Hh);
   const jobs = [];
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    jobs.push(decodeTile(url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty)).then(t => {
+    const u = typeof url === "function" ? url(z, tx, ty) : url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty);
+    jobs.push(decodeTile(u).then(t => {
       const ox = (tx - x0) * TS, oy = (ty - y0) * TS;
       for (let r = 0; r < TS; r++) data.set(t.subarray(r * TS, (r + 1) * TS), (oy + r) * W + ox);
     }));

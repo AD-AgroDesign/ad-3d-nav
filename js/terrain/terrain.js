@@ -20,6 +20,7 @@ import { params, state } from "../core/state.js?v=20261120";
 import { quality, terrainEnabled } from "../core/quality.js?v=20261120";
 import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261120";
 import { loadHeightfield } from "./heightfield.js?v=20261120";
+import { cargarAltimetria } from "./altimetria.js?v=20261120";
 
 const DBG = params.has("debug") || params.has("qa");
 
@@ -45,6 +46,7 @@ export const terrain = {
   hillshade: false,   // capa de sombreado de relieve agregada
   reason: "",         // por qué quedó así (auto / config del campo / URL)
   stats: null,        // reliefStats() del campo (filtradas)
+  altimetria: null,   // altimetría precisa del campo (altimetria.js): { fuente, z, offsetM, teselas, stats } o null (SRTM)
   loadMs: 0           // ms de carga del DEM (red + decodificación)
 };
 if (DBG) window.__terrain = terrain;
@@ -211,14 +213,17 @@ function maskDe(fc) {
 }
 
 /* ---------- MapLibre: fuente raster-dem, hillshade y malla ---------- */
+/* Plantilla de teselas DEM de las fuentes de MapLibre: la de AWS o, con altimetría precisa, el protocolo adalt:// (altimetria.js),
+   que sirve las teselas parchadas y cae a AWS fuera del campo. La misma fuente que lee heightAt: Three y la malla siguen alineados. */
+let _demTiles = null, _demAttr = null;
 function agregarFuenteYHillshade(map) {
-  const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [C.demUrl], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(attribution ? { attribution } : {}), ...over });
+  const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [_demTiles || C.demUrl], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(attribution ? { attribution } : {}), ...over });
   // G2: el hillshade usa una fuente propia más gruesa (menos teselas y menos píxeles a sombrear por frame que con z13)
   const hsz = DBG && params.get("hsz") ? parseInt(params.get("hsz"), 10) : C.hillshade.maxzoom;
   const hsTs = DBG && params.get("hsts") ? parseInt(params.get("hsts"), 10) : C.hillshade.tileSize;
   // MapLibre avisa (warning en consola) si el hillshade y el terreno comparten fuente: van dos fuentes con las mismas teselas
   // (el navegador las sirve de su caché HTTP; la de relieve lleva la atribución).
-  if (!map.getSource("dem")) map.addSource("dem", fuente(C.attribution));
+  if (!map.getSource("dem")) map.addSource("dem", fuente(_demAttr || C.attribution));
   const hs = DBG ? params.get("hillshade") : null;   // ?hillshade=0|1: solo ?qa/?debug
   if ((hs === "1" || (hs !== "0" && C.hillshade.enabled)) && !map.getLayer("hillshade")) {
     if (!map.getSource("dem-hs")) map.addSource("dem-hs", fuente(null, { maxzoom: hsz, tileSize: hsTs }));
@@ -533,12 +538,28 @@ export async function initTerrain(map, bbox, data) {
   if (!C.enabled && !C.hillshade.enabled) { terrain.unavailable = "sin-dem"; emitirEstado(); return terrain; }
   if (DBG && params.get("demz")) C.demZoom = parseInt(params.get("demz"), 10) || C.demZoom;   // ?demz=: zoom del DEM (fuente + heightAt), solo ?debug/?qa
   try {
+    /* Altimetría precisa (prototipo 2026-12): si el campo la trae, Three y MapLibre leen las teselas parchadas. Si falla, sigue con el SRTM. */
+    let demSrc = C.demUrl;
+    try {
+      const alt = await cargarAltimetria(state.campo, C.demUrl, params);
+      if (alt) {
+        if (C.demZoom !== alt.man.z) console.info(`A6: altimetría precisa a z${alt.man.z}: demZoom ${C.demZoom} → ${alt.man.z}`);
+        C.demZoom = alt.man.z;                       // las teselas parchadas son de ese zoom: fuente y heightAt tienen que coincidir
+        if (C.hillshade.maxzoom > alt.man.z) C.hillshade.maxzoom = alt.man.z;
+        demSrc = alt.url; _demTiles = alt.template;
+        _demAttr = C.attribution + " · Altimetría del campo: " + (alt.man.fuente || "AgroDesign");
+        terrain.altimetria = { fuente: alt.man.fuente, z: alt.man.z, offsetM: alt.man.offsetM, teselas: alt.man.tiles.length, generado: alt.man.generado, stats: alt.man.stats };
+      }
+    } catch (e) {
+      console.warn("A6: no se pudo cargar la altimetría precisa del campo; sigo con el SRTM:", e.message || e);
+      _demTiles = null; _demAttr = null; terrain.altimetria = null;
+    }
     const m = 0.01;   // margen (°) para que el borde del campo no quede pegado al límite de la grilla
-    terrain.hf = await loadHeightfield([bbox[0][0] - m, bbox[0][1] - m, bbox[1][0] + m, bbox[1][1] + m], { z: C.demZoom, url: C.demUrl });
+    terrain.hf = await loadHeightfield([bbox[0][0] - m, bbox[0][1] - m, bbox[1][0] + m, bbox[1][1] + m], { z: C.demZoom, url: demSrc });
     terrain.hf.bbox = [bbox[0][0], bbox[0][1], bbox[1][0], bbox[1][1]];
     terrain.stats = terrain.hf.reliefStats({ mask: maskDe(data), baselineM: C.auto.baselineM });
     const d = decidir(terrain.stats);
-    terrain.reason = d.why;
+    terrain.reason = (terrain.altimetria ? "altimetría precisa (" + terrain.altimetria.fuente + ") · " : "") + d.why;
     terrain.available = d.available;
     if (!d.available) terrain.unavailable = "llano";
     const campoCfg = C.campos[(state.campo || {}).id] || {};
