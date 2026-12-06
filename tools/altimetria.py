@@ -13,6 +13,8 @@ montes (+2 a +8 m), mientras que el relieve real del lote es de 0,5–1 m. Cuand
   3. Fuera del campo, una banda de transición (smoothstep) lleva del borde del campo al SRTM.
   4. Se reescriben SOLO las teselas que tocan el campo + banda; los píxeles que no cambian conservan sus bytes.
   5. Pirámide hasta --zmin (diezmado con convención de esquina) para que la vista alejada tampoco vuelva al SRTM.
+  6. Opcional: --suavizar M suaviza el SRTM del entorno hasta M metros del campo (cosmética: no es dato medido);
+     --exag N guarda en el manifest una exageración vertical sugerida para el campo.
 
 Convención de píxel: el valor del píxel (i, j) corresponde a la ESQUINA (i, j) en píxeles globales (la que mide
 heightfield.js y usa MapLibre). Por eso la grilla se evalúa en esquinas, no en centros.
@@ -174,7 +176,7 @@ def interpolar(curvas, a_px, x0, y0, W, H, dominio, ancla):
 
 
 # ---------- proceso principal ----------
-def preparar(gpkg, z, banda, cache):
+def preparar(gpkg, z, margen, cache):
     crs, curvas, plan = leer_gpkg(gpkg)
     a_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
     de_ll = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
@@ -182,7 +184,7 @@ def preparar(gpkg, z, banda, cache):
     campo = unary_union([g for g, _ in plan])
     excl = unary_union([g for g, l in plan if l.lower().startswith(EXCLUIR_OFFSET)] or [campo.buffer(-1e6)])
     # ventana de teselas que cubre el campo + banda (+1 px de holgura)
-    mx0, my0, mx1, my1 = campo.buffer(banda + 50).bounds
+    mx0, my0, mx1, my1 = campo.buffer(margen + 50).bounds
     xs, ys = a_px(np.array([mx0, mx1, mx0, mx1]), np.array([my0, my0, my1, my1]))
     tx0, tx1, ty0, ty1 = int(xs.min() // TS), int(xs.max() // TS), int(ys.min() // TS), int(ys.max() // TS)
     x0, y0 = tx0 * TS, ty0 * TS
@@ -205,7 +207,7 @@ def preparar(gpkg, z, banda, cache):
                 lon=lon, lat=lat)
 
 
-def fusionar(P, banda):
+def fusionar(P, banda, suav=0.0, suav_fade=500.0):
     srtm_m = median_filter(P["srtm"], 3)
     # ancla provisoria (solo para islas sin curvas): SRTM con la mediana de la cota de las curvas
     zc = np.median([z for _, z in P["curvas"]])
@@ -221,9 +223,24 @@ def fusionar(P, banda):
     d = d_px * P["lado"]
     t = np.clip(d / banda, 0, 1); w = 1 - t * t * (3 - 2 * t)
     w[P["dominio"]] = 1
-    final = np.where(P["dominio"], dem_ref, w * borde + (1 - w) * P["srtm"])
-    toca = w > 1e-3
-    return dict(final=final, toca=toca, offset=offset, dem=dem, fijo=fijo, srtm_m=srtm_m, suelo=suelo, w=w)
+    # Entorno suavizado (opcional, --suavizar): con el campo preciso, el SRTM de los vecinos queda como "ruido alrededor de una isla
+    # lisa" (cortinas y montes ajenos como lomas). Mediana 5×5 (~80 m: borra cortinas y montes chicos) + gaussiana leve, hasta `suav` m
+    # del campo; después se funde al SRTM crudo en `suav_fade` m y, por seguridad, también antes del borde de la ventana (si no, la
+    # tesela vecina de AWS quedaría con un escalón). No es un dato medido: es cosmética del entorno, y lo dice el manifest.
+    base = P["srtm"]
+    ws = np.zeros_like(w)
+    if suav > 0:
+        liso = gaussian_filter(median_filter(P["srtm"], 5), 1.5)
+        t2 = np.clip((d - suav) / suav_fade, 0, 1); ws = 1 - t2 * t2 * (3 - 2 * t2)
+        Hh, Ww = d.shape
+        jj, ii = np.mgrid[0:Hh, 0:Ww]
+        e = np.minimum(np.minimum(jj, Hh - 1 - jj), np.minimum(ii, Ww - 1 - ii)) * P["lado"]
+        te = np.clip(e / 300.0, 0, 1); ws *= te * te * (3 - 2 * te)
+        base = ws * liso + (1 - ws) * P["srtm"]
+    final = np.where(P["dominio"], dem_ref, w * borde + (1 - w) * base)
+    peso = 1 - (1 - w) * (1 - ws)            # cuánto se aparta cada píxel del SRTM crudo (lo usa la pirámide)
+    toca = peso > 1e-3
+    return dict(final=final, toca=toca, offset=offset, dem=dem, fijo=fijo, srtm_m=srtm_m, suelo=suelo, w=w, peso=peso)
 
 
 def validar(gpkg, z, cache):
@@ -266,7 +283,7 @@ def _guardar_teselas(out, z, x0, y0, rgb, cambia, tiles):
             tiles.append(f"{z}/{tx}/{ty}")
 
 
-def escribir(P, F, out, slug, zmin, cache):
+def escribir(P, F, out, slug, zmin, cache, exag=None, suav=0.0):
     os.makedirs(out, exist_ok=True)
     z = P["z"]; tiles = []
     nuevo = codificar(F["final"])
@@ -275,7 +292,7 @@ def escribir(P, F, out, slug, zmin, cache):
     # Pirámide: con la vista alejada MapLibre pide teselas de zoom menor. Si vinieran del SRTM sin parchar, la malla de MapLibre volvería a
     # tener las "lomas" de los montes mientras Three usa el dato preciso (árboles flotando). Se diezma el resultado y se funde con el
     # SRTM de cada nivel con el mismo peso diezmado (continuidad en el borde de la banda).
-    G, Wt, x0, y0 = F["final"], np.where(F["toca"], F["w"], 0.0), P["x0"], P["y0"]
+    G, Wt, x0, y0 = F["final"], np.where(F["toca"], F["peso"], 0.0), P["x0"], P["y0"]
     for zl in range(z - 1, zmin - 1, -1):
         G, Wt, x0, y0 = _diezmar(G), _diezmar(Wt), x0 // 2, y0 // 2
         # ventana alineada a teselas de este nivel que contiene lo diezmado
@@ -301,6 +318,8 @@ def escribir(P, F, out, slug, zmin, cache):
     man = {
         "formato": 1, "campo": slug, "z": z, "zmin": zmin, "encoding": "terrarium", "tiles": tiles,
         "offsetM": round(F["offset"], 3),
+        **({"exag": exag} if exag else {}),                 # exageración vertical sugerida para el campo (el visor la usa si no hay otra)
+        "suavizadoM": suav,                                  # entorno SRTM suavizado hasta esta distancia del campo (0 = crudo)
         "fuente": "AgroDesign · curvas de nivel 0,20 m",
         "generado": date.today().isoformat(),
         "stats": {
@@ -339,6 +358,8 @@ def main():
     ap.add_argument("--slug", help="id del campo (default: nombre de la carpeta de salida)")
     ap.add_argument("--z", type=int, default=13, help="zoom de las teselas (= A6_TERRAIN.demZoom; default 13)")
     ap.add_argument("--zmin", type=int, default=8, help="zoom mínimo de la pirámide (vista alejada; default 8)")
+    ap.add_argument("--suavizar", type=float, default=0, help="suaviza el SRTM del entorno hasta esta distancia (m) del campo (0 = no)")
+    ap.add_argument("--exag", type=float, default=None, help="exageración vertical sugerida para el campo (va al manifest)")
     ap.add_argument("--banda", type=float, default=250, help="ancho (m) de la transición al SRTM fuera del campo")
     ap.add_argument("--cache", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "terrarium-cache"))
     ap.add_argument("--qc", action="store_true", help="escribe qc.png (antes/después) junto al manifest")
@@ -349,9 +370,9 @@ def main():
         print(json.dumps(validar(a.gpkg, a.z, a.cache), ensure_ascii=False)); return
     if not a.out: ap.error("--out es obligatorio (salvo con --validar)")
     t0 = time.time()
-    P = preparar(a.gpkg, a.z, a.banda, a.cache)
-    F = fusionar(P, a.banda)
-    man, _ = escribir(P, F, a.out, a.slug or os.path.basename(os.path.normpath(a.out)), a.zmin, a.cache)
+    P = preparar(a.gpkg, a.z, a.banda + (a.suavizar + 600 if a.suavizar > 0 else 0), a.cache)
+    F = fusionar(P, a.banda, a.suavizar)
+    man, _ = escribir(P, F, a.out, a.slug or os.path.basename(os.path.normpath(a.out)), a.zmin, a.cache, a.exag, a.suavizar)
     if a.qc: qc_png(P, F, os.path.join(a.out, "qc.png"))
     print(json.dumps(man, ensure_ascii=False))
     print(f"listo en {time.time() - t0:.1f} s → {a.out}", file=sys.stderr)

@@ -16,7 +16,13 @@ Cuando AgroDesign tiene altimetría propia del campo (curvas de nivel cada 0,20 
    - corrimiento vertical = mediana de (SRTM − curvas) fuera de montes e instalaciones (las curvas no vienen en EGM96);
    - banda de transición de 250 m fuera del campo hacia el SRTM;
    - pirámide z13 → z8 (con la vista alejada MapLibre pide zooms menores: sin pirámide la malla volvería al SRTM y los
-     árboles de Three quedarían flotando).
+     árboles de Three quedarían flotando);
+   - opcional `--suavizar M`: suaviza el SRTM del entorno hasta M m del campo (mediana 5×5 + gaussiana leve), con fundido al SRTM
+     crudo antes del borde de las teselas (sin escalones contra AWS). Con el campo preciso, el entorno crudo queda como "ruido
+     alrededor de una isla lisa". Es cosmética, no dato medido: el manifest lo declara (`suavizadoM`). Medido con 1500 m: rugosidad
+     del entorno −35/−45 %, pendiente p95 −55 %, cero cambio dentro del campo;
+   - opcional `--exag N`: exageración vertical sugerida para el campo, en el manifest (queda en el bucket, no en el repo).
+     Prioridad en el visor: `A6_TERRAIN.campos[id].exag` > manifest > `A6_TERRAIN.exaggeration`; `?exag=` (QA) manda.
 2. **`js/terrain/altimetria.js`**: si el campo trae `altimetria` (ruta del manifest), firma las URLs de las teselas y registra el
    protocolo `adalt://` en MapLibre: tesela parchada si existe, si no la de AWS.
 3. **`js/terrain/terrain.js`**: la fuente `raster-dem` (malla + hillshade) y `loadHeightfield` (Three) usan esa misma fuente,
@@ -26,15 +32,16 @@ Cuando AgroDesign tiene altimetría propia del campo (curvas de nivel cada 0,20 
 ## Contrato del manifest (`formato: 1`)
 ```json
 { "formato": 1, "campo": "<id>", "z": 13, "zmin": 8, "encoding": "terrarium",
-  "tiles": ["13/x/y", "12/x/y", "…"], "offsetM": -2.7, "fuente": "AgroDesign · curvas de nivel 0,20 m",
+  "tiles": ["13/x/y", "12/x/y", "…"], "offsetM": -2.7, "exag": 2, "suavizadoM": 1500,
+  "fuente": "AgroDesign · curvas de nivel 0,20 m",
   "generado": "AAAA-MM-DD", "stats": { "desvioResidualCurvas": 0.9, "desvioResidualSrtm": 2.4, "…": 0 } }
 ```
-Las teselas viven al lado del manifest: `<carpeta>/<z>/<x>/<y>.png`. ~1 MB y 11–17 teselas por campo.
+Las teselas viven al lado del manifest: `<carpeta>/<z>/<x>/<y>.png`. ~1 MB y 11–17 teselas por campo (~1,7 MB y 14–20 con `--suavizar 1500`).
 
 ## Uso (local)
 ```bash
 python3 tools/altimetria.py <curvas.gpkg> --validar
-python3 tools/altimetria.py <curvas.gpkg> --out data/altimetria/<campo> --qc
+python3 tools/altimetria.py <curvas.gpkg> --out data/altimetria/<campo> --qc [--suavizar 1500] [--exag 2]
 ```
 En `data/campos.local.json`, agregar al campo `"altimetria": "altimetria/<campo>/manifest.json"` y abrir `?local&campo=<campo>`.
 
@@ -46,7 +53,7 @@ En `data/campos.local.json`, agregar al campo `"altimetria": "altimetria/<campo>
 - Regla de "campo llano" (`A6_TERRAIN.auto`, y la disponibilidad del simulador en `docs/hidro/MODELO.md §4`): sus umbrales
   (2,7 m / 2,5 %) miden lo que el SRTM puede resolver. Con altimetría precisa el relieve real de estos campos da 0,5–0,9 m:
   habría que habilitar el simulador por fuente del dato, no por esos umbrales.
-- Exageración vertical por campo (`A6_TERRAIN.campos[id].exag`): con 3–15 m de desnivel en kilómetros, a escala 1 el relieve
-  casi no se ve en 3D (sí en el hillshade y en el agua). Decisión visual del dueño.
+- Exageración vertical: con 3–15 m de desnivel en kilómetros, a escala 1 el relieve casi no se ve en 3D. Se probó ×2 (manifest)
+  y ×10 (solo QA). Decisión visual del dueño.
 - Si el equipo técnico tiene el DEM raster original de donde salieron las curvas, conviene usarlo directo en vez de
   reconstruirlo desde las curvas.

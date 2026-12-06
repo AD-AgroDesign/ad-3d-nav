@@ -548,7 +548,7 @@ export async function initTerrain(map, bbox, data) {
         if (C.hillshade.maxzoom > alt.man.z) C.hillshade.maxzoom = alt.man.z;
         demSrc = alt.url; _demTiles = alt.template;
         _demAttr = C.attribution + " · Altimetría del campo: " + (alt.man.fuente || "AgroDesign");
-        terrain.altimetria = { fuente: alt.man.fuente, z: alt.man.z, offsetM: alt.man.offsetM, teselas: alt.man.tiles.length, generado: alt.man.generado, stats: alt.man.stats };
+        terrain.altimetria = { fuente: alt.man.fuente, z: alt.man.z, offsetM: alt.man.offsetM, exag: alt.man.exag, suavizadoM: alt.man.suavizadoM || 0, teselas: alt.man.tiles.length, generado: alt.man.generado, stats: alt.man.stats };
       }
     } catch (e) {
       console.warn("A6: no se pudo cargar la altimetría precisa del campo; sigo con el SRTM:", e.message || e);
@@ -563,7 +563,8 @@ export async function initTerrain(map, bbox, data) {
     terrain.available = d.available;
     if (!d.available) terrain.unavailable = "llano";
     const campoCfg = C.campos[(state.campo || {}).id] || {};
-    let exag = campoCfg.exag ?? C.exaggeration;
+    // exageración: config del campo > la sugerida por el manifest de altimetría (dato del bucket, no del repo) > global; ?exag= manda en QA
+    let exag = campoCfg.exag ?? (terrain.altimetria && terrain.altimetria.exag > 0 ? terrain.altimetria.exag : null) ?? C.exaggeration;
     if (DBG && params.get("exag")) exag = parseFloat(params.get("exag")) || exag;
     terrain.exag = exag;
     const url = params.get("terreno");
