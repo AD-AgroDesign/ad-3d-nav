@@ -615,6 +615,7 @@ function wallMaterial(ctx, hasH) {
    hileras, dentro de un radio de la cámara (por calidad) y por debajo de altMax m. La base va al suelo: el dosel (que ahora escribe
    profundidad) tapa lo de abajo y lo que asoma son las cimas (panojas, capítulos, espigas) con volumen de verdad. Una InstancedMesh por
    cultivo, re-esparcida cuando el foco se mueve un cuarto del radio. */
+/* Brillo ×0,68: las tarjetas tienen la normal hacia arriba (sol pleno) y quedaban más claras que el dosel que las rodea. */
 const PL = { meshes: {}, focus: null, count: 0, ms: 0, R: 0, dirty: true };
 function cardGeometry(w, h, uw) {
   const p = [], uv = [], n = [], ix = [];
@@ -652,7 +653,7 @@ function ensurePlantMeshes() {
   for (const k of ORD) {
     if (PL.meshes[k]) continue;
     const sd = sideTex(k);
-    const m = new THREE.MeshLambertMaterial({ map: sd.tex, alphaTest: 0.5, side: THREE.FrontSide, color: new THREE.Color().setScalar(CFG.gain) });
+    const m = new THREE.MeshLambertMaterial({ map: sd.tex, alphaTest: 0.5, side: THREE.FrontSide, color: new THREE.Color().setScalar(CFG.gain * 0.68) });
     m.userData.foliage = false;
     M.ctx.shaderlib.patch(m, { fog: true, fade: "multi" });
     if (M.info.hasRelief) patchGrowth(m, "multi");   // relieve vivo: la base de cada instancia baja con a6Low
