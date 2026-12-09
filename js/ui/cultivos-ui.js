@@ -5,13 +5,16 @@
        de la leyenda (CLASS_META), la superficie y un desplegable con la estética del de Calidad (ui/quality-dd.js).
      - Los macroambientes solo existen en el Paisaje Multifuncional (decisión del dueño): si el panel se abre o se elige un cultivo
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
+     - "Rótulos de cultivos": nombre del cultivo sobre cada lote (ui/rotulos-mapa.js), apagado al arrancar.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261221";
-import { on } from "../core/events.js?v=20261221";
-import { state } from "../core/state.js?v=20261221";
-import { setScenario } from "../map/scenario.js?v=20261221";
-import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261221";
-import { registrarPanel } from "./paneles-ui.js?v=20261221";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261222";
+import { on } from "../core/events.js?v=20261222";
+import { state } from "../core/state.js?v=20261222";
+import { setScenario } from "../map/scenario.js?v=20261222";
+import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261222";
+import { map } from "../map/style.js?v=20261222";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261222";
+import { registrarPanel } from "./paneles-ui.js?v=20261222";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
   "con la escorrentía prendida bajan al suelo.";
@@ -20,7 +23,7 @@ const SIN = { v: "", label: "Sin cultivo", color: null };
 const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
 
-let panel, btn, lista, vacio, quitar, aviso, armadas = "";
+let panel, btn, lista, vacio, quitar, aviso, rotSw, capa, armadas = "";
 const menus = [];   // { dd, zona, sync, cerrar }
 
 let avisoT = 0;
@@ -104,7 +107,27 @@ function pintar() {
   vacio.hidden = cultivos.zonas.length > 0;
   quitar.hidden = !cultivos.zonas.length;
   quitar.disabled = !hayCultivos();
+  rotSw.parentElement.hidden = !cultivos.zonas.length;
+  rotSw.setAttribute("aria-checked", String(cultivos.rotulos));
+  if (map) map.triggerRepaint();   // los rótulos se reubican en el próximo "render"
   if (btn) btn.classList.toggle("cultivos-prendido", hayCultivos());
+}
+
+/* Nombre del cultivo sobre cada lote con cultivo (solo en el Paisaje Multifuncional: ahí están los macroambientes). Prioridad: el
+   lote más grande de cada macroambiente primero, después el resto de mayor a menor. */
+function rotulos() {
+  if (!capa) return;
+  const items = [];
+  if (cultivos.rotulos && state.scenario === "multi") {
+    const zs = cultivos.zonas.filter(z => cultivos.asignado[z.cls] && z.etiquetas);
+    const n = Math.max(0, ...zs.map(z => z.etiquetas.length));
+    for (let i = 0; i < n; i++) for (const z of zs) {
+      const et = z.etiquetas[i]; if (!et) continue;
+      const t = CULTIVOS.tipos[cultivos.asignado[z.cls]];
+      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
+    }
+  }
+  capa.poner(items);
 }
 
 function armar() {
@@ -117,6 +140,8 @@ function armar() {
     '<p id="cultivos-aviso" role="status" hidden></p>' +
     '<p id="cultivos-vacio" hidden>Este campo no tiene macroambientes en el diseño.</p>' +
     '<ul id="cultivos-lista"></ul>' +
+    '<div class="poliniz-fila" id="cultivos-rot-fila"><span id="cultivos-rot-label">Rótulos de cultivos</span>' +
+    '<button type="button" id="cultivos-rot" class="poliniz-sw" role="switch" aria-checked="false" aria-labelledby="cultivos-rot-label"><span class="poliniz-knob"></span></button></div>' +
     '<button type="button" id="cultivos-quitar" disabled>Quitar cultivos</button>' +
     '<p class="cultivos-nota"></p>';
   lista = sec.querySelector("#cultivos-lista");
@@ -125,6 +150,10 @@ function armar() {
   aviso = sec.querySelector("#cultivos-aviso"); aviso.textContent = AVISO;
   sec.querySelector(".cultivos-nota").textContent = NOTA;
   quitar.addEventListener("click", () => setCultivos({}, { reemplazar: true }));
+  rotSw = sec.querySelector("#cultivos-rot");
+  rotSw.addEventListener("click", () => setCultivoRotulos(!cultivos.rotulos));
+  capa = capaRotulos("cultivos-rotulos", { base: 1, panel: "cultivos-panel" });
+  if (map) map.on("render", rotulos);
   panel.appendChild(sec);
   btn = document.getElementById("btn-cultivos");
   registrarPanel(panel, { boton: btn, cerrar: document.getElementById("cultivos-panel-close") });

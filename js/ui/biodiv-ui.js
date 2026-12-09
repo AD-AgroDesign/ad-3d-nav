@@ -4,14 +4,17 @@
    render/systems/biodiv.js.
      - "Opacidad de la capa": opacidad propia, independiente de la "Opacidad del diseño" de la tabla (deshabilitada con la capa apagada).
      - "Bandas | Continuo": cómo se pinta la distancia (bandas de color pleno o degradado verde → amarillo → rojo).
+     - "Rótulos de bandas": rango de cada banda sobre el mapa (ui/rotulos-mapa.js), apagado al arrancar.
      - "Mostrar capa": interruptor (patrón de ui/relief-ui.js: button[role=switch][aria-checked]).
      - Leyenda por banda con las hectáreas del escenario visible e indicador que compara SIEMPRE los dos escenarios (hoy → con diseño).
    Se puede prender junto con el simulador: las capas se apilan (decisión del dueño). */
-import { BIODIV } from "../core/config.js?v=20261221";
-import { on } from "../core/events.js?v=20261221";
-import { state } from "../core/state.js?v=20261221";
-import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo } from "../biodiv/state.js?v=20261221";
-import { registrarPanel } from "./paneles-ui.js?v=20261221";
+import { BIODIV } from "../core/config.js?v=20261222";
+import { on } from "../core/events.js?v=20261222";
+import { state } from "../core/state.js?v=20261222";
+import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo, setBiodivRotulos } from "../biodiv/state.js?v=20261222";
+import { map } from "../map/style.js?v=20261222";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261222";
+import { registrarPanel } from "./paneles-ui.js?v=20261222";
 
 const TXT_CALC = "Calculando distancias…";
 const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan lejos queda cada parte del lote de corredores y " +
@@ -21,7 +24,7 @@ const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan
 const fmtPct = f => (f * 100).toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " %";   // una cifra decimal (pedido del dueño)
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
 const rango = (a, b) => (b === Infinity ? `Más de ${a} m` : `${a} a ${b} m`);
-let seg, degr, btn, sw, cuerpo, estado, lista, vAntes, vDespues, opSec, opIn, opVal;
+let rotSw, capa, seg, degr, btn, sw, cuerpo, estado, lista, vAntes, vDespues, opSec, opIn, opVal;
 
 function armar() {
   const panel = document.getElementById("biodiv-panel");
@@ -48,6 +51,8 @@ function armar() {
     '  </div>' +
     '  <div id="biodiv-degradado" hidden><div class="biodiv-barra"></div><div class="biodiv-marcas"></div></div>' +
     '  <ul id="biodiv-leyenda"></ul>' +
+    '  <div class="poliniz-fila" id="biodiv-rot-fila"><span id="biodiv-rot-label">Rótulos de bandas</span>' +
+    '  <button type="button" id="biodiv-rot" class="poliniz-sw" role="switch" aria-checked="false" aria-labelledby="biodiv-rot-label"><span class="poliniz-knob"></span></button></div>' +
     '  <p class="biodiv-ind-titulo"></p>' +
     '  <div class="impact-row">' +
     '    <div class="impact-box"><span class="impact-label">Hoy</span><span class="impact-value" id="biodiv-antes">–</span></div>' +
@@ -65,6 +70,10 @@ function armar() {
   sec.querySelector(".biodiv-ind-titulo").textContent = `Superficie agrícola a menos de ${BIODIV.refM} m de vegetación`;
   sec.querySelector(".biodiv-nota").textContent = NOTA;
   sw.addEventListener("click", () => setBiodiv(!biodiv.on));
+  rotSw = sec.querySelector("#biodiv-rot");
+  rotSw.addEventListener("click", () => setBiodivRotulos(!biodiv.rotulos));
+  capa = capaRotulos("biodiv-rotulos", { base: 0, panel: "biodiv-panel" });
+  if (map) map.on("render", rotulos);
   seg = sec.querySelector("#biodiv-seg");
   for (const b of seg.querySelectorAll(".biodiv-btn")) b.addEventListener("click", () => setBiodivModo(b.dataset.modo));
   // barra del modo continuo: mismos colores y cortes que el shader (verde en c0, amarillo en c1, rojo desde c2); marcas cada 100 m
@@ -84,9 +93,27 @@ function armar() {
   pintar();
 }
 
+/* Rango de cada banda sobre el mapa, del escenario visible. Prioridad: primero un rótulo de cada banda, después los demás. */
+function rotulos() {
+  if (!capa) return;
+  const items = [], r = biodiv.result && biodiv.result[state.scenario];
+  if (biodiv.on && biodiv.rotulos && r && r.etiquetas) {
+    const vistos = new Set(), prim = [], resto = [];
+    r.etiquetas.forEach((et, i) => (vistos.has(et.band) ? resto : (vistos.add(et.band), prim)).push({ et, i }));
+    for (const { et, i } of [...prim, ...resto]) {
+      const b = r.bands[et.band]; if (!b) continue;
+      items.push({ id: state.scenario + "-" + i, lngLat: et.lngLat, clase: "bd-rotulo",
+                   html: `<i style="background:${BIODIV.colors[et.band]}"></i>${rango(b.from, b.to)}` });
+    }
+  }
+  capa.poner(items);
+}
+
 function pintar() {
   if (!sw) return;
   sw.setAttribute("aria-checked", String(biodiv.on));
+  rotSw.setAttribute("aria-checked", String(biodiv.rotulos));
+  if (map) map.triggerRepaint();   // los rótulos se reubican en el próximo "render"
   if (btn) btn.classList.toggle("biodiv-prendido", biodiv.on);   // puntito dorado: prendida con el panel cerrado
   // opacidad: sin capa no hay sobre qué actuar
   const v = String(Math.round(biodiv.opacity * 100));

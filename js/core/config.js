@@ -629,6 +629,8 @@ export const BIODIV = {
      paleta, sin líneas. Cortes alineados con las bandas (dueño, 2026-12-03): verde en 0 m, amarillo en 150 m (centro de la banda
      amarilla) y rojo pleno desde 300 m, para que al alternar cada zona conserve más o menos su color. Exactamente 3 valores (vec3). */
   continuo: [0, 150, 300],
+  /* Rótulos de las bandas (conmutador del panel): varios por banda, en los lugares más holgados (render/systems/biodiv.js). */
+  rotulos: { bloqueM: 300, minR: 14, sepM: 450, max: 8 },
   modo: "bandas",             // modo de arranque: "bandas" | "continuo"
   line: 0.55,                  // oscurecimiento de la línea entre bandas (0 = sin línea)
   yOffRelief: 0.4,             // m sobre heightAt con relieve: con 0,08 (lo del suelo) la malla de MapLibre asomaba en cuñas por encima de la capa (QA: ?bdyoff=<m>)
@@ -642,6 +644,8 @@ export const BIODIV = {
    ilustración (no un dato GIS ni un modelo agronómico): la UI lo rotula como ilustrativo. Plan: docs/cultivos/PLAN.md.
    Dibujo: variante V2 de los bocetos (dosel pintado + relieve falso + brillo de viento), elegida por el dueño el 2026-12-02. */
 export const CULTIVOS = {
+  /* Rótulos con el nombre del cultivo (conmutador del panel): uno por lote del macroambiente, salvo los lotes chicos. */
+  rotulos: { minHa: 2, minFrac: 0.2, max: 6 },
   zonas: ["zona1", "zona2", "zona3"],   // clases que el panel ofrece (macroambientes); el panel muestra solo las presentes en el GeoJSON multi
   /* Cada cultivo: etapa más reconocible (decisión del dueño). spacing = m entre hileras; period = m que cubre el tile pintado (múltiplo
      entero del espaciado: las hileras empalman en la costura); wind = brillo de viento;

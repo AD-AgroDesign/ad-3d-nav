@@ -101,3 +101,12 @@ lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no
 
 Hojas: `bocetos/hoja_comparativa.jpg` (cada cultivo, rasante y cerca, V1 · V2 · V3), `bocetos/hoja_V1.jpg`, `hoja_V2.jpg`, `hoja_V3.jpg`
 (media, cerca y rasante por cultivo) y `bocetos/hoja_general.jpg` (vista general y referencia sin cultivos).
+
+## Rótulos (2026-12-09, pedido del dueño)
+Conmutador "Rótulos de cultivos" en el panel de cultivos y "Rótulos de bandas" en Impacto en la Producción, como los "Rótulos de
+ambientes" del simulador de carbono. Apagados al arrancar. Son HTML sobre el mapa (`js/ui/rotulos-mapa.js`): esquivan pisarse entre sí
+y con los de carbono; si dos capas chocan, manda la del panel abierto.
+- Cultivos: nombre del cultivo en el punto más adentro de cada lote del macroambiente (lotes de menos de 2 ha o del 20 % del mayor no
+  llevan; tope 6 por macroambiente). Se calcula en `build()` sin triangular. Solo en el Paisaje Multifuncional.
+- Bandas: rango de la banda en los lugares más holgados de cada banda (una pasada de chaflán sobre la grilla de distancia, un candidato
+  por bloque de 300 m, separación 450 m, tope 8 por banda). Campo sintético: ~40 ms por escenario, dentro del cálculo de la capa.

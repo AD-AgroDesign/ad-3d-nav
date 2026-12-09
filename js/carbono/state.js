@@ -12,8 +12,8 @@
      query     (lngLat) → { inside, cls } | null: lo pone el sistema cuando la grilla está lista
      balance   { inicial, multi } t CO₂e/año de todo el campo; ha: { inicial: {cls: ha}, multi: {...} }
      etiquetas { inicial: [{ cls, lngLat }], multi: [...] } dónde va el rótulo de cada tipo de ambiente */
-import { emit } from "../core/events.js?v=20261221";
-import { CARBONO } from "../core/config.js?v=20261221";
+import { emit } from "../core/events.js?v=20261222";
+import { CARBONO } from "../core/config.js?v=20261222";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,

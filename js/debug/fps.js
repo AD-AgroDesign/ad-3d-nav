@@ -1,5 +1,5 @@
-import { DEBUG, params } from "../core/state.js?v=20261221";
-import { map } from "../map/style.js?v=20261221";
+import { DEBUG, params } from "../core/state.js?v=20261222";
+import { map } from "../map/style.js?v=20261222";
 
 /* Medidor de FPS (?fps o ?debug): cuenta frames dibujados por segundo.
    En reposo marca 0 porque el mapa no repinta — mirarlo en movimiento. */

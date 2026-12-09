@@ -22,15 +22,15 @@
        document.hidden, y no repinta si el tiempo está congelado (freezeTime). Calidad Baja: sin malla (plano de MapLibre).
    T9: `*-agua-fill` queda con opacidad 0,001 (clic/popup); `*-agua-line` en config (0). En Baja se restauran (0,38 / 0,7). */
 import * as THREE from "three";
-import { A1_SKY, A4_GROUND, A4_WATER as CFG } from "../../core/config.js?v=20261221";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261221";
-import { quality } from "../../core/quality.js?v=20261221";
-import { idleDriver } from "../idle.js?v=20261221";
-import { map } from "../../map/style.js?v=20261221";
-import { lights, uniforms } from "../lighting.js?v=20261221";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261221";
-import { GLSL_DECL, lowAt, withReliefU } from "../../terrain/terrain.js?v=20261221";   // A6 relieve en vivo
-import { dedupRing, triangulatePoly } from "./ground.js?v=20261221";
+import { A1_SKY, A4_GROUND, A4_WATER as CFG } from "../../core/config.js?v=20261222";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261222";
+import { quality } from "../../core/quality.js?v=20261222";
+import { idleDriver } from "../idle.js?v=20261222";
+import { map } from "../../map/style.js?v=20261222";
+import { lights, uniforms } from "../lighting.js?v=20261222";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261222";
+import { GLSL_DECL, lowAt, withReliefU } from "../../terrain/terrain.js?v=20261222";   // A6 relieve en vivo
+import { dedupRing, triangulatePoly } from "./ground.js?v=20261222";
 
 const wanted = () => CFG.enabled && !((params.has("qa") || params.has("debug")) && params.get("agua") === "off");   // ?agua=off: solo ?qa/?debug
 

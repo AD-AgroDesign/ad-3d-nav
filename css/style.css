@@ -703,6 +703,8 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #biodiv-degradado .biodiv-marcas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 #biodiv-degradado .biodiv-marcas span:first-child { transform: none; }
 #biodiv-degradado .biodiv-marcas span:last-child { transform: translateX(-100%); }
+#biodiv-rot-fila { margin-bottom: 10px; }
+#biodiv-rot-label { font-size: 13px; }
 /* === BIODIV: fin === */
 /* === CULTIVOS: inicio === panel "Simulador de cultivos" (#cultivos-panel, js/ui/cultivos-ui.js). Los desplegables calcan al de Calidad
    (#quality-dd), con clases propias porque hay uno por macroambiente. */
@@ -760,6 +762,14 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #btn-cultivos { position: relative; }
 #btn-cultivos:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
 #btn-cultivos.cultivos-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+#cultivos-rot-fila { margin: 8px 0 2px; }
+#cultivos-rot-fila[hidden] { display: none; }
+#cultivos-rot-label { font-size: 13px; }
+/* Rótulos sobre el mapa (ui/rotulos-mapa.js): mismo lenguaje que los de ambientes del simulador de carbono (.carbono-amb). */
+.rotulos-mapa { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.rotulo-mapa { position: absolute; left: 0; top: 0; padding: 2px 8px 2px 6px; border-radius: 10px; background: rgba(10, 16, 12, .62);
+  color: var(--ad-cream); font-size: 11px; line-height: 1.3; white-space: nowrap; border: 1px solid rgba(255, 255, 255, .28); will-change: transform; }
+.rotulo-mapa i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; vertical-align: 0; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 /* === CULTIVOS: fin === */
 /* === POLINIZ: inicio === panel "Simulador de polinizadores" (#poliniz-panel, js/ui/poliniz-ui.js) y rótulos flotantes de las nubes.
    Switch y puntito del botón calcan a los de biodiv (mismo lenguaje en todos los paneles). */
