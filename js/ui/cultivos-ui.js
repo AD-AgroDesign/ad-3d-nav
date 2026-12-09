@@ -14,8 +14,9 @@ import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/stat
 import { registrarPanel } from "./paneles-ui.js?v=20261217";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Muestra cómo se vería cada macroambiente con el cultivo elegido, " +
-  "en su etapa más reconocible (soja en pleno desarrollo, maíz con panoja, trigo espigado y girasol en flor), o en barbecho con el rastrojo " +
-  "de la cosecha anterior.";
+  "en su etapa más reconocible (soja en pleno desarrollo, maíz con panoja, trigo espigado, girasol en flor, sorgo con panoja y camelina " +
+  "en flor) y a su altura real, o en barbecho con el rastrojo de la cosecha anterior. Con el simulador de escorrentía prendido, los " +
+  "cultivos bajan al suelo para dejar ver el agua.";
 const AVISO = "Los macroambientes existen en el Paisaje Multifuncional: se cambió de escenario.";
 const SIN = { v: "", label: "Sin cultivo", color: null };
 const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];

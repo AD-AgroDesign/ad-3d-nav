@@ -8,7 +8,8 @@
    Por qué textura y no plantas: un lote de 100 ha de maíz son ~7 millones de plantas. La textura cuesta lo mismo que cualquier capa
    de suelo (1 draw, sin instancias) y, pintada a escala real (hojas, panojas, capítulos, espigas), de cerca se lee como cultivo y de
    lejos se promedia (mipmaps) al color del lote. Variante elegida por el dueño en los bocetos (V2): dosel con relieve falso y
-   brillo de viento (docs/cultivos/bocetos/); las plantas 3D cercanas (V3) se descartaron.
+   brillo de viento (docs/cultivos/bocetos/); las plantas 3D cercanas (V3) se descartaron. Etapa 3 (2026-12-09): sorgo, camelina y
+   alturas a escala real (dosel elevado + pared de borde con el cultivo de costado; ver "alturas" más abajo).
 
    Costo cero sin cultivos: build() devuelve un grupo vacío; la malla y los tiles pintados se arman la primera vez que se
    asigna un cultivo. Cambiar el cultivo de un macroambiente solo cambia un uniform (uZoneCrop): no reconstruye nada.
@@ -28,8 +29,9 @@ import { uniforms } from "../lighting.js?v=20261217";
 import { idleDriver } from "../idle.js?v=20261217";
 import { chainShader } from "./chunks.js?v=20261217";
 import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261217";
-import { GLSL_DECL, patchGrowth, withReliefU } from "../../terrain/terrain.js?v=20261217";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261217";
 import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261217";
+import { getState as runoffState } from "../../hydro/state.js?v=20261217";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
@@ -39,7 +41,12 @@ const NT = ORD.length;                           // largo de los arreglos unifor
    así los arreglos uniform quedan con el mismo patrón que los samplers (el largo sale de CFG.orden: sumar un cultivo no toca el shader). */
 const sel = f => ORD.map((k, i) => (i < NT - 1 ? "ci == " + i + " ? " : "") + f(k, i)).join(" : ");
 const selU = name => sel((k, i) => name + "[" + i + "]");
-const ALT = DBG ? Math.max(0, Math.min(2, +(params.get("cultivoalt") || 0))) : 0;   // bocetos de alturas: 1 = dosel elevado + borde, 2 = 1 + plantas cerca
+/* Alturas (opción 1 de los bocetos, elegida por el dueño el 2026-12-09, a escala real): el dosel sube a h·dosel y el contorno de cada lote
+   lleva una pared con el cultivo de costado. uAltK (0..1) multiplica las dos alturas: 0 = dosel al ras del suelo, como antes. Se baja a 0
+   mientras el simulador de escorrentía está prendido (el agua corre por el suelo del lote y el dosel la taparía; pedido del dueño). Con
+   polinizadores y carbono las alturas quedan. ?cultivoalt=0 (solo QA) arranca sin alturas, para comparar. */
+const ALT_OFF = DBG && params.get("cultivoalt") === "0";
+const uAltK = { value: ALT_OFF ? 0 : 1 };
 
 /* ======================= tiles de cultivo pintados en canvas =======================
    Vista cenital del dosel, a escala real: el tile cubre CFG.tipos[t].period m (múltiplo del espaciado entre hileras, así las hileras
@@ -211,7 +218,7 @@ const PAINT = {
   }
 };
 
-/* ======================= bocetos de alturas: el cultivo visto de costado =======================
+/* ======================= alturas: el cultivo visto de costado =======================
    Tile de canvas con fondo transparente: x = m a lo largo del borde del lote (se repite), y = altura desde el suelo (0 abajo, h·techo
    arriba). Abajo es una masa cerrada y oscura (el interior del cultivo); arriba, la silueta irregular de hojas, panojas y capítulos
    (alfa recortado en el shader). Escala real e isótropa (mismos px por m en x e y). */
@@ -431,8 +438,8 @@ function makeMaterial(ctx, hasH) {
   m.userData.foliage = false;
   m.side = THREE.FrontSide;
   m.depthTest = false; m.depthWrite = false; m.transparent = false;
-  if (hasH || ALT) { m.depthTest = true; m.polygonOffset = true; m.polygonOffsetFactor = CFG.polygonOffset[0]; m.polygonOffsetUnits = CFG.polygonOffset[1]; }
-  if (ALT) m.depthWrite = true;   // con alturas el dosel tapa la parte de abajo de las paredes y de las plantas (y lo que quede debajo)
+  m.depthTest = true; m.polygonOffset = true; m.polygonOffsetFactor = CFG.polygonOffset[0]; m.polygonOffsetUnits = CFG.polygonOffset[1];
+  m.depthWrite = uAltK.value > 0;   // con alturas el dosel tapa la parte de abajo de las paredes vecinas; al ras (escorrentía) no escribe, como antes
   m.blending = THREE.CustomBlending;   // mezcla en la lista opaca sin tocar el alfa del framebuffer (como el suelo)
   m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
   m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
@@ -448,7 +455,7 @@ function makeMaterial(ctx, hasH) {
     uMacro: { value: CFG.macroNoise }, uGainC: { value: CFG.gain }, uGainT: { value: ORD.map(k => CFG.tipos[k].gain) },
     uSp: { value: ORD.map(k => CFG.tipos[k].spacing) }, uRowA: { value: ORD.map(k => CFG.tipos[k].rowA) },
     uTop: { value: ORD.map(k => new THREE.Color(CFG.tipos[k].top[0])) }, uTopK: { value: ORD.map(k => CFG.tipos[k].top[1]) }, uStreak: { value: CFG.streak },
-    uHc: { value: ORD.map(k => ALT ? CFG.tipos[k].h * CFG.alturas.dosel : 0) },
+    uHc: { value: ORD.map(k => CFG.tipos[k].h * CFG.alturas.dosel) }, uAltK,
     uTram: { value: new THREE.Vector4(...CFG.tram) }, uSoil: { value: new THREE.Color(CFG.soil) }, uBump: { value: CFG.bumpM }, uWindV: { value: new THREE.Vector2(...CFG.windSpeed) }
   };
   m.userData.cu = U;
@@ -457,13 +464,13 @@ function makeMaterial(ctx, hasH) {
     if (hasH) withReliefU(sh.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\n" + (hasH ? GLSL_DECL : "") +
-        "attribute vec3 aNrm;\nattribute vec2 aRow;\nattribute float aZone;\nuniform float uHc[" + NT + "];\nuniform float uZoneCrop[" + MAXZ + "];\nuniform float uVig[" + MAXZ + "];\nuniform float uYel[" + MAXZ + "];\n" +
+        "attribute vec3 aNrm;\nattribute vec2 aRow;\nattribute float aZone;\nuniform float uHc[" + NT + "];\nuniform float uAltK;\nuniform float uZoneCrop[" + MAXZ + "];\nuniform float uVig[" + MAXZ + "];\nuniform float uYel[" + MAXZ + "];\n" +
         "varying vec3 vWp;\nvarying vec2 vRow;\nflat varying float vCrop;\nflat varying vec2 vVig;")
       .replace("#include <beginnormal_vertex>", hasH ? "vec3 objectNormal = normalize(vec3(aNrm.x * uA6K, aNrm.y, aNrm.z * uA6K));" : "vec3 objectNormal = vec3(0.0, 1.0, 0.0);")
       .replace("#include <begin_vertex>",
         "vec3 transformed = vec3(position);\n" + (hasH ? "transformed.y -= a6Low(transformed.xz);\n" : "") +
         "int zi = int(aZone + 0.5);\nvCrop = uZoneCrop[zi]; vVig = vec2(uVig[zi], uYel[zi]); vRow = aRow;\n" +
-        (ALT ? "if (vCrop > -0.5) transformed.y += uHc[int(vCrop + 0.5)];\n" : "") +
+        "if (vCrop > -0.5) transformed.y += uHc[int(vCrop + 0.5)] * uAltK;\n" +
         "vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nvarying vec2 vRow;\nflat varying float vCrop;\nflat varying vec2 vVig;\n" +
@@ -532,7 +539,7 @@ function makeMaterial(ctx, hasH) {
   return m;
 }
 
-/* ======================= bocetos de alturas: paredes de borde y plantas cercanas =======================
+/* ======================= alturas: paredes de borde =======================
    Pared: por cada arista de los anillos de cada lote (subdividida cada CFG.alturas.paso m con relieve, para que siga el terreno), un
    quad vertical hacia afuera del lote. La base va sobre el suelo y la cima sube en el shader a h·techo del cultivo del macroambiente
    (uniform: cambiar de cultivo no reconstruye). Donde dos lotes con cultivo se tocan, el más alto muestra su costado sobre el dosel del
@@ -581,7 +588,7 @@ function wallMaterial(ctx, hasH) {
   const sd = Object.fromEntries(ORD.map(k => [k, sideTex(k)]));
   const U = {
     ...Object.fromEntries(ORD.map(k => ["s_" + k, { value: sd[k].tex }])),
-    uZoneCrop, uHw: { value: ORD.map(k => sd[k].Hm) }, uSideW: { value: ORD.map(k => sd[k].Wm) }, uGainC: { value: CFG.gain }
+    uZoneCrop, uAltK, uHw: { value: ORD.map(k => sd[k].Hm) }, uSideW: { value: ORD.map(k => sd[k].Wm) }, uGainC: { value: CFG.gain }
   };
   m.userData.cu = U;
   chainShader(m, hasH ? "cultivos-pared-n" : "cultivos-pared", sh => {
@@ -589,14 +596,14 @@ function wallMaterial(ctx, hasH) {
     if (hasH) withReliefU(sh.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\n" + (hasH ? GLSL_DECL : "") +
-        "attribute float aZone;\nattribute vec2 aWall;\nattribute vec2 aOut;\nuniform float uZoneCrop[" + MAXZ + "];\nuniform float uHw[" + NT + "];\nuniform float uSideW[" + NT + "];\n" +
+        "attribute float aZone;\nattribute vec2 aWall;\nattribute vec2 aOut;\nuniform float uZoneCrop[" + MAXZ + "];\nuniform float uHw[" + NT + "];\nuniform float uAltK;\nuniform float uSideW[" + NT + "];\n" +
         "flat varying float vCrop;\nvarying vec2 vSide;")
       // normal inclinada hacia arriba: una pared de follaje recibe cielo y sol aunque mire al horizonte (vertical pura quedaba casi negra)
       .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize(vec3(aOut.x, 0.8, aOut.y));")
       .replace("#include <begin_vertex>",
         "vec3 transformed = vec3(position);\n" + (hasH ? "transformed.y -= a6Low(transformed.xz);\n" : "") +
         "vCrop = uZoneCrop[int(aZone + 0.5)];\nint ci = int(max(vCrop, 0.0) + 0.5);\n" +
-        "transformed.y += vCrop > -0.5 ? aWall.y * uHw[ci] : 0.0;\n" +
+        "transformed.y += vCrop > -0.5 ? aWall.y * uHw[ci] * uAltK : 0.0;\n" +
         "vSide = vec2(aWall.x / uSideW[ci], aWall.y);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nflat varying float vCrop;\nvarying vec2 vSide;\nuniform float uGainC;\n" + ORD.map(k => "uniform sampler2D s_" + k + ";\n").join(""))
@@ -611,122 +618,11 @@ function wallMaterial(ctx, hasH) {
   return m;
 }
 
-/* Variante 2: plantas sueltas cerca de la cámara. Tarjetas cruzadas (2 quads) con un pedazo al azar del mismo dibujo de costado, sobre las
-   hileras, dentro de un radio de la cámara (por calidad) y por debajo de altMax m. La base va al suelo: el dosel (que ahora escribe
-   profundidad) tapa lo de abajo y lo que asoma son las cimas (panojas, capítulos, espigas) con volumen de verdad. Una InstancedMesh por
-   cultivo, re-esparcida cuando el foco se mueve un cuarto del radio. */
-/* Brillo ×0,68: las tarjetas tienen la normal hacia arriba (sol pleno) y quedaban más claras que el dosel que las rodea. */
-const PL = { meshes: {}, focus: null, count: 0, ms: 0, R: 0, dirty: true };
-function cardGeometry(w, h, uw) {
-  const p = [], uv = [], n = [], ix = [];
-  [[1, 0], [0, 1]].forEach(([a, b], q) => {
-    const o = q * 4, hw = w / 2;
-    p.push(-hw * a, 0, -hw * b, hw * a, 0, hw * b, hw * a, h, hw * b, -hw * a, h, -hw * b);
-    uv.push(0, 0, uw, 0, uw, 1, 0, 1);
-    for (let k = 0; k < 4; k++) n.push(0.25 * b, 0.95, 0.25 * a);
-    ix.push(o, o + 1, o + 2, o, o + 2, o + 3, o, o + 2, o + 1, o, o + 3, o + 2);   // dos caras con la misma normal (DoubleSide la daría vuelta)
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3));
-  g.setIndex(ix);
-  return g;
-}
-function maskBuild() {   // grilla de 2 m con el id de lote (canvas: los bordes con antialias no coinciden con ningún id → quedan afuera)
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const L of M.lots) for (const p of L.rings[0]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
-  const c = 2, W = Math.ceil((x1 - x0) / c) + 1, H = Math.ceil((z1 - z0) / c) + 1;
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g2 = cv.getContext("2d", { willReadFrequently: true });
-  for (const L of M.lots) {
-    g2.fillStyle = "rgb(" + Math.min(L.id, 255) + ",0,0)"; g2.beginPath();
-    for (const ring of L.rings) ring.forEach((p, i) => (i ? g2.lineTo : g2.moveTo).call(g2, (p[0] - x0) / c, (p[1] - z0) / c));
-    g2.fill("evenodd");
-  }
-  const d = g2.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
-  for (let i = 0; i < g.length; i++) g[i] = d[i * 4 + 3] === 255 ? d[i * 4] : 0;
-  M.mask = { g, W, H, x0, z0, c };
-}
-function ensurePlantMeshes() {
-  const A = CFG.alturas.cartas, cap = A.tope.ultra;
-  for (const k of ORD) {
-    if (PL.meshes[k]) continue;
-    const sd = sideTex(k);
-    const m = new THREE.MeshLambertMaterial({ map: sd.tex, alphaTest: 0.5, side: THREE.FrontSide, color: new THREE.Color().setScalar(CFG.gain * 0.68) });
-    m.userData.foliage = false;
-    M.ctx.shaderlib.patch(m, { fog: true, fade: "multi" });
-    if (M.info.hasRelief) patchGrowth(m, "multi");   // relieve vivo: la base de cada instancia baja con a6Low
-    chainShader(m, "cultivos-carta", sh => {   // cada instancia toma otro pedazo del dibujo de costado
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aUOff;")
-        .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv.x += aUOff;");
-    });
-    const geo = cardGeometry(A.ancho, sd.Hm, A.ancho / sd.Wm);
-    const off = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
-    geo.setAttribute("aUOff", off);
-    const mesh = new THREE.InstancedMesh(geo, m, cap);
-    mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 0; mesh.name = "cultivos-plantas-" + k;
-    M.group.add(mesh);
-    PL.meshes[k] = mesh;
-  }
-}
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
-function scatter(fx, fz, R) {
-  const t0 = performance.now(), A = CFG.alturas.cartas, cap = A.tope[quality.name] || 0, mk = M.mask, yOff = M.info.hasRelief ? CFG.yOffRelief : A4_GROUND.yOff;
-  const counts = {}; for (const k of ORD) counts[k] = 0;
-  const r = mulberry32(((fx * 7) ^ (fz * 13)) | 0);
-  let total = 0;
-  const rowsOf = T => T.spacing * Math.max(1, Math.round(0.5 / T.spacing));   // trigo y camelina: una fila de tarjetas cada 3 hileras
-  const step = A.ancho * 0.8;
-  const used = [...new Set(M.lots.map(L => uZoneCrop.value[L.zi]).filter(c => c >= 0))].map(c => ORD[c]);
-  const Reff = {};   // radio por cultivo: el que llena el tope repartido entre los cultivos asignados
-  for (const k of used) Reff[k] = Math.min(R, Math.sqrt(cap / used.length * rowsOf(CFG.tipos[k]) * step / Math.PI));
-  for (const L of M.lots) {
-    const ci = uZoneCrop.value[L.zi]; if (ci < 0) continue;
-    const tipo = ORD[ci], T = CFG.tipos[tipo], mesh = PL.meshes[tipo], Rc = Reff[tipo], off = mesh.geometry.getAttribute("aUOff");
-    if (!(Rc > 0) || tipo === "barbecho") continue;
-    const dx = fx - L.cx, dz = fz - L.cz, fu = dx * L.nx + dz * L.nz + L.phase, fv = dx * L.ax + dz * L.az, rs = rowsOf(T);
-    for (let u = Math.ceil((fu - Rc) / rs) * rs; u <= fu + Rc; u += rs) {
-      const half = Math.sqrt(Math.max(0, Rc * Rc - (u - fu) * (u - fu)));
-      for (let v = Math.ceil((fv - half) / step) * step; v <= fv + half; v += step) {
-        if (counts[tipo] >= mesh.instanceMatrix.count || total >= cap) break;
-        const uu = u - L.phase, x = L.cx + uu * L.nx + v * L.ax, z = L.cz + uu * L.nz + v * L.az;
-        const i = Math.floor((x - mk.x0) / mk.c), j = Math.floor((z - mk.z0) / mk.c);
-        if (i < 0 || j < 0 || i >= mk.W || j >= mk.H || mk.g[j * mk.W + i] !== Math.min(L.id, 255)) continue;
-        const d = Math.hypot(x - fx, z - fz), sh = Math.min(1, Math.max(0, (Rc - d) / (Rc * 0.3)));   // hacia el borde del radio se hunden en el dosel
-        if (sh <= 0.02) continue;
-        const jx = (r() - 0.5) * 0.06, jz = (r() - 0.5) * step * 0.3, px = x + jx * L.nx + jz * L.ax, pz = z + jx * L.nz + jz * L.az;
-        _p.set(px, M.ctx.heightAtScene(px, pz) + yOff, pz);
-        _q.setFromAxisAngle(_up, Math.atan2(-L.az, L.ax) + (r() - 0.5) * 0.5);
-        const hs = (1 - CFG.alturas.dosel * 0.9) + CFG.alturas.dosel * 0.9 * sh;   // sh = 0: la cima apenas llega al dosel
-        _s.set(0.9 + r() * 0.2, hs * (0.92 + r() * 0.16), 0.9 + r() * 0.2);
-        off.array[counts[tipo]] = r() * 8;
-        mesh.setMatrixAt(counts[tipo]++, _m4.compose(_p, _q, _s));
-        total++;
-      }
-    }
-  }
-  for (const k of ORD) if (PL.meshes[k]) { PL.meshes[k].count = counts[k]; PL.meshes[k].instanceMatrix.needsUpdate = true; PL.meshes[k].geometry.getAttribute("aUOff").needsUpdate = true; }
-  PL.count = total; PL.ms = Math.round(performance.now() - t0); PL.focus = [fx, fz]; PL.R = R; PL.Reff = Reff;
-}
-function updatePlants(frame) {
-  const A = CFG.alturas.cartas, R = A.radio[quality.name] || 0;
-  const cam = frame.camera, show = R > 0 && hayCultivos() && cam && cam.altitudeM < A.altMax;
-  if (!show) { for (const k in PL.meshes) PL.meshes[k].visible = false; return; }
-  ensurePlantMeshes();
-  if (!M.mask) maskBuild();
-  // foco: entre la cámara y el centro del mapa, a lo sumo 0,6 R de la cámara (las plantas van donde se las ve de cerca)
-  const cp = frame.camPosScene, cc = M.ctx.toScene(...map.getCenter().toArray());
-  const vx = cc[0] - cp.x, vz = cc[1] - cp.z, dl = Math.hypot(vx, vz), kk = dl > 1e-3 ? Math.min(dl, R * 0.6) / dl : 0;
-  const fx = cp.x + vx * kk, fz = cp.z + vz * kk;
-  if (!PL.focus || PL.R !== R || Math.hypot(fx - PL.focus[0], fz - PL.focus[1]) > R * 0.25 || PL.dirty) { PL.dirty = false; scatter(fx, fz, R); }
-  for (const k2 in PL.meshes) PL.meshes[k2].visible = PL.meshes[k2].count > 0;
-}
-
 /* ======================= ciclo de vida ======================= */
 function buildAll() {
   if (M.built || !M.ctx || !M.data) return;
   M.built = true;
+  if (!ALT_OFF) uAltK.value = runoffState().mode !== "off" ? 0 : 1;   // el simulador de escorrentía pudo prenderse antes del primer cultivo
   const t0 = performance.now();
   const g = buildMesh(M.ctx);
   M.mat = makeMaterial(M.ctx, g.hasH);
@@ -734,13 +630,13 @@ function buildAll() {
   M.mesh.frustumCulled = false; M.mesh.renderOrder = CFG.renderOrder; M.mesh.name = "cultivos-dosel";
   M.group.add(M.mesh);
   let wallTris = 0;
-  if (ALT) {
+  {
     const w = buildWalls(M.ctx, g.hasH);
     M.walls = new THREE.Mesh(w.geometry, wallMaterial(M.ctx, g.hasH));
     M.walls.frustumCulled = false; M.walls.renderOrder = CFG.renderOrder; M.walls.name = "cultivos-paredes";
     M.group.add(M.walls); wallTris = w.tris;
   }
-  M.info = { alt: ALT, wallTris, hasRelief: g.hasH, verts: g.verts, tris: g.tris, lotes: M.lots.length, meshMs: g.ms, texMs: TEX.ms, texSize: TEX.size,
+  M.info = { wallTris, hasRelief: g.hasH, verts: g.verts, tris: g.tris, lotes: M.lots.length, meshMs: g.ms, texMs: TEX.ms, texSize: TEX.size,
              texMB: +(ORD.length * TEX.size * TEX.size * 4 * 1.33 / 1048576).toFixed(1), buildMs: Math.round(performance.now() - t0) };
   setZonas(M.zones.map(z => ({ ...z })));
 }
@@ -748,10 +644,17 @@ function applyCrops() {
   const a = cultivos.asignado;
   for (let i = 0; i < MAXZ; i++) { const z = M.zones[i]; uZoneCrop.value[i] = z && a[z.cls] ? ORD.indexOf(a[z.cls]) : -1; }
   if (M.mesh) M.mesh.visible = hayCultivos();
-  if (M.walls) M.walls.visible = hayCultivos();
-  PL.dirty = true;
+  if (M.walls) M.walls.visible = hayCultivos() && uAltK.value > 0;
   if (map) map.triggerRepaint();
 }
+function setAltK(k) {
+  if (uAltK.value === k) return;
+  uAltK.value = k;
+  if (M.mat) { M.mat.depthWrite = k > 0; }
+  if (M.walls) M.walls.visible = hayCultivos() && k > 0;
+  if (map) map.triggerRepaint();
+}
+on("runoff", p => { if (!ALT_OFF) setAltK(p.mode !== "off" ? 0 : 1); });
 on("cultivos", () => {
   if (hayCultivos() && !M.built) buildAll();
   applyCrops();
@@ -775,26 +678,23 @@ export default {
     if (!M.built) return;
     const on_ = hayCultivos();
     idleDriver.request("cultivos", on_ && frame.camera && frame.camera.altitudeM < 3000);   // brillo de viento (solo con idleFps > 0)
-    if (ALT === 2) updatePlants(frame);
   },
 
   onQuality() {
     if (!M.built) return;
     ensureTex();
-    PL.dirty = true;
     if (M.info) Object.assign(M.info, { texMs: TEX.ms, texSize: TEX.size, texMB: +(ORD.length * TEX.size * TEX.size * 4 * 1.33 / 1048576).toFixed(1) });
   },
 
   dispose() {
     if (M.mesh) { M.mesh.geometry.dispose(); M.mat.dispose(); }
     if (M.walls) { M.walls.geometry.dispose(); M.walls.material.dispose(); }
-    for (const k in PL.meshes) { PL.meshes[k].geometry.dispose(); PL.meshes[k].material.dispose(); }
     for (const k in SIDETEX) SIDETEX[k].tex.dispose();
     for (const k in TEX.t) TEX.t[k].dispose();
   },
 
   stats(key) {
     if (key !== "multi" || !M.info) return {};
-    return { cultivos: { ...M.info, plantas: ALT === 2 ? PL.count : undefined, plantasMs: ALT === 2 ? PL.ms : undefined, texMean: DBG ? TEX.mean : undefined } };
+    return { cultivos: { ...M.info, altK: uAltK.value, texMean: DBG ? TEX.mean : undefined } };
   }
 };
