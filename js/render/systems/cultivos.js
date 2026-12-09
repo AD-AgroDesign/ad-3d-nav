@@ -19,19 +19,19 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261218";
-import { on } from "../../core/events.js?v=20261218";
-import { mulberry32 } from "../../core/geo.js?v=20261218";
-import { quality } from "../../core/quality.js?v=20261218";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261218";
-import { map } from "../../map/style.js?v=20261218";
-import { uniforms } from "../lighting.js?v=20261218";
-import { idleDriver } from "../idle.js?v=20261218";
-import { chainShader } from "./chunks.js?v=20261218";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261218";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261218";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261218";
-import { getState as runoffState } from "../../hydro/state.js?v=20261218";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261219";
+import { on } from "../../core/events.js?v=20261219";
+import { mulberry32 } from "../../core/geo.js?v=20261219";
+import { quality } from "../../core/quality.js?v=20261219";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261219";
+import { map } from "../../map/style.js?v=20261219";
+import { uniforms } from "../lighting.js?v=20261219";
+import { idleDriver } from "../idle.js?v=20261219";
+import { chainShader } from "./chunks.js?v=20261219";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261219";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261219";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261219";
+import { getState as runoffState } from "../../hydro/state.js?v=20261219";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
@@ -612,7 +612,7 @@ function wallMaterial(ctx, hasH) {
       .replace("void main() {", "void main() {\n  if (vCrop < -0.5) discard;")
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         "int ci = int(vCrop + 0.5);\n" +
-        "vec2 su = vec2(vSide.x, 1.0 - vSide.y);\n" +   // canvas: y hacia abajo
+        "vec2 su = vSide;\n" +   // la CanvasTexture ya viene con flipY: v = 0 es el pie del dibujo (antes se daba vuelta dos veces y los capítulos quedaban abajo)
         "vec4 sx = " + sel(k => "texture2D(s_" + k + ", su)") + ";\n" +
         "if (sx.a < 0.5) discard;\n" +
         "vec4 diffuseColor = vec4(sx.rgb * uGainC * mix(0.7, 1.05, smoothstep(0.0, 0.8, vSide.y)), 1.0);");   // más oscuro abajo (sombra adentro del cultivo)

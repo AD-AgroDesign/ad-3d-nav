@@ -22,16 +22,16 @@ const focos = await page.evaluate(async () => {
   return o;
 });
 await page.evaluate(m => window.__nav3d.cultivos.set(m), asig);
-const V = { media: [15.6, 55], cerca: [17.6, 62], rasante: [19.3, 76], borde: [19.2, 74], costado: [20.4, 78], bajo: [21.4, 82] };
+const V = { media: [15.6, 55], cerca: [17.6, 62], rasante: [19.3, 76], borde: [19.2, 74], costado: [20.4, 78], bajo: [21.4, 82], piso: [23.4, 85] };
 for (const z of Object.keys(asig)) for (const v of views) {
   let center = focos[z].c;
   let bearing = 20;
-  if (v === 'borde' || v === 'costado' || v === 'bajo') {   // mirando el borde más largo del lote desde afuera
+  if (v === 'borde' || v === 'costado' || v === 'bajo' || v === 'piso') {   // mirando el borde más largo del lote desde afuera
     const R = focos[z].ring, k = Math.cos(R[0][1] * Math.PI / 180); let A = 0, best = null;
     for (let i = 0; i < R.length - 1; i++) { const [p, q] = [R[i], R[i + 1]]; A += p[0] * k * q[1] - q[0] * k * p[1]; const L = Math.hypot((q[0] - p[0]) * k, q[1] - p[1]); if (!best || L > best.L) best = { p, q, L }; }
     const dx = (best.q[0] - best.p[0]) * k, dy = best.q[1] - best.p[1], l = Math.hypot(dx, dy), s = A > 0 ? 1 : -1;
     const oe = s * dy / l, on = -s * dx / l;   // afuera (este, norte)
-    const m = [(best.p[0] + best.q[0]) / 2, (best.p[1] + best.q[1]) / 2], back = v === 'borde' ? 25 : v === 'bajo' ? 4 : 12;   // centro un poco adentro del lote
+    const m = [(best.p[0] + best.q[0]) / 2, (best.p[1] + best.q[1]) / 2], back = v === 'borde' ? 25 : v === 'bajo' ? 4 : v === 'piso' ? -3 : 12;   // centro un poco adentro del lote
     center = [m[0] - oe * back / 111320 / k, m[1] - on * back / 110574];
     bearing = Math.atan2(-oe, -on) * 180 / Math.PI;
   }

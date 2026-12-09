@@ -726,27 +726,26 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 .cu-btn .dd-caret { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--ad-gold); font-size: 11px; transition: transform .25s; }
 .cu-dd.open .dd-caret { transform: translateY(-50%) rotate(180deg); }
 .cu-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; min-width: 150px; z-index: 40;
+  position: fixed; min-width: 150px; z-index: 1000;   /* flotante, colgado de <body>: cultivos-ui.js lo ubica junto al botón */
   list-style: none; padding: 4px 0;
   background: var(--ad-green-dark); border: 1px solid rgba(230,185,61,.45); border-radius: 10px;
   box-shadow: 0 14px 40px rgba(0,0,0,.5);
-  overflow-y: auto; overscroll-behavior: contain;   /* max-height lo pone cultivos-ui.js si el menú no entra en el panel */
-  display: none;   /* cerrado sin ocupar lugar: con visibility:hidden los menús de abajo estiraban el panel y aparecía una barra de scroll */
+  overflow-y: auto; overscroll-behavior: contain;   /* max-height lo pone cultivos-ui.js solo si el menú no entra en la ventana */
+  display: none;
 }
-.cu-dd.open .cu-menu { display: block; animation: cu-abrir .22s ease; }
+.cu-menu.open { display: block; animation: cu-abrir .22s ease; }
 @keyframes cu-abrir { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .cu-dd.open .cu-menu { animation: none; } }
-.cu-dd.arriba .cu-menu { top: auto; bottom: calc(100% + 6px); }
-#cultivos-lista .cu-menu li {
+@media (prefers-reduced-motion: reduce) { .cu-menu.open { animation: none; } }
+.cu-menu li {
   display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer;
   color: var(--ad-cream); font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.05);
 }
-#cultivos-lista .cu-menu li:last-child { border-bottom: none; }
-#cultivos-lista .cu-menu li:hover { background: var(--ad-green-mid); }
+.cu-menu li:last-child { border-bottom: none; }
+.cu-menu li:hover { background: var(--ad-green-mid); }
 .cu-menu li .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: rgba(244,241,230,.35); }
 .cu-menu li .dd-name { flex: 1; }
 .cu-menu li .check { color: var(--ad-gold); font-weight: 700; visibility: hidden; }
-#cultivos-lista .cu-menu li.selected { color: var(--ad-gold); font-weight: 700; background: rgba(230,185,61,.12); }
+.cu-menu li.selected { color: var(--ad-gold); font-weight: 700; background: rgba(230,185,61,.12); }
 .cu-menu li.selected .check { visibility: visible; }
 #cultivos-quitar {
   height: 30px; padding: 0 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12.5px;
@@ -755,7 +754,7 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
 #cultivos-quitar:hover:not(:disabled) { border-color: var(--ad-gold); color: var(--ad-gold); }
 #cultivos-quitar:disabled { opacity: .4; cursor: default; }
 #cultivos-quitar:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
-#cultivos-aviso { font-size: 12px; color: var(--ad-gold); margin-bottom: 8px; line-height: 1.35; }
+#cultivos-aviso { font-size: 12px; color: var(--ad-gold); margin-bottom: 3px; line-height: 1.35; }
 #cultivos-vacio { font-size: 12.5px; opacity: .75; }
 .cultivos-nota { margin-top: 12px; font-size: 11.5px; line-height: 1.4; opacity: .7; }
 #btn-cultivos { position: relative; }

@@ -6,16 +6,16 @@
      - Los macroambientes solo existen en el Paisaje Multifuncional (decisión del dueño): si el panel se abre o se elige un cultivo
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261218";
-import { on } from "../core/events.js?v=20261218";
-import { state } from "../core/state.js?v=20261218";
-import { setScenario } from "../map/scenario.js?v=20261218";
-import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261218";
-import { registrarPanel } from "./paneles-ui.js?v=20261218";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261219";
+import { on } from "../core/events.js?v=20261219";
+import { state } from "../core/state.js?v=20261219";
+import { setScenario } from "../map/scenario.js?v=20261219";
+import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261219";
+import { registrarPanel } from "./paneles-ui.js?v=20261219";
 
-const NOTA = "Ilustrativo · no es una simulación agronómica. Cada cultivo se ve en su etapa más reconocible y a su altura real; " +
-  "el barbecho, con el rastrojo de la cosecha anterior. Con el simulador de escorrentía prendido, los cultivos bajan al suelo.";
-const AVISO = "Los macroambientes existen en el Paisaje Multifuncional: se cambió de escenario.";
+const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
+  "con la escorrentía prendida bajan al suelo.";
+const AVISO = "Se cambió al Paisaje Multifuncional.";   // corto: una línea, para no estirar el panel
 const SIN = { v: "", label: "Sin cultivo", color: null };
 const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
@@ -49,31 +49,31 @@ function desplegable(zona, nombre) {
     li.addEventListener("click", e => { e.stopPropagation(); cerrar(); irAMulti(); setCultivo(zona, o.v || null); });
     menu.appendChild(li);
   }
-  dd.append(b, menu);
+  dd.append(b);
+  menu.classList.add("cu-flota");
+  document.body.appendChild(menu);   // flotante sobre la página (position: fixed): no vive dentro del panel desplazable, así no lo estira ni lo hace saltar
   const sync = () => {
     const v = cultivos.asignado[zona] || "";
     cur.textContent = (OPCIONES.find(o => o.v === v) || SIN).label;
     dd.classList.toggle("con-cultivo", !!v);
     for (const li of menu.children) { const s = li.dataset.v === v; li.classList.toggle("selected", s); li.setAttribute("aria-selected", String(s)); }
   };
-  const cerrar = () => { dd.classList.remove("open"); b.setAttribute("aria-expanded", "false"); };
+  const cerrar = () => { dd.classList.remove("open"); menu.classList.remove("open"); b.setAttribute("aria-expanded", "false"); };
   b.addEventListener("click", e => {
     e.stopPropagation();
     const abrir = !dd.classList.contains("open");
     for (const m of menus) if (m.dd !== dd) m.cerrar();
-    dd.classList.toggle("open", abrir); b.setAttribute("aria-expanded", String(abrir));
-    if (abrir) {   // el panel recorta (overflow-y): si el menú no entra debajo del botón y sí arriba, se abre hacia arriba
-      // (se mide ya abierto: cerrado es display:none, así no estira el área desplazable del panel y no aparece la barra de scroll)
-      // Con 8 opciones el menú puede no entrar ni arriba ni abajo: se abre hacia el lado con más lugar y, si igual no entra, se desplaza
-      // por dentro (max-height). Así nunca estira el área desplazable del panel (aparecía la barra de scroll al abrir el de la última fila).
-      menu.style.maxHeight = "";
-      const pr = panel.getBoundingClientRect(), br = b.getBoundingClientRect(), h = menu.offsetHeight + 10;
-      const abajo = pr.bottom - br.bottom, arriba = br.top - pr.top, up = h > abajo && arriba > abajo;
-      dd.classList.toggle("arriba", up);
-      if (h > (up ? arriba : abajo)) menu.style.maxHeight = Math.max(90, (up ? arriba : abajo) - 12) + "px";
+    dd.classList.toggle("open", abrir); menu.classList.toggle("open", abrir); b.setAttribute("aria-expanded", String(abrir));
+    if (abrir) {   // debajo del botón si entra en la ventana; si no, arriba; si no entra en ninguno, del lado con más lugar y con scroll propio
+      menu.style.maxHeight = ""; menu.style.top = menu.style.bottom = "";
+      const br = b.getBoundingClientRect(), vh = window.innerHeight, h = menu.offsetHeight, m = 8;
+      const abajo = vh - br.bottom - 6 - m, arriba = br.top - 6 - m, up = h > abajo && arriba > abajo;
+      menu.style.right = Math.max(m, window.innerWidth - br.right) + "px";
+      if (up) menu.style.bottom = (vh - br.top + 6) + "px"; else menu.style.top = (br.bottom + 6) + "px";
+      if (h > (up ? arriba : abajo)) menu.style.maxHeight = Math.max(120, up ? arriba : abajo) + "px";
     }
   });
-  menus.push({ dd, zona, sync, cerrar });
+  menus.push({ dd, menu, zona, sync, cerrar });
   sync();
   return dd;
 }
@@ -82,6 +82,7 @@ function armarFilas() {
   const firma = cultivos.zonas.map(z => z.cls).join(",");
   if (firma === armadas) return;
   armadas = firma;
+  for (const m of menus) m.menu.remove();
   lista.innerHTML = ""; menus.length = 0;
   for (const z of cultivos.zonas) {
     const meta = CLASS_META[z.cls] || { label: z.cls, legend: "#9e9e9e" };
@@ -130,7 +131,11 @@ function armar() {
   // al abrirse el panel: a Paisaje Multifuncional (ahí están los macroambientes)
   new MutationObserver(() => { if (!panel.classList.contains("collapsed") && cultivos.zonas.length) irAMulti(); })
     .observe(panel, { attributes: true, attributeFilter: ["class"] });
-  document.addEventListener("click", e => { for (const m of menus) if (!m.dd.contains(e.target)) m.cerrar(); });
+  document.addEventListener("click", e => { for (const m of menus) if (!m.dd.contains(e.target) && !m.menu.contains(e.target)) m.cerrar(); });
+  // el menú flota en posición fija: si el panel se desplaza o cambia la ventana, quedaría despegado del botón → se cierra
+  const cerrarTodos = () => { for (const m of menus) m.cerrar(); };
+  panel.addEventListener("scroll", cerrarTodos, { passive: true });
+  window.addEventListener("resize", cerrarTodos);
   document.addEventListener("keydown", e => { if (e.key === "Escape") for (const m of menus) m.cerrar(); });
   pintar();
 }

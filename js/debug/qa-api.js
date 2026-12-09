@@ -10,23 +10,23 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261218";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261218";
-import { map } from "../map/style.js?v=20261218";
-import { setScenario } from "../map/scenario.js?v=20261218";
-import { getCamera } from "../core/camera.js?v=20261218";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261218";
-import * as hidro from "../hydro/state.js?v=20261218";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261218";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261218";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261218";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261218";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261218";
-import { cultivos, setCultivos } from "../cultivos/state.js?v=20261218";
-import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261218";
-import { polinizSeed } from "../render/systems/poliniz.js?v=20261218";
-import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor } from "../carbono/state.js?v=20261218";
-import { carbonoSeed } from "../render/systems/carbono.js?v=20261218";
+import { HOME_VIEW, state } from "../core/state.js?v=20261219";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261219";
+import { map } from "../map/style.js?v=20261219";
+import { setScenario } from "../map/scenario.js?v=20261219";
+import { getCamera } from "../core/camera.js?v=20261219";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261219";
+import * as hidro from "../hydro/state.js?v=20261219";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261219";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261219";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261219";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261219";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261219";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261219";
+import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261219";
+import { polinizSeed } from "../render/systems/poliniz.js?v=20261219";
+import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor } from "../carbono/state.js?v=20261219";
+import { carbonoSeed } from "../render/systems/carbono.js?v=20261219";
 
 (() => {
   const _q = new URLSearchParams(location.search);
