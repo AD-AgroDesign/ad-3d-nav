@@ -439,7 +439,9 @@ function makeMaterial(ctx, hasH) {
   m.side = THREE.FrontSide;
   m.depthTest = false; m.depthWrite = false; m.transparent = false;
   m.depthTest = true; m.polygonOffset = true; m.polygonOffsetFactor = CFG.polygonOffset[0]; m.polygonOffsetUnits = CFG.polygonOffset[1];
-  m.depthWrite = uAltK.value > 0;   // con alturas el dosel tapa la parte de abajo de las paredes vecinas; al ras (escorrentía) no escribe, como antes
+  /* El dosel NO escribe profundidad (como siempre): los aros, bichos y bolitas de polinizadores y carbono van al ras del suelo y quedarían
+     tapados por un dosel de 2 m. Para que el dosel vecino tape el pie de las paredes, las paredes se dibujan ANTES (renderOrder menor) y
+     escriben profundidad: el dosel pasa la prueba solo donde está delante. */
   m.blending = THREE.CustomBlending;   // mezcla en la lista opaca sin tocar el alfa del framebuffer (como el suelo)
   m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
   m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
@@ -633,7 +635,7 @@ function buildAll() {
   {
     const w = buildWalls(M.ctx, g.hasH);
     M.walls = new THREE.Mesh(w.geometry, wallMaterial(M.ctx, g.hasH));
-    M.walls.frustumCulled = false; M.walls.renderOrder = CFG.renderOrder; M.walls.name = "cultivos-paredes";
+    M.walls.frustumCulled = false; M.walls.renderOrder = CFG.renderOrder - 0.05; M.walls.name = "cultivos-paredes";
     M.group.add(M.walls); wallTris = w.tris;
   }
   M.info = { wallTris, hasRelief: g.hasH, verts: g.verts, tris: g.tris, lotes: M.lots.length, meshMs: g.ms, texMs: TEX.ms, texSize: TEX.size,
@@ -650,7 +652,6 @@ function applyCrops() {
 function setAltK(k) {
   if (uAltK.value === k) return;
   uAltK.value = k;
-  if (M.mat) { M.mat.depthWrite = k > 0; }
   if (M.walls) M.walls.visible = hayCultivos() && k > 0;
   if (map) map.triggerRepaint();
 }
