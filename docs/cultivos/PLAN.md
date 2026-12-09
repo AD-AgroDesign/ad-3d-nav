@@ -71,6 +71,12 @@ lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no
 - Alturas usadas: soja 0,8 · maíz 2,3 · trigo 0,9 · girasol 1,8 · sorgo 1,4 · camelina 0,7 · barbecho 0,12 m.
 - Pendiente de decidir con las alturas: el dosel elevado escribe profundidad y tapa lo que va sobre el suelo del lote (el agua del
   simulador de escorrentía, por ejemplo). Salida posible: bajar el dosel al suelo mientras esas capas están prendidas.
+- **Decisión del dueño (2026-12-09): opción 1 a escala real**, a staging con la versión 20261218. Las plantas cercanas (opción 2) se
+  descartaron. El dosel y las paredes bajan al suelo mientras el simulador de escorrentía está prendido (`uAltK`, evento `"runoff"`);
+  con polinizadores y carbono las alturas quedan. El dosel no escribe profundidad (los aros y bichos de esos simuladores, al ras del
+  suelo, quedaban tapados): las paredes se dibujan antes y escriben profundidad, así el dosel vecino tapa su pie. `?cultivoalt=0`
+  (solo QA) arranca sin alturas, para comparar. El desplegable con 8 opciones se abre hacia el lado con más lugar y, si no entra, se
+  desplaza por dentro (no estira el panel). Entrega: `entrega/hoja_alturas_antes_despues.jpg`; QA `dev/qa/cultivos_combos.mjs`.
 - Hojas: `bocetos/hoja_sorgo_camelina.jpg` (cada cultivo de costado a la misma escala y desde arriba; sorgo y camelina en el visor),
   `bocetos/hoja_alturas_maiz.jpg` y `bocetos/hoja_alturas_sorgo.jpg` (sin alturas · opción 1 · opción 1 + 2, mirando el borde de cada
   macroambiente a ~120 m y ~25 m). Capturas: `dev/qa/cultivos_alturas.mjs`. Consola limpia en todas.

@@ -16,17 +16,17 @@
    y sube posición, color, alfa y tamaño. Relieve vivo: la altura del suelo se toma con el relieve completo (heightAtScene) y el
    vertex shader resta a6Low (sigue al factor k sin recargar). Reposo: idleDriver mientras haya bichos (nunca un rAF propio). */
 import * as THREE from "three";
-import { BIODIV, POLINIZ as CFG } from "../../core/config.js?v=20261217";
-import { on } from "../../core/events.js?v=20261217";
-import { state as appState } from "../../core/state.js?v=20261217";
-import { map } from "../../map/style.js?v=20261217";
-import { idleDriver } from "../idle.js?v=20261217";
-import { uniforms } from "../lighting.js?v=20261217";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261217";
-import { dedupRing } from "./ground.js?v=20261217";
-import { distanceField } from "../../biodiv/distance.js?v=20261217";
-import { coloresEspecies, composicion } from "../../poliniz/model.js?v=20261217";
-import { poliniz, setPolinizReady } from "../../poliniz/state.js?v=20261217";
+import { BIODIV, POLINIZ as CFG } from "../../core/config.js?v=20261218";
+import { on } from "../../core/events.js?v=20261218";
+import { state as appState } from "../../core/state.js?v=20261218";
+import { map } from "../../map/style.js?v=20261218";
+import { idleDriver } from "../idle.js?v=20261218";
+import { uniforms } from "../lighting.js?v=20261218";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261218";
+import { dedupRing } from "./ground.js?v=20261218";
+import { distanceField } from "../../biodiv/distance.js?v=20261218";
+import { coloresEspecies, composicion } from "../../poliniz/model.js?v=20261218";
+import { poliniz, setPolinizReady } from "../../poliniz/state.js?v=20261218";
 
 const TAU = Math.PI * 2;
 const MAXI = (1 + CFG.maxAnclas) * CFG.maxBichos * 2;   // ×2: los que se van conviven un rato con los que llegan

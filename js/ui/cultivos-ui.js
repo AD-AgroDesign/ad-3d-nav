@@ -6,17 +6,15 @@
      - Los macroambientes solo existen en el Paisaje Multifuncional (decisión del dueño): si el panel se abre o se elige un cultivo
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261217";
-import { on } from "../core/events.js?v=20261217";
-import { state } from "../core/state.js?v=20261217";
-import { setScenario } from "../map/scenario.js?v=20261217";
-import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261217";
-import { registrarPanel } from "./paneles-ui.js?v=20261217";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261218";
+import { on } from "../core/events.js?v=20261218";
+import { state } from "../core/state.js?v=20261218";
+import { setScenario } from "../map/scenario.js?v=20261218";
+import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261218";
+import { registrarPanel } from "./paneles-ui.js?v=20261218";
 
-const NOTA = "Ilustrativo · no es una simulación agronómica. Muestra cómo se vería cada macroambiente con el cultivo elegido, " +
-  "en su etapa más reconocible (soja en pleno desarrollo, maíz con panoja, trigo espigado, girasol en flor, sorgo con panoja y camelina " +
-  "en flor) y a su altura real, o en barbecho con el rastrojo de la cosecha anterior. Con el simulador de escorrentía prendido, los " +
-  "cultivos bajan al suelo para dejar ver el agua.";
+const NOTA = "Ilustrativo · no es una simulación agronómica. Cada cultivo se ve en su etapa más reconocible y a su altura real; " +
+  "el barbecho, con el rastrojo de la cosecha anterior. Con el simulador de escorrentía prendido, los cultivos bajan al suelo.";
 const AVISO = "Los macroambientes existen en el Paisaje Multifuncional: se cambió de escenario.";
 const SIN = { v: "", label: "Sin cultivo", color: null };
 const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];
@@ -66,8 +64,13 @@ function desplegable(zona, nombre) {
     dd.classList.toggle("open", abrir); b.setAttribute("aria-expanded", String(abrir));
     if (abrir) {   // el panel recorta (overflow-y): si el menú no entra debajo del botón y sí arriba, se abre hacia arriba
       // (se mide ya abierto: cerrado es display:none, así no estira el área desplazable del panel y no aparece la barra de scroll)
+      // Con 8 opciones el menú puede no entrar ni arriba ni abajo: se abre hacia el lado con más lugar y, si igual no entra, se desplaza
+      // por dentro (max-height). Así nunca estira el área desplazable del panel (aparecía la barra de scroll al abrir el de la última fila).
+      menu.style.maxHeight = "";
       const pr = panel.getBoundingClientRect(), br = b.getBoundingClientRect(), h = menu.offsetHeight + 10;
-      dd.classList.toggle("arriba", br.bottom + h > pr.bottom && br.top - h >= pr.top);
+      const abajo = pr.bottom - br.bottom, arriba = br.top - pr.top, up = h > abajo && arriba > abajo;
+      dd.classList.toggle("arriba", up);
+      if (h > (up ? arriba : abajo)) menu.style.maxHeight = Math.max(90, (up ? arriba : abajo) - 12) + "px";
     }
   });
   menus.push({ dd, zona, sync, cerrar });

@@ -730,6 +730,7 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
   list-style: none; padding: 4px 0;
   background: var(--ad-green-dark); border: 1px solid rgba(230,185,61,.45); border-radius: 10px;
   box-shadow: 0 14px 40px rgba(0,0,0,.5);
+  overflow-y: auto; overscroll-behavior: contain;   /* max-height lo pone cultivos-ui.js si el menú no entra en el panel */
   display: none;   /* cerrado sin ocupar lugar: con visibility:hidden los menús de abajo estiraban el panel y aparecía una barra de scroll */
 }
 .cu-dd.open .cu-menu { display: block; animation: cu-abrir .22s ease; }
