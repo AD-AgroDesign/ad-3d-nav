@@ -645,17 +645,22 @@ export const CULTIVOS = {
   zonas: ["zona1", "zona2", "zona3"],   // clases que el panel ofrece (macroambientes); el panel muestra solo las presentes en el GeoJSON multi
   /* Cada cultivo: etapa más reconocible (decisión del dueño). spacing = m entre hileras; period = m que cubre el tile pintado (múltiplo
      entero del espaciado: las hileras empalman en la costura); wind = brillo de viento;
-     rowA = oscurecimiento del entresurco (hileras analíticas); top = [color, peso] de la capa de arriba que se ve en el rasante; gain = brillo. */
+     rowA = oscurecimiento del entresurco (hileras analíticas); top = [color, peso] de la capa de arriba que se ve en el rasante; gain = brillo;
+     h = altura del dosel en m (bocetos de alturas, 2026-12-09: solo con ?cultivoalt). */
   tipos: {
-    soja:    { label: "Soja",    spacing: 0.52,  period: 4.16,  wind: 0.06, rowA: 0.18, top: ["#466f2c", 0.25], gain: 1.0, legend: "#3f7a2a" },
-    maiz:    { label: "Maíz",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.30, top: ["#6e6c3e", 0.35], gain: 0.85, legend: "#6f9a3a" },
-    trigo:   { label: "Trigo",   spacing: 0.175, period: 2.8,   wind: 0.13, rowA: 0.12, top: ["#c49a45", 0.35], gain: 0.85, legend: "#cfae55" },
-    girasol: { label: "Girasol", spacing: 0.70,  period: 5.6,   wind: 0.03, rowA: 0.22, top: ["#d6a21e", 0.25], gain: 0.95, legend: "#e9b725" },
+    soja:    { label: "Soja",    spacing: 0.52,  period: 4.16,  wind: 0.06, rowA: 0.18, top: ["#466f2c", 0.25], gain: 1.0, legend: "#3f7a2a", h: 0.8 },
+    maiz:    { label: "Maíz",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.30, top: ["#6e6c3e", 0.35], gain: 0.85, legend: "#6f9a3a", h: 2.3 },
+    trigo:   { label: "Trigo",   spacing: 0.175, period: 2.8,   wind: 0.13, rowA: 0.12, top: ["#c49a45", 0.35], gain: 0.85, legend: "#cfae55", h: 0.9 },
+    girasol: { label: "Girasol", spacing: 0.70,  period: 5.6,   wind: 0.03, rowA: 0.22, top: ["#d6a21e", 0.25], gain: 0.95, legend: "#e9b725", h: 1.8 },
     /* Barbecho (pedido del dueño, 2026-12-04, para el simulador de carbono): lote sin cultivo, suelo pardo con el rastrojo de la cosecha
        anterior en hileras. Sin brillo de viento (no hay hojas que se doblen). */
-    barbecho: { label: "Barbecho", spacing: 0.52, period: 4.16,  wind: 0.0,  rowA: 0.16, top: ["#8f7a55", 0.20], gain: 1.0, legend: "#9c8460" }
+    barbecho: { label: "Barbecho", spacing: 0.52, period: 4.16,  wind: 0.0,  rowA: 0.16, top: ["#8f7a55", 0.20], gain: 1.0, legend: "#9c8460", h: 0.12 },
+    /* Sorgo y camelina (pedido del equipo técnico, 2026-12-09; bocetos): sorgo granífero con panoja rojiza; camelina en flor (amarillo
+       pálido, fina, hileras cerradas como el trigo). */
+    sorgo:    { label: "Sorgo",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.26, top: ["#93451f", 0.45], gain: 1.0, legend: "#a5532c", h: 1.4 },
+    camelina: { label: "Camelina", spacing: 0.175, period: 2.8,   wind: 0.12, rowA: 0.10, top: ["#c2c25e", 0.35], gain: 0.95, legend: "#d4cc6a", h: 0.7 }
   },
-  orden: ["soja", "maiz", "trigo", "girasol", "barbecho"],   // orden del desplegable e índice del cultivo en el shader
+  orden: ["soja", "maiz", "trigo", "girasol", "sorgo", "camelina", "barbecho"],   // orden del desplegable e índice del cultivo en el shader
   /* Vigor por macroambiente (mayor PP más oscuro y parejo; menor PP más claro): multiplicador de brillo y de amarilleo. */
   vigor: { zona1: [0.94, 0.0], zona2: [1.0, 0.05], zona3: [1.05, 0.12] },
   texSize: { full: 512, lite: 256 },          // px del tile de cada cultivo (Baja: lite)
@@ -671,7 +676,18 @@ export const CULTIVOS = {
   /* −9,6: después del suelo (−10) y antes del receptor de sombras (−9), así las sombras de los árboles caen sobre el cultivo; y ANTES
      de la lámina del simulador de escorrentía (−9,5). Ninguno de los dos escribe profundidad, así que el desempate es solo este orden:
      con el mismo −9,5 el dosel (opaco) se dibujaba último y tapaba el agua en los macroambientes con cultivo. */
-  renderOrder: -9.6
+  renderOrder: -9.6,
+  /* Bocetos de alturas (pedido del equipo técnico, 2026-12-09; solo con ?cultivoalt=1|2 y ?qa/?debug). El dosel pintado se levanta a
+     h·dosel m del suelo y el contorno de cada lote lleva una pared vertical con el cultivo visto de costado (tile pintado en canvas,
+     h·techo m de alto: panojas y capítulos asoman sobre el dosel). Variante 2: además, plantas sueltas cerca de la cámara (tarjetas
+     cruzadas con el mismo dibujo de costado). */
+  alturas: {
+    dosel: 0.88,                 // fracción de h a la que queda la superficie del dosel
+    techo: 1.1,                  // fracción de h que cubre el dibujo de costado (lo que asoma arriba del dosel)
+    lado: { ppm: 200, w: 512 },  // px por m del dibujo de costado (si el cultivo no entra en 512 px de alto, baja) y ancho del tile en px
+    paso: 40,                    // m · subdivisión de la pared con relieve (que siga el terreno)
+    cartas: { radio: { ultra: 140, alta: 90, media: 0, baja: 0 }, tope: { ultra: 50000, alta: 26000, media: 0, baja: 0 }, altMax: 260, ancho: 0.6 }
+  }
 };
 /* === CULTIVOS: fin === */
 /* === POLINIZ: inicio === Simulador de polinizadores (docs/poliniz/PLAN.md). Modelo: js/poliniz/model.js; dibujo:
@@ -761,8 +777,8 @@ export const CARBONO = {
      (opción propia del desplegable de cultivos, dueño 2026-12-04) es lo que más pierde. Sin cultivo elegido (el estado de arranque) = la
      misma agricultura continua del Paisaje Actual: así el balance de arranque compara paisajes. La lluvia multiplica: mayor PP más
      intercambio (en los dos sentidos). */
-  cultivos: { sin: -0.3, soja: -0.2, maiz: 0.2, trigo: 0.1, girasol: -0.1, barbecho: -0.5 },
-  nombreCultivo: { soja: "soja", maiz: "maíz", trigo: "trigo", girasol: "girasol", barbecho: "barbecho" },
+  cultivos: { sin: -0.3, soja: -0.2, maiz: 0.2, trigo: 0.1, girasol: -0.1, barbecho: -0.5, sorgo: 0.25, camelina: -0.1 },   // sorgo y camelina: tasas provisorias (bocetos), a confirmar con el equipo técnico
+  nombreCultivo: { soja: "soja", maiz: "maíz", trigo: "trigo", girasol: "girasol", barbecho: "barbecho", sorgo: "sorgo", camelina: "camelina" },
   pp: { zona1: 1.2, zona2: 1.0, zona3: 0.8 },
   co2: 44 / 12,                // t CO₂e por t C
   /* Nube (render/systems/carbono.js). No está a escala: mismo tamaño y lógica que la de polinizadores. */
