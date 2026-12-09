@@ -19,19 +19,19 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261220";
-import { on } from "../../core/events.js?v=20261220";
-import { mulberry32 } from "../../core/geo.js?v=20261220";
-import { quality } from "../../core/quality.js?v=20261220";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261220";
-import { map } from "../../map/style.js?v=20261220";
-import { uniforms } from "../lighting.js?v=20261220";
-import { idleDriver } from "../idle.js?v=20261220";
-import { chainShader } from "./chunks.js?v=20261220";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261220";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261220";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261220";
-import { getState as runoffState } from "../../hydro/state.js?v=20261220";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261221";
+import { on } from "../../core/events.js?v=20261221";
+import { mulberry32 } from "../../core/geo.js?v=20261221";
+import { quality } from "../../core/quality.js?v=20261221";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261221";
+import { map } from "../../map/style.js?v=20261221";
+import { uniforms } from "../lighting.js?v=20261221";
+import { idleDriver } from "../idle.js?v=20261221";
+import { chainShader } from "./chunks.js?v=20261221";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261221";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261221";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261221";
+import { getState as runoffState } from "../../hydro/state.js?v=20261221";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
@@ -275,13 +275,28 @@ function sideCanvas(tipo) {
   };
   const up = (side, k) => side > 0 ? -(0.35 + r() * k) : Math.PI + 0.35 + r() * k;   // hoja que sale hacia arriba a un costado (ángulo de canvas)
   const SIDE = {
+    /* Soja en R5, de costado: mata cerrada; hojas trifoliadas (tres folíolos ovales con pecíolo) que se superponen, algunas mostrando el
+       envés más claro; vainas pilosas sobre los tallos; dos planos (atrás más oscuro); la cima es irregular y redondeada. */
     soja() {
-      D.fill(h * 0.6, "#22381a", "#34592a");
-      for (let i = 0; i < 900; i++) {
-        const z = h * (0.12 + 0.8 * Math.sqrt(r())), rr = 0.04 * (0.7 + r() * 0.5);
-        D.ell(r() * Wm, z, rr, rr * 0.7, r() * 3, pick(r, z > h * 0.65 ? ["#4f7f33", "#5a8a3a", "#6c9a48", "#466f2c"] : ["#2a4a1e", "#355f25", "#3c6a28"]));
+      D.fill(h * 0.7, "#1a2b13", "#2a451f");
+      const verdes = ["#3f6a28", "#4a7930", "#56863a", "#36602a", "#5e8d40"], atras = ["#253f19", "#2d4a1f", "#223a17"], enves = ["#7f9c62", "#8aa66c"];
+      for (const [paso, k, cols] of [[0.09, 0.9, atras], [0.13, 1, verdes]]) {
+        const frente = k === 1;
+        for (let x = r() * 0.05; x < Wm; x += paso * (0.8 + r() * 0.4)) {
+          const top = h * (0.78 + r() * 0.14) * k;
+          D.stem(x, 0, top * 0.75, (r() - 0.5) * 0.06, 0.006, frente ? "#4a6630" : "#33502a");
+          for (let l = 0; l < 14; l++) {   // trifoliadas: pecíolo y tres folíolos
+            const z = top * (0.3 + l * 0.05 + r() * 0.05), s_ = r() < 0.5 ? 1 : -1, pe = 0.05 + r() * 0.05;
+            const bx = x + s_ * pe * 0.8, bz = z + pe * 0.4, Lf = 0.06 + r() * 0.025, col = frente && r() < 0.12 ? pick(r, enves) : pick(r, cols);
+            D.line(x, z, s_ > 0 ? 0.45 : Math.PI - 0.45, pe, 0.0025, frente ? "#5d7a3a" : "#33502a");
+            for (let f = 0; f < 3; f++) { const a = (s_ > 0 ? 0.2 : Math.PI - 0.2) + (f - 1) * 0.8 + (r() - 0.5) * 0.3; D.ell(bx + Math.cos(a) * Lf * 0.55, bz + Math.sin(a) * Lf * 0.45 - 0.01, Lf * 0.55, Lf * 0.34, -a, col); }
+          }
+          if (frente) for (let v = 0; v < 5; v++) {   // vainas en racimitos sobre el tallo
+            const vz = top * (0.25 + r() * 0.45), s_ = r() < 0.5 ? 1 : -1;
+            D.ell(x + s_ * 0.012, vz, 0.006, 0.022, s_ * 0.4, pick(r, ["#8a9550", "#96a05a", "#7d8a48"]));
+          }
+        }
       }
-      for (let i = 0; i < 40; i++) D.ell(r() * Wm, h * (0.3 + r() * 0.4), 0.008, 0.025, 0, "#7a8a4a");   // vainas
     },
     /* Maíz en panojamiento, de costado: dos planos de plantas (el de atrás más oscuro, para dar profundidad); hojas en cinta que se
        arquean por su peso, las de abajo amarillentas o secas; espiga con chala y barba a media altura; panoja fina y ramificada arriba. */
@@ -311,13 +326,23 @@ function sideCanvas(tipo) {
         }
       }
     },
+    /* Trigo espigado madurando, de costado: cañas finas algo curvas, hojas angostas en cinta abajo (secas), espigas con espiguillas
+       alternadas y aristas largas, unas erguidas y otras que empiezan a cabecear; dos planos (atrás más oscuro y pardo). */
     trigo() {
-      D.fill(h * 0.55, "#4a3a1c", "#8a6c2e");
-      for (let i = 0; i < Wm / 0.012; i++) {
-        const x = r() * Wm, top = h * (0.78 + r() * 0.16), ln = (r() - 0.3) * 0.08;
-        D.stem(x, 0, top, ln, 0.005, pick(r, ["#b89a50", "#a68a44", "#c4a85c"]));
-        D.ell(x + ln, top + 0.035, 0.008, 0.04, -ln, pick(r, ["#d4b25a", "#c9a24a", "#e0c070", "#b8913c"]));
-        D.line(x + ln, top + 0.07, Math.PI / 2 - ln * 2 + (r() - 0.5) * 0.3, 0.05, 0.002, "rgba(230,205,140,0.7)");
+      D.fill(h * 0.5, "#3e3018", "#6e5526");
+      for (const [dens, k, cana, esp] of [[0.016, 0.92, ["#8a7038", "#7a6230"], ["#a88634", "#9a7a2e"]], [0.022, 1, ["#b89a50", "#a88c46", "#c4a85c"], ["#d4b25a", "#c9a24a", "#ddbb66", "#bf9a42"]]]) {
+        const frente = k === 1;
+        for (let i = 0; i < Wm / dens; i++) {
+          const x = r() * Wm, top = h * (0.76 + r() * 0.16) * k, ln = (r() - 0.35) * 0.1, cab = r() < 0.3 ? 0.25 + r() * 0.35 : r() * 0.12;
+          D.stem(x, 0, top, ln, 0.0045, pick(r, cana));
+          if (frente && r() < 0.25) D.ribbon(x + ln * 0.3, top * (0.25 + r() * 0.3), r() < 0.5 ? 1.0 + r() * 0.3 : Math.PI - 1.0 - r() * 0.3, 0.16 + r() * 0.08, 0.01, 0.08 + r() * 0.08, pick(r, ["#a08a4a", "#8f7a3e", "#b09a58"]), null);
+          const a = Math.PI / 2 - (ln > 0 ? 1 : -1) * cab, ex = x + ln, ez = top;   // espiga: 8 espiguillas alternadas a lo largo
+          for (let e = 0; e < 8; e++) {
+            const t = e / 8 * 0.085, sx = ex + Math.cos(a) * t, sz = ez + Math.sin(a) * t, sd = e % 2 ? 1 : -1;
+            D.ell(sx + Math.cos(a + sd * 1.2) * 0.004, sz + Math.sin(a + sd * 1.2) * 0.004, 0.0065, 0.0045, a, pick(r, esp));
+            if (frente && e > 2) D.line(sx, sz, a + sd * 0.25 + (r() - 0.5) * 0.15, 0.04 + r() * 0.03, 0.0012, "rgba(225,200,135,0.75)");   // aristas
+          }
+        }
       }
     },
     /* Girasol en plena floración, de costado: tallo grueso que se curva arriba (el capítulo pesa y cuelga hacia un lado), hojas
@@ -362,34 +387,69 @@ function sideCanvas(tipo) {
         }
       }
     },
+    /* Sorgo granífero en grano pastoso, de costado: como el maíz pero más bajo y con plantas más juntas; hojas en cinta más cortas
+       que se arquean, las de abajo secas; panoja compacta de granos rojizo-bronce en la punta, algunas que cabecean; dos planos. */
     sorgo() {
-      D.fill(h * 0.5, "#22381a", "#34592a");
-      for (let x = 0.06; x < Wm; x += 0.12 + r() * 0.05) {
-        const top = h * (0.78 + r() * 0.08), ln = (r() - 0.5) * 0.04;
-        D.stem(x, 0, top, ln, 0.018, "#6d8a40");
-        for (let l = 0; l < 7; l++) { const z = top * (0.15 + l * 0.11), s = l % 2 ? 1 : -1; D.leaf(x, z, up(s, 0.5), 0.35 + r() * 0.25, 0.04, pick(r, ["#3d6826", "#4d7a2e", "#55823a", "#436d28"])); }
-        const pz = top + 0.11, pr = 0.04 + r() * 0.012;   // panoja compacta rojiza
-        D.ell(x + ln, pz, pr, 0.12, 0, pick(r, ["#7a3418", "#6e2c14"]));
-        for (let g = 0; g < 26; g++) D.ell(x + ln + gauss(r) * pr * 0.8, pz + gauss(r) * 0.1, 0.012, 0.012, 0, pick(r, ["#9a3c1a", "#ab4820", "#c05a28", "#b44e22", "#cf6c32"]));
+      D.fill(h * 0.45, "#1b2c14", "#2b4721");
+      const verdes = ["#45742a", "#517f34", "#3d6826", "#5a8a3c"], oscuros = ["#2a481d", "#305222", "#27431a"];
+      const granos = ["#8f3a1a", "#a3461f", "#b85626", "#9c4220", "#c4672f", "#7d3218"];
+      for (const [paso, k, cols, x0] of [[0.13, 0.88, oscuros, 0.03], [0.18, 1, verdes, 0.1]]) {
+        const frente = k === 1;
+        for (let x = x0; x < Wm; x += paso * (0.85 + r() * 0.3)) {
+          const top = h * (0.74 + r() * 0.08) * k, ln = (r() - 0.5) * 0.05;
+          D.stem(x, 0, top, ln, 0.018, frente ? "#728f44" : "#46632c");
+          for (let l = 0; l < 8; l++) {
+            const z = top * (0.08 + l * 0.1), s_ = (l + (r() < 0.2 ? 1 : 0)) % 2 ? 1 : -1, seca = frente && l < 2 && r() < 0.7;
+            D.ribbon(x + ln * l / 8, z, s_ > 0 ? 0.4 + r() * 0.5 : Math.PI - 0.4 - r() * 0.5, 0.4 + r() * 0.3, 0.07, 0.2 + r() * 0.3, seca ? pick(r, ["#8d8a4c", "#7d7140", "#9a9258"]) : pick(r, cols), frente ? "rgba(205,220,160,0.32)" : null);
+          }
+          const cab = r() < 0.25 ? (r() < 0.5 ? 1 : -1) * (0.15 + r() * 0.2) : (r() - 0.5) * 0.15;   // panoja: cuello y racimo de granos
+          const pa = Math.PI / 2 - cab, px = x + ln + Math.cos(pa) * 0.06, pz = top + Math.sin(pa) * 0.06, PL = 0.22 + r() * 0.05, pr = 0.032 + r() * 0.01;
+          D.line(x + ln, top, pa, 0.07, 0.008, frente ? "#7a8a44" : "#4a5a2c");
+          D.ell(px + Math.cos(pa) * PL * 0.5, pz + Math.sin(pa) * PL * 0.5, pr * 0.75, PL * 0.48, pa - Math.PI / 2, frente ? "#6e2a12" : "#4e2210");   // masa del racimo
+          for (let g = 0; g < (frente ? 120 : 50); g++) {
+            const t = r(), w_ = pr * Math.sin(Math.PI * Math.min(1, t * 1.1)) * (0.4 + r() * 0.5), sd = (r() - 0.5) * 2;
+            const gx = px + Math.cos(pa) * t * PL - Math.sin(pa) * sd * w_, gz = pz + Math.sin(pa) * t * PL + Math.cos(pa) * sd * w_;
+            D.ell(gx, gz, 0.009, 0.009, 0, frente ? pick(r, granos) : pick(r, ["#6a2c14", "#5e2812"]));
+          }
+        }
       }
     },
+    /* Camelina en floración, de costado: tallos finos y ramificados, hojas lanceoladas glaucas que abrazan el tallo, racimos de
+       florcitas amarillo pálido en las puntas y silicuas (vainitas en forma de pera) más abajo; dos planos (atrás más oscuro). */
     camelina() {
-      D.fill(h * 0.45, "#2e3a22", "#4f6238");
-      for (let i = 0; i < Wm / 0.03; i++) {
-        const x = r() * Wm, top = h * (0.75 + r() * 0.2);
-        D.stem(x, 0, top, (r() - 0.5) * 0.05, 0.004, "#7d9460");
-        for (let b = 0; b < 3; b++) { const z = top * (0.45 + r() * 0.4); D.line(x, z, Math.PI / 2 + (r() - 0.5) * 1.6, 0.08 + r() * 0.08, 0.003, "#86a066"); }
-        for (let l = 0; l < 6; l++) D.ell(x + (r() - 0.5) * 0.05, top * (0.15 + r() * 0.6), 0.02, 0.007, r() * 3, pick(r, ["#7d9460", "#869c66", "#6c8452", "#93a872"]));
-        for (let f = 0; f < 10; f++) D.ell(x + gauss(r) * 0.04, top - 0.03 + gauss(r) * 0.05, 0.007, 0.007, 0, pick(r, ["#e8dc5e", "#efe370", "#dccf48", "#f3ea86"]));
-        for (let s = 0; s < 4; s++) D.ell(x + gauss(r) * 0.05, top * (0.5 + r() * 0.3), 0.004, 0.009, r(), "#a8bc78");   // silicuas
+      D.fill(h * 0.45, "#26321c", "#3f5230");
+      const flores = ["#e3d65a", "#ebdf6c", "#d6c84a", "#efe68a"];
+      for (const [dens, k] of [[0.04, 0.9], [0.055, 1]]) {
+        const frente = k === 1, tallo = frente ? "#7f9660" : "#536845", hoja = frente ? ["#7a9160", "#84996a", "#6c8455", "#8fa474"] : ["#4b6040", "#53683f"];
+        for (let i = 0; i < Wm / dens; i++) {
+          const x = r() * Wm, top = h * (0.72 + r() * 0.22) * k, ln = (r() - 0.5) * 0.06;
+          D.stem(x, 0, top, ln, 0.004, tallo);
+          for (let l = 0; l < 5; l++) { const z = top * (0.12 + l * 0.11), s_ = l % 2 ? 1 : -1; D.ribbon(x + ln * z / top, z, s_ > 0 ? 0.9 + r() * 0.4 : Math.PI - 0.9 - r() * 0.4, 0.05 + r() * 0.03, 0.014, 0.1, pick(r, hoja), null); }
+          const nr = 2 + Math.floor(r() * 3);
+          for (let b = 0; b < nr; b++) {   // ramas con silicuas y racimo florido en la punta
+            const bz = top * (0.5 + r() * 0.35), s_ = r() < 0.5 ? 1 : -1, a = Math.PI / 2 - s_ * (0.35 + r() * 0.4), L = 0.08 + r() * 0.1;
+            const bx = x + ln * bz / top; D.line(bx, bz, a, L, 0.0025, tallo);
+            for (let v = 0; v < 4; v++) { const t = 0.25 + v * 0.17; D.ell(bx + Math.cos(a) * L * t + s_ * 0.007, bz + Math.sin(a) * L * t, 0.0035, 0.0055, 0, frente ? pick(r, ["#a8bc78", "#9cb06c"]) : "#6a7e50"); }
+            const fx = bx + Math.cos(a) * L, fz = bz + Math.sin(a) * L;
+            for (let f = 0; f < 6; f++) D.ell(fx + (r() - 0.5) * 0.025, fz + r() * 0.025, 0.0045, 0.0045, 0, frente ? pick(r, flores) : "#a39a4a");
+          }
+          for (let f = 0; f < 8; f++) D.ell(x + ln + (r() - 0.5) * 0.03, top + r() * 0.035, 0.0045, 0.0045, 0, frente ? pick(r, flores) : "#a39a4a");
+        }
       }
     },
+    /* Barbecho, de costado: rastrojo en pie (tallos cortados por la cosechadora, con el corte en bisel más claro), pajas caídas y
+       alguna maleza baja. */
     barbecho() {
-      for (let i = 0; i < Wm / 0.02; i++) {   // rastrojo: tallos cortados y pajas
-        const x = r() * Wm, top = h * (0.5 + r() * 0.5);
-        D.stem(x, 0, top, (r() - 0.5) * 0.04, 0.006, pick(r, ["#b39c6c", "#a48d5e", "#c6b083", "#8f7b52"]));
+      for (let i = 0; i < Wm / 0.05; i++) D.ribbon(r() * Wm, r() * h * 0.15, r() < 0.5 ? r() * 0.25 : Math.PI - r() * 0.25, 0.06 + r() * 0.1, 0.006, 0.02, pick(r, ["#b39c6c", "#a48d5e", "#c6b083", "#8f7b52"]), null);   // pajas caídas
+      for (let i = 0; i < Wm / 0.025; i++) {
+        const x = r() * Wm, top = h * (0.45 + r() * 0.5), ln = (r() - 0.5) * 0.05;
+        D.stem(x, 0, top, ln, 0.007, pick(r, ["#a48d5e", "#b39c6c", "#957f52", "#c2ab7c"]));
+        D.ell(x + ln, top, 0.0045, 0.0022, 0.3, "#e0cfa2");   // corte en bisel
       }
-      for (let i = 0; i < Wm / 0.03; i++) D.line(r() * Wm, r() * h * 0.3, (r() - 0.5) * 0.6, 0.05 + r() * 0.1, 0.004, pick(r, ["#d2bf92", "#b39c6c"]));
+      for (let k = 0; k < 4; k++) {   // matitas de maleza
+        const x = r() * Wm;
+        for (let l = 0; l < 6; l++) D.ribbon(x, 0, 0.8 + r() * 1.5, 0.04 + r() * 0.04, 0.01, 0.1, pick(r, ["#5d6f34", "#6d7f3c", "#4f612c"]), null);
+      }
     }
   };
   SIDE[tipo]();

@@ -6,12 +6,12 @@
      - Los macroambientes solo existen en el Paisaje Multifuncional (decisión del dueño): si el panel se abre o se elige un cultivo
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261220";
-import { on } from "../core/events.js?v=20261220";
-import { state } from "../core/state.js?v=20261220";
-import { setScenario } from "../map/scenario.js?v=20261220";
-import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261220";
-import { registrarPanel } from "./paneles-ui.js?v=20261220";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261221";
+import { on } from "../core/events.js?v=20261221";
+import { state } from "../core/state.js?v=20261221";
+import { setScenario } from "../map/scenario.js?v=20261221";
+import { cultivos, hayCultivos, setCultivo, setCultivos } from "../cultivos/state.js?v=20261221";
+import { registrarPanel } from "./paneles-ui.js?v=20261221";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
   "con la escorrentía prendida bajan al suelo.";

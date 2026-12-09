@@ -30,23 +30,23 @@
    apagado, así que el desempate entre ellos es solo el orden; contra la malla de terreno de MapLibre se usa depthTest +
    polygonOffset(−2, −4) (mismo criterio que suelo y agua) y yOff por encima del suelo. */
 import * as THREE from "three";
-import { A1_SKY, A4_GROUND, HIDRO } from "../../core/config.js?v=20261220";
-import { quality } from "../../core/quality.js?v=20261220";
-import { on } from "../../core/events.js?v=20261220";
-import { idleDriver } from "../idle.js?v=20261220";
-import { map } from "../../map/style.js?v=20261220";
-import { lights, uniforms } from "../lighting.js?v=20261220";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261220";
-import { simFade } from "./runoff-fade.js?v=20261220";
-import { GLSL_DECL, lowAt, terrain, withReliefU } from "../../terrain/terrain.js?v=20261220";
-import { state as appState } from "../../core/state.js?v=20261220";
-import { getState } from "../../hydro/state.js?v=20261220";
-import { pxToLonLat } from "../../hydro/grid.js?v=20261220";
-import { getWaveTex } from "./water.js?v=20261220";
-import { makeVelocityMaterial } from "./runoff-velocidad.js?v=20261220";
-import { createParticles } from "./runoff-particulas.js?v=20261220";
-import { makeDifMaterial, makeDlogTex, createTraza } from "./runoff-diferencia.js?v=20261220";
-export { turboCss } from "./runoff-turbo.js?v=20261220";   // la leyenda de la UI importa la paleta desde acá
+import { A1_SKY, A4_GROUND, HIDRO } from "../../core/config.js?v=20261221";
+import { quality } from "../../core/quality.js?v=20261221";
+import { on } from "../../core/events.js?v=20261221";
+import { idleDriver } from "../idle.js?v=20261221";
+import { map } from "../../map/style.js?v=20261221";
+import { lights, uniforms } from "../lighting.js?v=20261221";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261221";
+import { simFade } from "./runoff-fade.js?v=20261221";
+import { GLSL_DECL, lowAt, terrain, withReliefU } from "../../terrain/terrain.js?v=20261221";
+import { state as appState } from "../../core/state.js?v=20261221";
+import { getState } from "../../hydro/state.js?v=20261221";
+import { pxToLonLat } from "../../hydro/grid.js?v=20261221";
+import { getWaveTex } from "./water.js?v=20261221";
+import { makeVelocityMaterial } from "./runoff-velocidad.js?v=20261221";
+import { createParticles } from "./runoff-particulas.js?v=20261221";
+import { makeDifMaterial, makeDlogTex, createTraza } from "./runoff-diferencia.js?v=20261221";
+export { turboCss } from "./runoff-turbo.js?v=20261221";   // la leyenda de la UI importa la paleta desde acá
 
 /* ---------- diales: HIDRO.vis.natural (antes constante local NAT) ---------- */
 const NAT = HIDRO.vis.natural, VEL = HIDRO.vis.velocidad, PV = HIDRO.vis.particulas, DIF = HIDRO.vis.diferencia;

@@ -4,8 +4,8 @@
      asignado  { zonaN: "soja" | "maiz" | "trigo" | "girasol" | null }   cultivo elegido por macroambiente
      zonas     [{ cls, label, ha }]   macroambientes presentes en el paisaje multifuncional (los llena el render al construir)
    Sin ningún cultivo asignado no se construye ni se dibuja nada (costo cero). */
-import { emit } from "../core/events.js?v=20261220";
-import { CULTIVOS } from "../core/config.js?v=20261220";
+import { emit } from "../core/events.js?v=20261221";
+import { CULTIVOS } from "../core/config.js?v=20261221";
 
 export const cultivos = { asignado: {}, zonas: [] };
 
