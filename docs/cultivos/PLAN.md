@@ -59,6 +59,22 @@ sueltas casi todas a lo largo de la hilera, tallos cortados y algún manchón de
 shader pasaron de 4 a `CFG.orden.length` (5); +1 textura (6,7 MB GPU con las cinco a 512²). En el simulador de carbono el barbecho es
 lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no mostrar textura.
 
+## Etapa 3 — bocetos de Sorgo, Camelina y alturas (pedido del equipo técnico, 2026-12-09)
+- **Sorgo** (granífero, panoja rojizo-bronce, hileras a 0,52 m) y **Camelina** (en flor, amarillo pálido sobre verde glauco, hileras
+  a 0,175 m): tile pintado como los demás y una opción más en el desplegable. Tasas de carbono **provisorias** (sorgo +0,25, camelina −0,1),
+  a confirmar con el equipo técnico. Las cadenas por cultivo del shader salen de `CULTIVOS.orden` (sumar un cultivo no toca el GLSL).
+- **Alturas** (solo con `?cultivoalt=1|2` y `?qa`/`?debug`; `h` por cultivo en `CULTIVOS.tipos`, diales en `CULTIVOS.alturas`):
+  - Opción 1: el dosel sube a 0,88·h y cada lote lleva una pared en el contorno con el cultivo dibujado de costado (tile de canvas con
+    alfa recortado: panojas y capítulos asoman). Cambiar de cultivo sigue siendo un uniform. Costo medido: +1 draw, +2 500 triángulos.
+  - Opción 1 + 2: además, tarjetas cruzadas con el dibujo de costado cerca de la cámara (debajo de 260 m, radio 90 m en Alta).
+    Costo: +1 draw por cultivo visible, ~6 800 plantas, +55 000 triángulos. De lejos se ve como una mancha circular más clara.
+- Alturas usadas: soja 0,8 · maíz 2,3 · trigo 0,9 · girasol 1,8 · sorgo 1,4 · camelina 0,7 · barbecho 0,12 m.
+- Pendiente de decidir con las alturas: el dosel elevado escribe profundidad y tapa lo que va sobre el suelo del lote (el agua del
+  simulador de escorrentía, por ejemplo). Salida posible: bajar el dosel al suelo mientras esas capas están prendidas.
+- Hojas: `bocetos/hoja_sorgo_camelina.jpg` (cada cultivo de costado a la misma escala y desde arriba; sorgo y camelina en el visor),
+  `bocetos/hoja_alturas_maiz.jpg` y `bocetos/hoja_alturas_sorgo.jpg` (sin alturas · opción 1 · opción 1 + 2, mirando el borde de cada
+  macroambiente a ~120 m y ~25 m). Capturas: `dev/qa/cultivos_alturas.mjs`. Consola limpia en todas.
+
 ## Archivos
 - `js/cultivos/state.js` — estado `{ asignado, zonas }` y evento `"cultivos"` (agregado a `EVENTS`).
 - `js/render/systems/cultivos.js` — malla, tiles pintados y shader. Registrado en `render/host.js`.
