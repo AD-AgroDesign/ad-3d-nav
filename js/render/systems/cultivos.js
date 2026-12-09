@@ -19,19 +19,19 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261219";
-import { on } from "../../core/events.js?v=20261219";
-import { mulberry32 } from "../../core/geo.js?v=20261219";
-import { quality } from "../../core/quality.js?v=20261219";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261219";
-import { map } from "../../map/style.js?v=20261219";
-import { uniforms } from "../lighting.js?v=20261219";
-import { idleDriver } from "../idle.js?v=20261219";
-import { chainShader } from "./chunks.js?v=20261219";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261219";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261219";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261219";
-import { getState as runoffState } from "../../hydro/state.js?v=20261219";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261220";
+import { on } from "../../core/events.js?v=20261220";
+import { mulberry32 } from "../../core/geo.js?v=20261220";
+import { quality } from "../../core/quality.js?v=20261220";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261220";
+import { map } from "../../map/style.js?v=20261220";
+import { uniforms } from "../lighting.js?v=20261220";
+import { idleDriver } from "../idle.js?v=20261220";
+import { chainShader } from "./chunks.js?v=20261220";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261220";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261220";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261220";
+import { getState as runoffState } from "../../hydro/state.js?v=20261220";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
@@ -234,7 +234,44 @@ function sideCanvas(tipo) {
     stem(x, z0, z1, lean, wd, col) { wrap(X(x), Math.abs(lean) * ppm + wd * ppm + 2, xx => { c.strokeStyle = col; c.lineWidth = Math.max(0.8, wd * ppm); c.lineCap = "round"; c.beginPath(); c.moveTo(xx, Y(z0)); c.quadraticCurveTo(xx, Y((z0 + z1) / 2), xx + lean * ppm, Y(z1)); c.stroke(); }); },
     leaf(x, z, a, L, w, col) { wrap(X(x), L * ppm + 2, xx => { c.save(); c.translate(xx, Y(z)); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * ppm * 0.4, -w * ppm, L * ppm, w * ppm * 0.5); c.quadraticCurveTo(L * ppm * 0.4, w * ppm, 0, 0); c.fill(); c.restore(); }); },
     ell(x, z, rx, ry, a, col) { wrap(X(x), Math.max(rx, ry) * ppm + 1, xx => { c.fillStyle = col; c.beginPath(); c.ellipse(xx, Y(z), Math.max(rx * ppm, 0.6), Math.max(ry * ppm, 0.6), a, 0, 6.2832); c.fill(); }); },
-    line(x, z, a, L, wd, col) { wrap(X(x), L * ppm + 1, xx => { c.strokeStyle = col; c.lineWidth = Math.max(0.6, wd * ppm); c.lineCap = "round"; c.beginPath(); c.moveTo(xx, Y(z)); c.lineTo(xx + Math.cos(a) * L * ppm, Y(z) - Math.sin(a) * L * ppm); c.stroke(); }); }
+    line(x, z, a, L, wd, col) { wrap(X(x), L * ppm + 1, xx => { c.strokeStyle = col; c.lineWidth = Math.max(0.6, wd * ppm); c.lineCap = "round"; c.beginPath(); c.moveTo(xx, Y(z)); c.lineTo(xx + Math.cos(a) * L * ppm, Y(z) - Math.sin(a) * L * ppm); c.stroke(); }); },
+    /* Hoja en cinta (maíz, sorgo): sale con ángulo a (rad, 0 = horizontal hacia +x) y se arquea hacia abajo por su peso (droop, fracción
+       de L), angostándose hacia la punta; nervadura central más clara. Todo en m. */
+    ribbon(x, z, a, L, w, droop, col, rib) {
+      const P0 = [x, z], P1 = [x + Math.cos(a) * L * 0.55, z + Math.sin(a) * L * 0.55], P2 = [x + Math.cos(a) * L * 0.95, z + Math.sin(a) * L * 0.6 - droop * L];
+      const pts = [], N = 14;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, u = 1 - t;
+        const px = u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0], pz = u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1];
+        const tx = 2 * u * (P1[0] - P0[0]) + 2 * t * (P2[0] - P1[0]), tz = 2 * u * (P1[1] - P0[1]) + 2 * t * (P2[1] - P1[1]), tl = Math.hypot(tx, tz) || 1;
+        const hw = w * 0.5 * Math.min(1, t / 0.12 + 0.25) * Math.pow(1 - t, 0.6);
+        pts.push([px, pz, -tz / tl * hw, tx / tl * hw]);
+      }
+      const e = (Math.abs(Math.cos(a)) * L + w) * ppm + 2;
+      wrap(X(x), e, xx => {
+        const o = xx - X(x);
+        c.fillStyle = col; c.beginPath();
+        pts.forEach(([px, pz, nx, nz], i) => (i ? c.lineTo : c.moveTo).call(c, X(px + nx) + o, Y(pz + nz)));
+        for (let i = pts.length - 1; i >= 0; i--) { const [px, pz, nx, nz] = pts[i]; c.lineTo(X(px - nx) + o, Y(pz - nz)); }
+        c.fill();
+        if (rib) { c.strokeStyle = rib; c.lineWidth = Math.max(0.6, w * 0.12 * ppm); c.beginPath(); pts.slice(0, N - 2).forEach(([px, pz], i) => (i ? c.lineTo : c.moveTo).call(c, X(px) + o, Y(pz))); c.stroke(); }
+      });
+    },
+    /* Hoja acorazonada (girasol) colgando de un pecíolo: base en (x, z), punta hacia el lado s, caída por el peso. */
+    heart(x, z, s, L, col, rib) {
+      const W2 = L * 0.42, ang = -0.35 - r() * 0.5, pe = 0.05 + r() * 0.04;   // cuelga; azar fuera de wrap (las copias de la costura tienen que ser iguales)
+      wrap(X(x), (L + 0.1) * ppm + 2, xx => {
+        c.save(); c.translate(xx, Y(z)); c.scale(s, 1); c.rotate(-ang);
+        const q = ppm;
+        c.strokeStyle = rib; c.lineWidth = Math.max(0.8, 0.008 * q); c.beginPath(); c.moveTo(0, 0); c.lineTo(pe * q, 0); c.stroke();   // pecíolo
+        c.translate(pe * q, 0);
+        c.fillStyle = col; c.beginPath(); c.moveTo(0, 0);
+        c.bezierCurveTo(L * 0.05 * q, -W2 * 1.2 * q, L * 0.75 * q, -W2 * 0.8 * q, L * q, W2 * 0.1 * q);
+        c.bezierCurveTo(L * 0.75 * q, W2 * 0.9 * q, L * 0.1 * q, W2 * 1.1 * q, 0, 0); c.fill();
+        c.strokeStyle = rib; c.lineWidth = Math.max(0.6, 0.004 * q); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5 * q, -W2 * 0.05 * q, L * 0.92 * q, W2 * 0.08 * q); c.stroke();
+        c.restore();
+      });
+    }
   };
   const up = (side, k) => side > 0 ? -(0.35 + r() * k) : Math.PI + 0.35 + r() * k;   // hoja que sale hacia arriba a un costado (ángulo de canvas)
   const SIDE = {
@@ -246,14 +283,32 @@ function sideCanvas(tipo) {
       }
       for (let i = 0; i < 40; i++) D.ell(r() * Wm, h * (0.3 + r() * 0.4), 0.008, 0.025, 0, "#7a8a4a");   // vainas
     },
+    /* Maíz en panojamiento, de costado: dos planos de plantas (el de atrás más oscuro, para dar profundidad); hojas en cinta que se
+       arquean por su peso, las de abajo amarillentas o secas; espiga con chala y barba a media altura; panoja fina y ramificada arriba. */
     maiz() {
-      D.fill(h * 0.5, "#22381a", "#34592a");
-      for (let x = 0.1; x < Wm; x += 0.2 + r() * 0.06) {
-        const top = h * (0.84 + r() * 0.06), ln = (r() - 0.5) * 0.06;
-        D.stem(x, 0, top, ln, 0.025, "#6f8f42");
-        for (let l = 0; l < 10; l++) { const z = top * (0.12 + l * 0.08), s = l % 2 ? 1 : -1; D.leaf(x, z, up(s, 0.6), 0.5 + r() * 0.35, 0.045, pick(r, ["#3f6a26", "#4f7f2f", "#5d8f36", "#456f2a"])); }
-        D.ell(x + 0.04, top * 0.5, 0.03, 0.11, 0.25, "#a9b86a");   // espiga con chala
-        for (let b = 0; b < 8; b++) D.line(x + ln, top, Math.PI / 2 + (r() - 0.5) * 1.0, 0.12 + r() * 0.12, 0.006, pick(r, ["#cdb46a", "#d9c27c", "#b89c52"]));   // panoja
+      D.fill(h * 0.42, "#1b2c14", "#2b4721");
+      const verdes = ["#4a7a2c", "#56873a", "#3f6c27", "#62903f", "#4f7e33"], oscuros = ["#2c4b1e", "#335623", "#29451b"];
+      for (const [paso, k, cols, x0] of [[0.22, 0.85, oscuros, 0.05], [0.3, 1, verdes, 0.16]]) {
+        for (let x = x0; x < Wm; x += paso * (0.85 + r() * 0.3)) {
+          const top = h * (0.8 + r() * 0.08) * k, ln = (r() - 0.5) * 0.05, frente = k === 1;
+          D.stem(x, 0, top, ln, 0.022, frente ? "#7a944a" : "#4b6a2f");
+          for (let l = 0; l < 12; l++) {
+            const z = top * (0.06 + l * 0.068), s_ = (l + (r() < 0.2 ? 1 : 0)) % 2 ? 1 : -1, seca = frente && l < 2 && r() < 0.7;
+            const a = 0.35 + r() * 0.55 + l * 0.03, L = (0.55 + r() * 0.4) * (l > 9 ? 0.7 : 1), droop = 0.18 + r() * 0.35 - l * 0.015;
+            D.ribbon(x + ln * l / 12, z, s_ > 0 ? a : Math.PI - a, L, 0.075, droop, seca ? pick(r, ["#8d8a4c", "#7d7140", "#9a9258"]) : pick(r, cols), frente ? "rgba(205,220,160,0.35)" : null);
+          }
+          if (frente) {
+            const ez = top * (0.46 + r() * 0.06), es = r() < 0.5 ? 1 : -1;   // espiga con chala y barba
+            D.ell(x + es * 0.045, ez, 0.028, 0.1, es * -0.35, "#93a45c"); D.ell(x + es * 0.05, ez + 0.02, 0.018, 0.07, es * -0.35, "#a6b46c");
+            for (let b = 0; b < 6; b++) D.line(x + es * 0.07, ez + 0.09, Math.PI / 2 + es * (0.3 + r() * 0.6), 0.04 + r() * 0.04, 0.0025, pick(r, ["#9b6b3a", "#b8864a"]));
+          }
+          const tx = x + ln;   // panoja: eje central y ramas finas que caen
+          D.line(tx, top, Math.PI / 2 + (r() - 0.5) * 0.15, 0.18 + r() * 0.06, 0.005, frente ? "#c4ae6a" : "#8f8350");
+          for (let b = 0; b < 7; b++) {
+            const bz = top + 0.04 + r() * 0.1, s_ = r() < 0.5 ? 1 : -1;
+            D.ribbon(tx, bz, s_ > 0 ? 0.6 + r() * 0.5 : Math.PI - 0.6 - r() * 0.5, 0.12 + r() * 0.1, 0.01, 0.35 + r() * 0.3, frente ? pick(r, ["#c9b06c", "#bda25e", "#d4bf80"]) : "#8f8350", null);
+          }
+        }
       }
     },
     trigo() {
@@ -265,15 +320,46 @@ function sideCanvas(tipo) {
         D.line(x + ln, top + 0.07, Math.PI / 2 - ln * 2 + (r() - 0.5) * 0.3, 0.05, 0.002, "rgba(230,205,140,0.7)");
       }
     },
+    /* Girasol en plena floración, de costado: tallo grueso que se curva arriba (el capítulo pesa y cuelga hacia un lado), hojas
+       acorazonadas con pecíolo que caen (las de abajo amarillentas), capítulos de frente, de tres cuartos, de perfil o de espaldas (verdes,
+       con brácteas), con lígulas irregulares. Plano de atrás más oscuro. */
     girasol() {
-      D.fill(h * 0.45, "#22381a", "#30532a");
-      for (let x = 0.12; x < Wm; x += 0.26 + r() * 0.06) {
-        const top = h * (0.84 + r() * 0.06);
-        D.stem(x, 0, top, 0.03, 0.03, "#5f8a3a");
-        for (let l = 0; l < 8; l++) { const z = top * (0.15 + l * 0.1), s = l % 2 ? 1 : -1; D.ell(x + s * 0.11, z, 0.12, 0.075, s * -0.3, pick(r, ["#3d6827", "#4a7a30", "#558436", "#2f5620"])); }
-        const hx = x + 0.05, hz = top, R = 0.11 + r() * 0.03;   // capítulo algo volcado hacia el que mira
-        for (let q = 0; q < 20; q++) { const a = q * 6.28 / 20; D.ell(hx + Math.cos(a) * R * 0.95, hz + Math.sin(a) * R * 0.8, R * 0.42, R * 0.16, -a, pick(r, ["#f2c12e", "#f5b81f", "#e8a915", "#f7cd45"])); }
-        D.ell(hx, hz, R * 0.62, R * 0.52, 0, "#4a2f12"); D.ell(hx - 0.01, hz + 0.01, R * 0.45, R * 0.36, 0, "#5e3c18");
+      D.fill(h * 0.55, "#1b2c14", "#2c4922");
+      const hojas = ["#3d6a29", "#4a7832", "#56853a", "#355f25", "#5f8c40"], atras = ["#2a4a1d", "#30532a", "#26421a"];
+      const lig = ["#e7b42a", "#dba223", "#efc040", "#d0951b", "#e9ac25"];
+      for (const [paso, k, cols, x0] of [[0.24, 0.9, atras, 0.06], [0.32, 1, hojas, 0.2]]) {
+        const frente = k === 1;
+        for (let x = x0; x < Wm; x += paso * (0.85 + r() * 0.3)) {
+          const top = h * (0.8 + r() * 0.1) * k, cuelga = (r() < 0.5 ? 1 : -1) * (0.06 + r() * 0.06);
+          D.stem(x, 0, top, cuelga, 0.028, frente ? "#6a8a3c" : "#45632b");
+          for (let l = 0; l < 12; l++) {
+            const z = top * (0.08 + l * 0.068), s_ = (l + (r() < 0.25 ? 1 : 0)) % 2 ? 1 : -1, L = (0.3 - l * 0.012) * (0.8 + r() * 0.4), seca = frente && l < 2 && r() < 0.6;
+            D.heart(x + cuelga * l / 9, z, s_, L, seca ? pick(r, ["#8b8a45", "#75683a"]) : pick(r, cols), frente ? "rgba(190,210,140,0.45)" : "rgba(60,90,40,0.6)");
+          }
+          const hx = x + cuelga * 1.4, hz = top - 0.04, R = (0.12 + r() * 0.04) * (frente ? 1 : 0.85), o = r();
+          if (!frente) { for (let q = 0; q < 16; q++) { const a = q * 6.28 / 16 + r() * 0.3; D.ell(hx + Math.cos(a) * R * 0.5, hz + Math.sin(a) * R * 0.85, R * 0.28, R * 0.09, a, pick(r, ["#b48a24", "#a57d1f", "#c09530"])); } D.ell(hx, hz, R * 0.32, R * 0.55, 0, "#3a2810"); continue; }   // atrás: en sombra, de tres cuartos
+          if (o < 0.2) {   // de espaldas: dorso verde con brácteas y puntas de lígulas asomando
+            for (let q = 0; q < 14; q++) { const a = q * 6.28 / 14 + r() * 0.3; D.ell(hx + Math.cos(a) * R * 0.95, hz + Math.sin(a) * R * 0.95, R * 0.3, R * 0.11, a, pick(r, lig)); }
+            D.ell(hx, hz, R * 0.85, R * 0.85, 0, "#4d6b2c");
+            for (let q = 0; q < 16; q++) { const a = q * 6.28 / 16; D.ell(hx + Math.cos(a) * R * 0.6, hz + Math.sin(a) * R * 0.6, R * 0.2, R * 0.08, a, "#3c5a24"); }
+            continue;
+          }
+          const sx = o < 0.4 ? 0.45 + r() * 0.15 : 0.7 + r() * 0.3;   // de perfil (angosto) o de tres cuartos / frente
+          const tilt = (r() - 0.5) * 0.5 - 0.25;                          // cabeza algo gacha
+          const nP = 22 + Math.floor(r() * 6), pet = [];   // lígulas irregulares (azar fuera de wrap)
+          for (let p = 0; p < nP; p++) pet.push([p * 6.28 / nP + (r() - 0.5) * 0.2, R * (0.5 + r() * 0.3), pick(r, lig), R * (0.09 + r() * 0.05), (r() - 0.5) * 0.3]);
+          wrap(X(hx), R * 1.6 * ppm + 2, xx => {
+            c.save(); c.translate(xx, Y(hz)); c.rotate(tilt); c.scale(sx, 1);
+            const q = ppm;
+            for (const [a, Lp, col, wp, rot] of pet) {
+              c.save(); c.rotate(a); c.fillStyle = col; c.beginPath(); c.ellipse(R * 0.62 * q + Lp * q * 0.5, 0, Lp * q * 0.5, wp * q, rot, 0, 6.2832); c.fill(); c.restore();
+            }
+            const g = c.createRadialGradient(-R * 0.15 * q, -R * 0.15 * q, R * 0.05 * q, 0, 0, R * 0.66 * q);
+            g.addColorStop(0, "#6b4a1e"); g.addColorStop(0.6, "#4a3114"); g.addColorStop(1, "#33220e");
+            c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 0.66 * q, 0, 6.2832); c.fill();
+            c.restore();
+          });
+        }
       }
     },
     sorgo() {
