@@ -1,10 +1,10 @@
-import { HOME_VIEW, state } from "../core/state.js?v=20261230";
-import { applyOpacity } from "../map/layers.js?v=20261230";
-import { setScenario } from "../map/scenario.js?v=20261230";
-import { map } from "../map/style.js?v=20261230";
-import { quality, setQuality } from "../core/quality.js?v=20261230";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261230";
-import { armarQualityDD } from "./quality-dd.js?v=20261230";
+import { HOME_VIEW, state } from "../core/state.js?v=20261231";
+import { applyOpacity } from "../map/layers.js?v=20261231";
+import { setScenario } from "../map/scenario.js?v=20261231";
+import { map } from "../map/style.js?v=20261231";
+import { quality, setQuality } from "../core/quality.js?v=20261231";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261231";
+import { armarQualityDD } from "./quality-dd.js?v=20261231";
 
 /* ---------- Selector de calidad (P-7): hoy sin efectos visibles ---------- */
 const qualitySel = document.getElementById("quality-select");

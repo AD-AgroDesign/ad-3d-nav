@@ -8,13 +8,13 @@
      - "Mostrar capa": interruptor (patrón de ui/relief-ui.js: button[role=switch][aria-checked]).
      - Leyenda por banda con las hectáreas del escenario visible e indicador que compara SIEMPRE los dos escenarios (hoy → con diseño).
    Se puede prender junto con el simulador: las capas se apilan (decisión del dueño). */
-import { BIODIV } from "../core/config.js?v=20261230";
-import { on } from "../core/events.js?v=20261230";
-import { state } from "../core/state.js?v=20261230";
-import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo, setBiodivRotulos } from "../biodiv/state.js?v=20261230";
-import { map } from "../map/style.js?v=20261230";
-import { capaRotulos } from "./rotulos-mapa.js?v=20261230";
-import { registrarPanel } from "./paneles-ui.js?v=20261230";
+import { BIODIV } from "../core/config.js?v=20261231";
+import { on } from "../core/events.js?v=20261231";
+import { state } from "../core/state.js?v=20261231";
+import { biodiv, setBiodiv, setBiodivOpacity, setBiodivModo, setBiodivRotulos } from "../biodiv/state.js?v=20261231";
+import { map } from "../map/style.js?v=20261231";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261231";
+import { registrarPanel } from "./paneles-ui.js?v=20261231";
 
 const TXT_CALC = "Calculando distancias…";
 const NOTA = "Ilustrativo · no es un estudio de biodiversidad. Muestra qué tan lejos queda cada parte del lote de corredores y " +
