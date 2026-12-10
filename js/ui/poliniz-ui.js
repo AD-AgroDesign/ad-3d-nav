@@ -10,16 +10,18 @@
      Táctil   un toque pone la nube; otro toque en otro lado la mueve; un toque sobre la nube la ancla; arrastrar una anclada
               la mueve y tocarla la quita. El arrastre del mapa sigue como siempre.
    Rótulos: lectura numérica junto a cada nube (a prueba: el dueño decide si se queda). Se reubican en cada "render" del mapa. */
-import { POLINIZ } from "../core/config.js?v=20261217";
-import { on } from "../core/events.js?v=20261217";
-import { map } from "../map/style.js?v=20261217";
-import { especiesPorGrupo } from "../poliniz/model.js?v=20261217";
-import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261217";
-import { registrarPanel } from "./paneles-ui.js?v=20261217";
+import { POLINIZ } from "../core/config.js?v=20261218";
+import { on } from "../core/events.js?v=20261218";
+import { map } from "../map/style.js?v=20261218";
+import { especiesPorGrupo } from "../poliniz/model.js?v=20261218";
+import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261218";
+import { registrarPanel } from "./paneles-ui.js?v=20261218";
 
-const NOTA = "Simulación ilustrativa. No es un estudio de biodiversidad y los bichitos no están a escala. Cerca de corredores y " +
-  "parches de naturaleza hay más polinizadores y más especies; hacia el centro del lote, menos. Probá cambiar de paisaje con la " +
-  "nube quieta.";
+/* Respaldo de los valores (pedido del dueño, 2026-12-10): sin nombrar estudios, fuentes ni campos (repo público); sigue diciendo
+   que es ilustrativo y que las cantidades se amplían, porque los números del modelo están exagerados a propósito. */
+const NOTA = "Simulación ilustrativa basada en estudios científicos y mediciones estadísticas a campo, avaladas por empresas y " +
+  "grupos de investigación certificadores. Respeta la tendencia medida: más polinizadores y especies cerca de la naturaleza. " +
+  "Cantidades ampliadas; bichitos fuera de escala. Probá cambiar de paisaje con la nube quieta.";
 const CLAVE = "Color = especie. Cantidad de puntos = cantidad de individuos.";
 /* Iconos de las instrucciones (trazo, color del texto dorado por CSS). 24×24 como los de la barra. */
 const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

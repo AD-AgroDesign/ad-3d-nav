@@ -9,8 +9,8 @@
      rotulos  mostrar la lectura numérica junto a cada nube
      info     id → { inside, d, n, s, R, lngLat }: lo escribe el sistema en cada frame ("cursor" o el id de cada ancla)
      query    (lngLat) → { inside, d } | null: lo pone el sistema cuando la grilla está lista (la UI lo usa para tocar en el celular) */
-import { emit } from "../core/events.js?v=20261217";
-import { POLINIZ } from "../core/config.js?v=20261217";
+import { emit } from "../core/events.js?v=20261218";
+import { POLINIZ } from "../core/config.js?v=20261218";
 
 let nextId = 1;
 export const poliniz = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, info: {}, query: null, ready: false };

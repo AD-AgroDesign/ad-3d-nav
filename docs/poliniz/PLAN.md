@@ -16,7 +16,7 @@ No está a escala (ni los bichos ni su cantidad): la UI dice que es una simulaci
 ## Decisiones del dueño (2026-12-04)
 | Tema | Decisión |
 |---|---|
-| Fuente | No se menciona ningún estudio ni campo. Los números son orientativos y se exageran con fines estéticos. |
+| Fuente | No se menciona ningún estudio ni campo. Los números son orientativos y se exageran con fines estéticos. La nota del panel aclara (dueño, 2026-12-10) que los valores de referencia vienen de estudios científicos y mediciones estadísticas a campo avalados por empresas y grupos de investigación certificadores, sin nombrarlos, y que las cantidades están ampliadas. |
 | Estación | Sin estacionalidad: se toma el mejor caso (verano). |
 | Qué es naturaleza | La misma definición que "Impacto en la Producción": parches y corredores, leñosos y herbáceos (`BIODIV.sources`). |
 | Centro del lote | Más de ~250 m: ahí la curva llega a su piso y no se extrapola hacia cero. |
