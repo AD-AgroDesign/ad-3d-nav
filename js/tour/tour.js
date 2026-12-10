@@ -1,7 +1,7 @@
-import { featureCentroid } from "../core/geo.js?v=20261229";
-import { HOME_VIEW, state } from "../core/state.js?v=20261229";
-import { map } from "../map/style.js?v=20261229";
-import { RAZANTE_CAM, corridorCenterline, flyAlongPath, makeFlight } from "./flight.js?v=20261229";
+import { featureCentroid } from "../core/geo.js?v=20261230";
+import { HOME_VIEW, state } from "../core/state.js?v=20261230";
+import { map } from "../map/style.js?v=20261230";
+import { RAZANTE_CAM, corridorCenterline, flyAlongPath, makeFlight } from "./flight.js?v=20261230";
 
 /* ---------- Tour de dron (recorrido distinto en cada vuelo) ---------- */
 export function shuffled(arr) {
@@ -43,7 +43,7 @@ export function buildTourWaypoints() {
     const flight = makeFlight(p);
     /* La aproximación termina en la misma pose (centro/zoom/pitch/rumbo)
        en la que arranca el rasante: la transición no tiene salto */
-    wp.push({ center: flight.at(0), ...RAZANTE_CAM, bearing: flight.bearingAt(0), duration: 7000, msg: "Descendiendo al corredor" });
+    wp.push({ center: flight.at(0), ...RAZANTE_CAM, bearing: flight.bearingAt(0), flightStart: flight, duration: 7000, msg: "Descendiendo al corredor" });
     /* La duración sale del perfil de velocidad del vuelo (crucero + frenadas
        en curvas): así el tope de tasa de giro se respeta de verdad */
     wp.push({ flight, duration: Math.max(10000, Math.min(22000, flight.timeTotal * 1000)), msg: "Vuelo rasante siguiendo el corredor" });
@@ -83,7 +83,11 @@ export function nextTourStep() {
   } else {
     /* Ease-in-out: arranca y frena en velocidad cero, sin tirones;
        essential evita el salto instantáneo con "reducir movimiento" del SO */
-    map.easeTo({ ...wp, easing: t => t * t * (3 - 2 * t), essential: true });
+    /* La pose de llegada al rasante se calcula recién ahora (con el relieve y el lienzo vigentes): así coincide con el primer cuadro del
+       vuelo, que ya sale de la altitud estabilizada sobre la envolvente del relieve. */
+    const { flightStart, ...cam } = wp;
+    if (flightStart) { const { elev, ...pose } = flightStart.poseAt(0); Object.assign(cam, pose); }
+    map.easeTo({ ...cam, easing: t => t * t * (3 - 2 * t), essential: true });
     state.tour.timer = setTimeout(nextTourStep, wp.duration + 400);
   }
 }
