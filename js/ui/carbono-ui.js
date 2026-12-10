@@ -6,15 +6,15 @@
    una anclada la mueve; clic sobre una anclada la quita. Táctil: un toque pone la nube, otro la mueve, tocar la nube la ancla.
    Excluyente con polinizadores (las dos nubes siguen al mouse): prender uno apaga el otro.
    Rótulos: lectura numérica junto a cada nube y, con su interruptor (apagado de arranque), un rótulo fijo por tipo de ambiente. */
-import { CARBONO } from "../core/config.js?v=20261222";
-import { on } from "../core/events.js?v=20261222";
-import { state as appState } from "../core/state.js?v=20261222";
-import { map } from "../map/style.js?v=20261222";
-import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261222";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setRotulos } from "../carbono/state.js?v=20261222";
-import { cultivos } from "../cultivos/state.js?v=20261222";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261222";
-import { registrarPanel } from "./paneles-ui.js?v=20261222";
+import { CARBONO } from "../core/config.js?v=20261223";
+import { on } from "../core/events.js?v=20261223";
+import { state as appState } from "../core/state.js?v=20261223";
+import { map } from "../map/style.js?v=20261223";
+import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261223";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setRotulos } from "../carbono/state.js?v=20261223";
+import { cultivos } from "../cultivos/state.js?v=20261223";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261223";
+import { registrarPanel } from "./paneles-ui.js?v=20261223";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas son orientativas, de los primeros años, y las bolitas no " +
   "están a escala. El monte y las pasturas perennes atrapan carbono, sobre todo en el suelo; la agricultura continua lo pierde, y " +
