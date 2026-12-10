@@ -59,6 +59,28 @@ sueltas casi todas a lo largo de la hilera, tallos cortados y algún manchón de
 shader pasaron de 4 a `CFG.orden.length` (5); +1 textura (6,7 MB GPU con las cinco a 512²). En el simulador de carbono el barbecho es
 lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no mostrar textura.
 
+## Etapa 3 — bocetos de Sorgo, Camelina y alturas (pedido del equipo técnico, 2026-12-09)
+- **Sorgo** (granífero, panoja rojizo-bronce, hileras a 0,52 m) y **Camelina** (en flor, amarillo pálido sobre verde glauco, hileras
+  a 0,175 m): tile pintado como los demás y una opción más en el desplegable. Tasas de carbono **provisorias** (sorgo +0,25, camelina −0,1),
+  a confirmar con el equipo técnico. Las cadenas por cultivo del shader salen de `CULTIVOS.orden` (sumar un cultivo no toca el GLSL).
+- **Alturas** (solo con `?cultivoalt=1|2` y `?qa`/`?debug`; `h` por cultivo en `CULTIVOS.tipos`, diales en `CULTIVOS.alturas`):
+  - Opción 1: el dosel sube a 0,88·h y cada lote lleva una pared en el contorno con el cultivo dibujado de costado (tile de canvas con
+    alfa recortado: panojas y capítulos asoman). Cambiar de cultivo sigue siendo un uniform. Costo medido: +1 draw, +2 500 triángulos.
+  - Opción 1 + 2: además, tarjetas cruzadas con el dibujo de costado cerca de la cámara (debajo de 260 m, radio 90 m en Alta).
+    Costo: +1 draw por cultivo visible, ~6 800 plantas, +55 000 triángulos. De lejos se ve como una mancha circular más clara.
+- Alturas usadas: soja 0,8 · maíz 2,3 · trigo 0,9 · girasol 1,8 · sorgo 1,4 · camelina 0,7 · barbecho 0,12 m.
+- Pendiente de decidir con las alturas: el dosel elevado escribe profundidad y tapa lo que va sobre el suelo del lote (el agua del
+  simulador de escorrentía, por ejemplo). Salida posible: bajar el dosel al suelo mientras esas capas están prendidas.
+- **Decisión del dueño (2026-12-09): opción 1 a escala real**, a staging con la versión 20261218. Las plantas cercanas (opción 2) se
+  descartaron. El dosel y las paredes bajan al suelo mientras el simulador de escorrentía está prendido (`uAltK`, evento `"runoff"`);
+  con polinizadores y carbono las alturas quedan. El dosel no escribe profundidad (los aros y bichos de esos simuladores, al ras del
+  suelo, quedaban tapados): las paredes se dibujan antes y escriben profundidad, así el dosel vecino tapa su pie. `?cultivoalt=0`
+  (solo QA) arranca sin alturas, para comparar. El desplegable con 8 opciones se abre hacia el lado con más lugar y, si no entra, se
+  desplaza por dentro (no estira el panel). Entrega: `entrega/hoja_alturas_antes_despues.jpg`; QA `dev/qa/cultivos_combos.mjs`.
+- Hojas: `bocetos/hoja_sorgo_camelina.jpg` (cada cultivo de costado a la misma escala y desde arriba; sorgo y camelina en el visor),
+  `bocetos/hoja_alturas_maiz.jpg` y `bocetos/hoja_alturas_sorgo.jpg` (sin alturas · opción 1 · opción 1 + 2, mirando el borde de cada
+  macroambiente a ~120 m y ~25 m). Capturas: `dev/qa/cultivos_alturas.mjs`. Consola limpia en todas.
+
 ## Archivos
 - `js/cultivos/state.js` — estado `{ asignado, zonas }` y evento `"cultivos"` (agregado a `EVENTS`).
 - `js/render/systems/cultivos.js` — malla, tiles pintados y shader. Registrado en `render/host.js`.
@@ -79,3 +101,12 @@ lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no
 
 Hojas: `bocetos/hoja_comparativa.jpg` (cada cultivo, rasante y cerca, V1 · V2 · V3), `bocetos/hoja_V1.jpg`, `hoja_V2.jpg`, `hoja_V3.jpg`
 (media, cerca y rasante por cultivo) y `bocetos/hoja_general.jpg` (vista general y referencia sin cultivos).
+
+## Rótulos (2026-12-09, pedido del dueño)
+Conmutador "Rótulos de cultivos" en el panel de cultivos y "Rótulos de bandas" en Impacto en la Producción, como los "Rótulos de
+ambientes" del simulador de carbono. Apagados al arrancar. Son HTML sobre el mapa (`js/ui/rotulos-mapa.js`): esquivan pisarse entre sí
+y con los de carbono; si dos capas chocan, manda la del panel abierto.
+- Cultivos: nombre del cultivo en el punto más adentro de cada lote del macroambiente (lotes de menos de 2 ha o del 20 % del mayor no
+  llevan; tope 6 por macroambiente). Se calcula en `build()` sin triangular. Solo en el Paisaje Multifuncional.
+- Bandas: rango de la banda en los lugares más holgados de cada banda (una pasada de chaflán sobre la grilla de distancia, un candidato
+  por bloque de 300 m, separación 450 m, tope 8 por banda). Campo sintético: ~40 ms por escenario, dentro del cálculo de la capa.

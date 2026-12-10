@@ -17,16 +17,16 @@
    las sombras de los árboles se ven a través de la capa. Con relieve lleva una pre-pasada de profundidad (ver makeDepthMaterial).
    Sin animación: no pide repintado en reposo (solo un triggerRepaint al prender/apagar). */
 import * as THREE from "three";
-import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261218";
-import { on } from "../../core/events.js?v=20261218";
-import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261218";
-import { map } from "../../map/style.js?v=20261218";
-import { uniforms } from "../lighting.js?v=20261218";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261218";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261218";
-import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261218";
-import { distanceField } from "../../biodiv/distance.js?v=20261218";
-import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261218";
+import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261222";
+import { on } from "../../core/events.js?v=20261222";
+import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261222";
+import { map } from "../../map/style.js?v=20261222";
+import { uniforms } from "../lighting.js?v=20261222";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261222";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261222";
+import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261222";
+import { distanceField } from "../../biodiv/distance.js?v=20261222";
+import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261222";
 
 const DBG = params.has("qa") || params.has("debug");
 /* Fundido propio por escenario: el del escenario SIN el factor de la "Opacidad del diseño" (scenarioFade ya lo trae; se divide por
@@ -181,6 +181,45 @@ function summarize(df) {
   };
 }
 
+/* Dónde van los rótulos de las bandas (conmutador "Rótulos de bandas" del panel). Una banda se reparte en muchas franjas y manchas,
+   así que lleva varios rótulos: en cada bloque de CFG.rotulos.bloqueM m se busca la celda más adentro de su banda (distancia de
+   chaflán hasta el borde de la banda o del lote) y después se eligen, de la más holgada a la más justa, las que tengan al menos
+   CFG.rotulos.minR m de holgura y queden a más de CFG.rotulos.sepM m de otro rótulo de la misma banda (tope CFG.rotulos.max por
+   banda). En pantalla, ui/biodiv-ui.js descarta los que se pisan. Una sola pasada de chaflán para todas las bandas. */
+function etiquetasBandas(df, ctx) {
+  const R = CFG.rotulos, { W, H, c, x0, z0, dist, target } = df, nb = CFG.bands.length;
+  const band = new Uint8Array(W * H).fill(255);
+  for (let k = 0; k < band.length; k++) {
+    if (!target[k]) continue;
+    let b = 0; while (b < nb && dist[k] >= CFG.bands[b]) b++;
+    band[k] = b;
+  }
+  const d = new Float32Array(W * H);
+  for (let k = 0; k < d.length; k++) d[k] = band[k] === 255 ? 0 : 1e9;
+  const at = (i, j, b) => (i < 0 || j < 0 || i >= W || j >= H || band[j * W + i] !== b) ? 0 : d[j * W + i];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i, b = band[k]; if (b === 255) continue;
+    d[k] = Math.min(d[k], at(i - 1, j, b) + 3, at(i, j - 1, b) + 3, at(i - 1, j - 1, b) + 4, at(i + 1, j - 1, b) + 4);
+  }
+  const B = Math.max(4, Math.round(R.bloqueM / c)), bw = Math.ceil(W / B), cand = new Map();   // (bloque, banda) → mejor celda
+  for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) {
+    const k = j * W + i, b = band[k]; if (b === 255) continue;
+    d[k] = Math.min(d[k], at(i + 1, j, b) + 3, at(i, j + 1, b) + 3, at(i + 1, j + 1, b) + 4, at(i - 1, j + 1, b) + 4);
+    const id = ((Math.floor(j / B) * bw + Math.floor(i / B)) * 8) + b, m = cand.get(id);
+    if (!m || d[k] > m.d) cand.set(id, { b, d: d[k], i, j });
+  }
+  const minD = R.minR / c * 3, sep2 = R.sepM * R.sepM, out = [], porBanda = new Array(nb + 1).fill(0);
+  const lista = [...cand.values()].filter(q => q.d >= minD).sort((p, q) => q.d - p.d);
+  for (const q of lista) {
+    if (porBanda[q.b] >= R.max) continue;
+    const x = x0 + (q.i + 0.5) * c, z = z0 + (q.j + 0.5) * c;
+    if (out.some(o => o.band === q.b && (o.x - x) ** 2 + (o.z - z) ** 2 < sep2)) continue;
+    porBanda[q.b]++;
+    out.push({ band: q.b, x, z });
+  }
+  return out.map(o => ({ band: o.band, lngLat: ctx.toLngLat(o.x, o.z) }));
+}
+
 function buildAll() {
   if (built || !ctx0) return;
   built = true;
@@ -192,7 +231,8 @@ function buildAll() {
     const s = S[key], tk = performance.now();
     const targets = polysOf(ctx, s.data, CFG.targets), sources = polysOf(ctx, s.data, CFG.sources);
     const df = distanceField({ sources, targets, cell: CFG.cell, maxCells: CFG.maxCells, bands: CFG.bands });
-    result[key] = df ? summarize(df) : { ha: 0, pctRef: 0, hasSources: false, cell: CFG.cell, bands: [] };
+    result[key] = df ? summarize(df) : { ha: 0, pctRef: 0, hasSources: false, cell: CFG.cell, bands: [], etiquetas: [] };
+    if (df) { const te = performance.now(); result[key].etiquetas = df.targetCells && df.hasSources ? etiquetasBandas(df, ctx) : []; result[key].etqMs = Math.round(performance.now() - te); }
     if (!df || !df.targetCells) { s.info = { tris: 0, ms: Math.round(performance.now() - tk) }; continue; }
     const tdk = performance.now();
     const px = new Uint8Array(df.W * df.H);
