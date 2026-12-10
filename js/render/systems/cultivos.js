@@ -19,20 +19,20 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261227";
-import { on } from "../../core/events.js?v=20261227";
-import { mulberry32 } from "../../core/geo.js?v=20261227";
-import { quality } from "../../core/quality.js?v=20261227";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261227";
-import { map } from "../../map/style.js?v=20261227";
-import { uniforms } from "../lighting.js?v=20261227";
-import { idleDriver } from "../idle.js?v=20261227";
-import { chainShader } from "./chunks.js?v=20261227";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261227";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261227";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261227";
-import { getState as runoffState } from "../../hydro/state.js?v=20261227";
-import { areaAnillo, puntoInterior } from "../../carbono/model.js?v=20261227";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261228";
+import { on } from "../../core/events.js?v=20261228";
+import { mulberry32 } from "../../core/geo.js?v=20261228";
+import { quality } from "../../core/quality.js?v=20261228";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261228";
+import { map } from "../../map/style.js?v=20261228";
+import { uniforms } from "../lighting.js?v=20261228";
+import { idleDriver } from "../idle.js?v=20261228";
+import { chainShader } from "./chunks.js?v=20261228";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261228";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261228";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261228";
+import { getState as runoffState } from "../../hydro/state.js?v=20261228";
+import { areaAnillo, puntoInterior } from "../../carbono/model.js?v=20261228";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays

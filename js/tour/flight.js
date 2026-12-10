@@ -1,5 +1,5 @@
-import { state } from "../core/state.js?v=20261227";
-import { map } from "../map/style.js?v=20261227";
+import { state } from "../core/state.js?v=20261228";
+import { map } from "../map/style.js?v=20261228";
 
 /* Eje central aproximado de un corredor (polígono alargado): vértices del
    anillo exterior proyectados sobre el eje principal (PCA) y promediados

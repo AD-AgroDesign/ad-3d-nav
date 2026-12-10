@@ -831,7 +831,7 @@ export const CARBONO = {
       helice: 0.14             // × R · radio del remolino de los que bajan
     },
     nube: {
-      intentosPorSeg: 7,       // por nube; prospera con (pérdida / refEm)^0,5 y nace un cúmulo de 1 a `porCumulo` copos
+      intentosPorSeg: 13,      // por nube (con la vida más corta, más nacimientos: la nube quieta se llena igual); prospera con (pérdida / refEm)^0,5 y nace un cúmulo de 1 a `porCumulo` copos
       porCumulo: 3,
       maxPorNube: 40,          // copos como máximo dentro de una nube quieta (la nube "se llena" y para)
       max: 500,                // tope de copos vivos (todas las nubes)
@@ -839,8 +839,8 @@ export const CARBONO = {
       subida: 0.6,             // × R · suben desde más abajo mientras se forman
       formacionS: 4,           // s · lo que tarda un copo en formarse (crece y sube)
       copo: [0.32, 0.62],      // × R · radio del copo
-      vida: [16, 24],          // s · vida de cada copo (dueño 2026-12-10: que se esfume más rápido; antes 32–48)
-      deshacer: 5,             // s · los últimos segundos de su vida se va deshaciendo
+      vida: [10, 16],          // s · vida de cada copo (dueño 2026-12-10: que se esfume más rápido; antes 32–48, después 16–24)
+      deshacer: 4,             // s · los últimos segundos de su vida se va deshaciendo (con 4 s de formación, al copo más corto le quedan 2 s pleno)
       viento: [0.022, 0.009],  // × R por segundo · deriva de los copos (la nube que quedó atrás se aleja)
       alfa: 0.78,
       cerca: [120, 420]        // m · el copo se desvanece hacia la cámara (de cerca no es una pared gris)

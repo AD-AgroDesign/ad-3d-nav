@@ -17,16 +17,16 @@
    las sombras de los árboles se ven a través de la capa. Con relieve lleva una pre-pasada de profundidad (ver makeDepthMaterial).
    Sin animación: no pide repintado en reposo (solo un triggerRepaint al prender/apagar). */
 import * as THREE from "three";
-import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261227";
-import { on } from "../../core/events.js?v=20261227";
-import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261227";
-import { map } from "../../map/style.js?v=20261227";
-import { uniforms } from "../lighting.js?v=20261227";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261227";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261227";
-import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261227";
-import { distanceField } from "../../biodiv/distance.js?v=20261227";
-import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261227";
+import { A4_GROUND, BIODIV as CFG } from "../../core/config.js?v=20261228";
+import { on } from "../../core/events.js?v=20261228";
+import { HOME_VIEW, params, state as appState } from "../../core/state.js?v=20261228";
+import { map } from "../../map/style.js?v=20261228";
+import { uniforms } from "../lighting.js?v=20261228";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261228";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261228";
+import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261228";
+import { distanceField } from "../../biodiv/distance.js?v=20261228";
+import { biodiv, setBiodivResult } from "../../biodiv/state.js?v=20261228";
 
 const DBG = params.has("qa") || params.has("debug");
 /* Fundido propio por escenario: el del escenario SIN el factor de la "Opacidad del diseño" (scenarioFade ya lo trae; se divide por
