@@ -86,7 +86,7 @@ export function nextTourStep() {
     /* La pose de llegada al rasante se calcula recién ahora (con el relieve y el lienzo vigentes): así coincide con el primer cuadro del
        vuelo, que ya sale de la altitud estabilizada sobre la envolvente del relieve. */
     const { flightStart, ...cam } = wp;
-    if (flightStart) { const { elev, ...pose } = flightStart.poseAt(0); Object.assign(cam, pose); }
+    if (flightStart) { const { elev, A, hAlt, ...pose } = flightStart.poseAt(0); Object.assign(cam, pose); }
     map.easeTo({ ...cam, easing: t => t * t * (3 - 2 * t), essential: true });
     state.tour.timer = setTimeout(nextTourStep, wp.duration + 400);
   }
