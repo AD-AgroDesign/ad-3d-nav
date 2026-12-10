@@ -6,15 +6,15 @@
    una anclada la mueve; clic sobre una anclada la quita. Táctil: un toque pone la nube, otro la mueve, tocar la nube la ancla.
    Excluyente con polinizadores (las dos nubes siguen al mouse): prender uno apaga el otro.
    Rótulos: lectura numérica junto a cada nube y, con su interruptor (apagado de arranque), un rótulo fijo por tipo de ambiente. */
-import { CARBONO } from "../core/config.js?v=20261224";
-import { on } from "../core/events.js?v=20261224";
-import { state as appState } from "../core/state.js?v=20261224";
-import { map } from "../map/style.js?v=20261224";
-import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261224";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setRotulos } from "../carbono/state.js?v=20261224";
-import { cultivos } from "../cultivos/state.js?v=20261224";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261224";
-import { registrarPanel } from "./paneles-ui.js?v=20261224";
+import { CARBONO } from "../core/config.js?v=20261225";
+import { on } from "../core/events.js?v=20261225";
+import { state as appState } from "../core/state.js?v=20261225";
+import { map } from "../map/style.js?v=20261225";
+import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261225";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setRotulos } from "../carbono/state.js?v=20261225";
+import { cultivos } from "../cultivos/state.js?v=20261225";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261225";
+import { registrarPanel } from "./paneles-ui.js?v=20261225";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas son orientativas, de los primeros años, y las bolitas no " +
   "están a escala. El monte y las pasturas perennes atrapan carbono, sobre todo en el suelo; la agricultura continua lo pierde, y " +
@@ -32,17 +32,17 @@ const ICO = {
   arrastrar: SVG('<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
   quitar: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>')
 };
-const AYUDA_MOUSE = [
-  ["mover", "Mové el mouse sobre el campo: la nube te sigue."],
-  ["anclar", `Clic: deja una nube anclada (hasta ${CARBONO.maxAnclas}) para comparar ambientes.`],
-  ["arrastrar", "Arrastrá una nube anclada para moverla."],
-  ["quitar", "Clic sobre una nube anclada: la quita."]
+const AYUDA_MOUSE = [   // una línea cada una (dueño, 2026-12-10); mismos textos en polinizadores y carbono
+  ["mover", "Mové el mouse: la nube te sigue."],
+  ["anclar", `Clic: ancla una nube (hasta ${CARBONO.maxAnclas}).`],
+  ["arrastrar", "Arrastrá una anclada para moverla."],
+  ["quitar", "Clic sobre una anclada: la quita."]
 ];
 const AYUDA_TACTIL = [
-  ["tocar", "Tocá el campo para poner la nube; tocá en otro lugar para moverla."],
-  ["anclar", `Tocá la nube para anclarla (hasta ${CARBONO.maxAnclas}) y comparar ambientes.`],
-  ["arrastrar", "Arrastrá una nube anclada para moverla."],
-  ["quitar", "Tocá una nube anclada para quitarla."]
+  ["tocar", "Tocá el campo: pone o mueve la nube."],
+  ["anclar", `Tocá la nube: la ancla (hasta ${CARBONO.maxAnclas}).`],
+  ["arrastrar", "Arrastrá una anclada para moverla."],
+  ["quitar", "Tocá una anclada: la quita."]
 ];
 
 let btn, sw, cuerpo, estado, quitar, rotSw, ambSw, kpi, tasasUl, capa;

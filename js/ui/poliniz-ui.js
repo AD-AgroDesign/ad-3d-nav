@@ -10,12 +10,12 @@
      Táctil   un toque pone la nube; otro toque en otro lado la mueve; un toque sobre la nube la ancla; arrastrar una anclada
               la mueve y tocarla la quita. El arrastre del mapa sigue como siempre.
    Rótulos: lectura numérica junto a cada nube (a prueba: el dueño decide si se queda). Se reubican en cada "render" del mapa. */
-import { POLINIZ } from "../core/config.js?v=20261224";
-import { on } from "../core/events.js?v=20261224";
-import { map } from "../map/style.js?v=20261224";
-import { especiesPorGrupo } from "../poliniz/model.js?v=20261224";
-import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261224";
-import { registrarPanel } from "./paneles-ui.js?v=20261224";
+import { POLINIZ } from "../core/config.js?v=20261225";
+import { on } from "../core/events.js?v=20261225";
+import { map } from "../map/style.js?v=20261225";
+import { especiesPorGrupo } from "../poliniz/model.js?v=20261225";
+import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261225";
+import { registrarPanel } from "./paneles-ui.js?v=20261225";
 
 /* Respaldo de los valores (pedido del dueño, 2026-12-10): sin nombrar estudios, fuentes ni campos (repo público); sigue diciendo
    que es ilustrativo y que las cantidades se amplían, porque los números del modelo están exagerados a propósito. */
@@ -35,17 +35,17 @@ const ICO = {
   arrastrar: SVG('<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
   quitar: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>')
 };
-const AYUDA_MOUSE = [
-  ["mover", "Mové el mouse sobre el campo: la nube te sigue."],
-  ["anclar", `Clic: deja una nube anclada (hasta ${POLINIZ.maxAnclas}).`],
-  ["arrastrar", "Arrastrá una nube anclada para moverla."],
-  ["quitar", "Clic sobre una nube anclada: la quita."]
+const AYUDA_MOUSE = [   // una línea cada una (dueño, 2026-12-10); mismos textos en polinizadores y carbono
+  ["mover", "Mové el mouse: la nube te sigue."],
+  ["anclar", `Clic: ancla una nube (hasta ${POLINIZ.maxAnclas}).`],
+  ["arrastrar", "Arrastrá una anclada para moverla."],
+  ["quitar", "Clic sobre una anclada: la quita."]
 ];
 const AYUDA_TACTIL = [
-  ["tocar", "Tocá el campo para poner la nube; tocá en otro lugar para moverla."],
-  ["anclar", `Tocá la nube para anclarla (hasta ${POLINIZ.maxAnclas}).`],
-  ["arrastrar", "Arrastrá una nube anclada para moverla."],
-  ["quitar", "Tocá una nube anclada para quitarla."]
+  ["tocar", "Tocá el campo: pone o mueve la nube."],
+  ["anclar", `Tocá la nube: la ancla (hasta ${POLINIZ.maxAnclas}).`],
+  ["arrastrar", "Arrastrá una anclada para moverla."],
+  ["quitar", "Tocá una anclada: la quita."]
 ];
 
 let btn, sw, cuerpo, estado, quitar, rotSw, capa;
