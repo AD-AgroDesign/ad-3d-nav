@@ -185,7 +185,7 @@ export function makeFlight(rawPath) {
     return envM[i - 1] + (envM[i] - envM[i - 1]) * f;
   };
   /* Pose de MapLibre para la distancia d y el rumbo dado (ver razantePose). */
-  const poseAt = (d, bearing = bearingAt(d)) => razantePose(at(d), bearing, envAt(d), kx, ky);
+  const poseAt = (d, bearing = bearingAt(d), dA = 0) => razantePose(at(d), bearing, envAt(d), kx, ky, dA);
   return { at, bearingAt, total, timeTotal, distAtTime, envAt, poseAt };
 }
 
@@ -209,13 +209,13 @@ const groundK = () => (terrain.active && terrain.hf && terrain.mesh ? terrain.k 
    Entonces se busca dónde el rayo central de la cámara toca el suelo (marcha + bisección) y se usa ese punto como centro, con el zoom
    que da exactamente esa distancia. La pose de cámara resultante es suave aunque el centro salte entre lomas (el centro no se ve).
    En llano (o con el relieve apagado) da exactamente RAZANTE_CAM. */
-export function razantePose(target, bearing, env, kx, ky) {
+export function razantePose(target, bearing, env, kx, ky, dA = 0) {
   const lat = target[1];
   if (!kx) { kx = 111320 * Math.cos(lat * Math.PI / 180); ky = 110540; }
   const { p, ctdPx, hAlt, hNom } = razanteGeom(lat);
   const k = groundK();
   const g = (lon, la) => (k ? heightAt(lon, la) * k : 0);
-  const A = k * env + hAlt;                                // altitud absoluta de la cámara (m)
+  const A = k * env + hAlt + dA;                           // altitud absoluta de la cámara (m); dA: empalme con la aproximación (flyAlongPath)
   const b = bearing * Math.PI / 180, ux = Math.sin(b), uy = Math.cos(b);
   const cx = target[0] - hNom * ux / kx, cy = target[1] - hNom * uy / ky;   // cámara (lon, lat)
   const tp = Math.tan(p);
@@ -234,7 +234,7 @@ export function razantePose(target, bearing, env, kx, ky) {
   const ctdM = Math.max(1, (A - elev) / Math.cos(p));
   let zoom = Math.log2(ctdPx * CIRC * Math.cos(center[1] * Math.PI / 180) / (512 * ctdM));
   zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), zoom));
-  return { center, zoom, pitch: RAZANTE_CAM.pitch, bearing, elev };
+  return { center, zoom, pitch: RAZANTE_CAM.pitch, bearing, elev, A, hAlt };
 }
 
 /* Aplica una pose de razantePose. OJO (MapLibre 4.7.1 vendorizado): todo easeTo con terreno deja map._elevationFreeze en true y solo lo
@@ -243,7 +243,7 @@ export function razantePose(target, bearing, env, kx, ky) {
    y se metía en cualquier loma que subiera: ese era el "dron bajo la superficie". Por eso la elevación del centro se fija acá, en el
    mismo transform que va a aplicar jumpTo (con la elevación descongelada MapLibre la recalcula igual: coincide con heightAt a ±0,05 m). */
 export function jumpToPose(pose) {
-  const { elev, ...cam } = pose;
+  const { elev, A, hAlt, ...cam } = pose;
   map.stop();   // jumpTo hace stop() al empezar: si eso cerrara una animación, el moveend descartaría el transform preparado abajo
   if (map.terrain && typeof map._getTransformForUpdate === "function") map._getTransformForUpdate().elevation = elev;
   map.jumpTo(cam);
@@ -256,6 +256,16 @@ export function jumpToPose(pose) {
 export function flyAlongPath(flight, duration, onDone) {
   const t0 = performance.now();
   let bear = flight.bearingAt(0), last = t0;
+  /* Empalme con la aproximación (2026-12-10, Mike: "pequeño salto antes de empezar el rasante" en Silesia y Chapadmalal). La aproximación
+     es un easeTo: durante él MapLibre congela la elevación del centro en un valor que calcula AL EMPEZAR (con las teselas DEM y el zoom de
+     ese momento), y al terminar la cámara queda unos metros más arriba o más abajo de lo planeado. El primer cuadro del rasante fijaba la
+     elevación correcta de golpe y la cámara saltaba esa diferencia. Ahora se mide la altitud REAL con la que terminó la aproximación y la
+     diferencia se absorbe en BLEND ms (smoothstep): mismo centro, zoom, pitch y rumbo, así que la posición horizontal ya coincide. */
+  const BLEND = 1500;
+  const p0 = flight.poseAt(0, bear);
+  let dA0 = map.transform.getCameraPosition().altitude - p0.A;
+  if (!Number.isFinite(dA0)) dA0 = 0;
+  dA0 = Math.max(-0.5 * p0.hAlt, Math.min(3 * p0.hAlt, dA0));   // nunca por debajo de media altura nominal sobre la envolvente
   const step = now => {
     if (!state.tour.running) return;
     const dt = Math.min(now - last, 100); last = now;
@@ -264,7 +274,8 @@ export function flyAlongPath(flight, duration, onDone) {
     const d = flight.distAtTime(flight.timeTotal * t * t * (3 - 2 * t));
     const delta = (((flight.bearingAt(d) - bear) % 360) + 540) % 360 - 180;
     bear += delta * (1 - Math.exp(-dt / 350));
-    jumpToPose(flight.poseAt(d, bear));
+    const u = Math.min(Math.max(0, now - t0) / BLEND, 1);
+    jumpToPose(flight.poseAt(d, bear, dA0 * (1 - u * u * (3 - 2 * u))));
     if (t < 1) state.tour.raf = requestAnimationFrame(step);
     else onDone();
   };
