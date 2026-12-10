@@ -11,7 +11,8 @@ import { on } from "../core/events.js?v=20261225";
 import { state as appState } from "../core/state.js?v=20261225";
 import { map } from "../map/style.js?v=20261225";
 import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261225";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setRotulos } from "../carbono/state.js?v=20261225";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setRotulos } from "../carbono/state.js?v=20261225";
+import { colorCss, normal } from "../carbono/paleta.js?v=20261225";
 import { cultivos } from "../cultivos/state.js?v=20261225";
 import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261225";
 import { registrarPanel } from "./paneles-ui.js?v=20261225";
@@ -21,6 +22,8 @@ const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas so
   "cada cultivo de los macroambientes cambia la cuenta. Probá cambiar de paisaje o de cultivo con la nube quieta.";
 const CLAVE = "Bolitas que caen y se hunden = carbono que el suelo atrapa. Bolitas que salen del suelo y se alejan = carbono que se " +
   "pierde. Más bolitas = más rápido.";
+const CLAVE_CONT = "Vectores que bajan al suelo = carbono que se atrapa; los que suben = carbono que se pierde. Más largos y más rápidos = " +
+  "más tasa. Sobre lo que pierde se va formando una nube de CO₂.";
 const UNI = "t CO₂e/ha·año";
 const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
@@ -65,12 +68,18 @@ function armar() {
     '<button type="button" id="carbono-sw" class="poliniz-sw" role="switch" aria-checked="false" aria-labelledby="carbono-label"><span class="poliniz-knob"></span></button></div>' +
     '<div id="carbono-cuerpo" hidden>' +
     '  <p id="carbono-estado" role="status" hidden></p>' +
+    '  <div id="carbono-seg" role="group" aria-label="Forma de mostrar el carbono">' +
+    '    <button type="button" class="carbono-modo" data-modo="bolitas">Modo bolitas</button>' +
+    '    <button type="button" class="carbono-modo" data-modo="continuo">Modo continuo</button>' +
+    '  </div>' +
+    '  <div id="carbono-degradado" hidden><div class="carbono-dg-barra"></div><div class="carbono-dg-marcas"></div>' +
+    '  <div class="carbono-dg-pie"><span>atrapa</span><span>pierde</span></div></div>' +
     '  <ul id="carbono-ayuda"></ul>' +
     '  <div id="carbono-kpi"></div>' +
     '  <h3>Tasa por ambiente <span class="carbono-uni">(' + UNI + ')</span></h3>' +
     '  <ul id="carbono-tasas"></ul>' +
     '  <p class="carbono-clave"></p>' +
-    '  <div class="poliniz-fila"><span id="carbono-rot-label">Mostrar lectura numérica</span>' +
+    '  <div class="poliniz-fila" id="carbono-rot-fila"><span id="carbono-rot-label">Mostrar lectura numérica</span>' +
     '  <button type="button" id="carbono-rot" class="poliniz-sw" role="switch" aria-checked="true" aria-labelledby="carbono-rot-label"><span class="poliniz-knob"></span></button></div>' +
     '  <div class="poliniz-fila carbono-fila2"><span id="carbono-amb-label">Rótulos de ambientes</span>' +
     '  <button type="button" id="carbono-amb" class="poliniz-sw" role="switch" aria-checked="false" aria-labelledby="carbono-amb-label"><span class="poliniz-knob"></span></button></div>' +
@@ -95,6 +104,7 @@ function armar() {
   rotSw.addEventListener("click", () => setRotulos(!carbono.rotulos));
   ambSw.addEventListener("click", () => setAmbientes(!carbono.ambientes));
   quitar.addEventListener("click", () => clearAnchors());
+  for (const b of sec.querySelectorAll(".carbono-modo")) b.addEventListener("click", () => setModo(b.dataset.modo));
   panel.append(sec);
   btn = document.getElementById("btn-carbono");
   registrarPanel(panel, { boton: btn, cerrar: document.getElementById("carbono-panel-close") });
@@ -102,6 +112,20 @@ function armar() {
   capa.id = "carbono-rotulos";
   (document.getElementById("map") || document.body).appendChild(capa);
   pintar();
+}
+
+/* Barra del modo continuo: la misma paleta que el shader (carbono/paleta.js), de +refCap (verde) a −refEm (rojo), con marcas en tasas
+   redondas. La escala no es lineal (s = signo·(|tasa|/ref)^exp): las marcas se ubican con la misma cuenta. */
+function pintarDegradado() {
+  const dg = document.getElementById("carbono-degradado"), cc = CARBONO.continuo, v = carbono.variante;
+  if (dg.dataset.v === v) return;
+  dg.dataset.v = v;
+  const pos = r => (1 - normal(cc, r)) / 2 * 100;   // +ref → 0 %, 0 → 50 %, −ref → 100 %
+  const paradas = [];
+  for (let i = 0; i <= 24; i++) { const s = 1 - i / 12; paradas.push(`${colorCss(s, v)} ${(i / 24 * 100).toFixed(1)}%`); }
+  dg.querySelector(".carbono-dg-barra").style.background = `linear-gradient(90deg, ${paradas.join(", ")})`;
+  dg.querySelector(".carbono-dg-marcas").innerHTML = [7.3, 3.3, 1, 0, -1, -2.2]
+    .map(r => `<span style="left:${pos(r).toFixed(1)}%">${r > 0 ? "+" : r < 0 ? "−" : ""}${String(Math.abs(r)).replace(".", ",")}</span>`).join("");
 }
 
 /* Tarjeta del balance de todo el campo, en los dos paisajes (el visible resaltado). */
@@ -137,6 +161,14 @@ function pintar() {
   ambSw.setAttribute("aria-checked", String(carbono.ambientes));
   if (btn) btn.classList.toggle("carbono-prendido", carbono.on);
   cuerpo.hidden = !carbono.on;
+  const cont = carbono.modo === "continuo";
+  for (const b of document.querySelectorAll("#carbono-seg .carbono-modo")) b.setAttribute("aria-pressed", String(b.dataset.modo === carbono.modo));
+  document.getElementById("carbono-degradado").hidden = !cont;
+  document.getElementById("carbono-ayuda").hidden = cont;
+  document.getElementById("carbono-rot-fila").hidden = cont;
+  quitar.hidden = cont;
+  document.querySelector("#carbono-section .carbono-clave").textContent = cont ? CLAVE_CONT : CLAVE;
+  pintarDegradado();
   const calc = carbono.status === "calculando";
   estado.hidden = !calc; estado.textContent = calc ? "Calculando ambientes del campo…" : "";
   const ay = document.getElementById("carbono-ayuda"), modo = tactil ? "tactil" : "mouse";
@@ -176,6 +208,7 @@ function anclaEn(pt) {
 const repintar = () => map && map.triggerRepaint();
 
 /* ---------- interacción (calcada de polinizadores) ---------- */
+const nubes = () => carbono.on && carbono.modo !== "continuo";   // en el modo continuo el mouse no pone nubes
 function armarEventos() {
   if (!map) return;
   const cv = map.getCanvas();
@@ -184,17 +217,17 @@ function armarEventos() {
   map.getCanvasContainer().addEventListener("touchstart", () => tipo(true), { capture: true, passive: true });
 
   map.on("mousemove", e => {
-    if (!carbono.on || tactil) return;
+    if (!nubes() || tactil) return;
     if (drag) { drag.moved = drag.moved || Math.hypot(e.point.x - drag.x, e.point.y - drag.y) > 4; moveAnchor(drag.id, ll(e)); repintar(); return; }
     const id = anclaEn(e.point);
     setCursor(id ? null : ll(e));
     cv.style.cursor = id ? "grab" : "";
     repintar();
   });
-  cv.addEventListener("mouseleave", () => { if (carbono.on && !drag && !tactil) { setCursor(null); repintar(); } });
+  cv.addEventListener("mouseleave", () => { if (nubes() && !drag && !tactil) { setCursor(null); repintar(); } });
 
   map.on("mousedown", e => {
-    if (!carbono.on || e.originalEvent.button !== 0) return;
+    if (!nubes() || e.originalEvent.button !== 0) return;
     const id = anclaEn(e.point);
     if (!id) return;
     e.preventDefault();
@@ -208,7 +241,7 @@ function armarEventos() {
   });
 
   map.on("touchstart", e => {
-    if (!carbono.on || (e.points && e.points.length !== 1)) return;
+    if (!nubes() || (e.points && e.points.length !== 1)) return;
     const id = anclaEn(e.point);
     if (!id) return;
     e.preventDefault();
@@ -227,7 +260,7 @@ function armarEventos() {
   });
 
   map.on("click", e => {
-    if (!carbono.on) return;
+    if (!nubes()) return;
     if (suprimirClic) { suprimirClic = false; return; }
     if (anclaEn(e.point)) return;
     const q = carbono.query ? carbono.query(ll(e)) : null;
@@ -257,7 +290,7 @@ function rotulos() {
   if (!capa) return;
   const vivos = new Set(), key = appState.scenario;
   const puestos = [];   // rectángulos ya ocupados (px): las nubes primero, los ambientes los esquivan
-  if (carbono.on && carbono.rotulos) {
+  if (nubes() && carbono.rotulos) {
     for (const id in carbono.info) {
       const inf = carbono.info[id];
       if (!inf.visible || (drag && drag.id === id)) continue;

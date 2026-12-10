@@ -36,6 +36,7 @@ import biodiv from "./systems/biodiv.js?v=20261225";   // Biodiversidad (fase A)
 import cultivos from "./systems/cultivos.js?v=20261225";   // Simulador de cultivos: vacío hasta que se asigna el primer cultivo
 import poliniz from "./systems/poliniz.js?v=20261225";   // Simulador de polinizadores: vacío hasta que se prende
 import carbono from "./systems/carbono.js?v=20261225";   // Simulador de carbono: vacío hasta que se prende
+import carbonoContinuo from "./systems/carbono-continuo.js?v=20261225";   // Carbono, modo continuo: vacío hasta que se elige
 
 const SCENARIOS = ["inicial", "multi"];
 
@@ -230,3 +231,4 @@ host.register(cultivos);   // Simulador de cultivos (su orden de dibujo lo fija 
 host.register(biodiv);   // Biodiversidad: al final (su orden de dibujo lo fija renderOrder, no el registro)
 host.register(poliniz);   // Polinizadores: su malla vive en la escena (no en los grupos por escenario); orden de dibujo por renderOrder
 host.register(carbono);   // Carbono: su malla vive en la escena, como la de polinizadores
+host.register(carbonoContinuo);   // Carbono, modo continuo (mapa, vectores y nube de CO₂): sus mallas viven en la escena

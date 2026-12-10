@@ -330,7 +330,8 @@ function updateSwarm(sw, now, dt, key) {
 function syncSwarms() {
   let cur = swarms.get("cursor");
   if (!cur) { cur = newSwarm("cursor"); swarms.set("cursor", cur); }
-  cur.want = carbono.on && !!carbono.cursor;
+  const bol = carbono.on && carbono.modo !== "continuo";   // en el modo continuo no hay nubes que sigan al mouse
+  cur.want = bol && !!carbono.cursor;
   if (cur.want) cur.lngLat = carbono.cursor.lngLat;
   const ids = new Set(carbono.anchors.map(a => a.id));
   for (const a of carbono.anchors) {
@@ -346,7 +347,7 @@ function syncSwarms() {
       }
       if (!sw) { sw = newSwarm(a.id); swarms.set(a.id, sw); }
     }
-    sw.want = carbono.on; sw.lngLat = a.lngLat;
+    sw.want = bol; sw.lngLat = a.lngLat;
   }
   for (const [id, sw] of swarms) if (id !== "cursor" && !ids.has(id)) sw.want = false;
 }
@@ -433,6 +434,12 @@ export default {
 
   stats() { return built ? { carbono: { bolitas: carbono.count || 0, nubes: swarms.size, gridMs: carbono.ms } } : {}; }
 };
+
+/* Modo continuo (carbono-continuo.js): la grilla de ambientes y las tasas del paisaje, sin copiar. `ver` cambia con los cultivos. */
+export function carbonoDatos(key) {
+  if (!built) { buildGrids(); }
+  return { g: GRID[key] || null, T: RATE[key] || null, ver: rateVer, ctx: ctx0, scene: scene0 };
+}
 
 /* QA: semilla fija del azar de las bolitas (capturas repetibles). */
 export function carbonoSeed(s) { seed = s >>> 0; }

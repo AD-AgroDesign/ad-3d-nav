@@ -804,6 +804,40 @@ export const CARBONO = {
   muestras: 61,                // puntos dentro de la nube para su tasa media y el ambiente que más ocupa (rótulo)
   maxAnclas: 3,
   maxBolitas: 1600,            // tope de instancias (todas las nubes)
-  renderOrder: 6
+  renderOrder: 6,
+  /* Modo continuo (render/systems/carbono-continuo.js, PROPUESTA en bocetos: variantes A y B, ?carbonovar=a|b solo para comparar).
+     Todo el campo a la vez: mapa de color de la tasa sobre el suelo, vectores animados (bajan = atrapa, suben = pierde; más largos y
+     más rápidos con más tasa) y, sobre lo que pierde, una nube de CO₂ que se forma de a poco. ILUSTRATIVO: alturas y nube sin escala. */
+  continuo: {
+    refCap: 7.3, refEm: 2.2,   // t CO₂e/ha·año de color pleno (verde / rojo): la emisión llega antes al rojo para que el lote agrícola se lea
+    expColor: 0.5,             // s = signo · (|tasa| / ref)^exp (levanta las tasas chicas)
+    celdaTex: 8,               // m · celda de la textura de datos (la grilla de ambientes se promedia)
+    desenfoqueM: [14, 22],     // m · radio del difuminado del color en los bordes de ambiente [A, B]
+    mallaM: 12,                // m · paso de la malla del suelo
+    opacidad: [0.62, 0.55],    // del mapa de color [A, B]
+    lift: 0.4, liftDist: 0.002, liftDesdeM: 600,   // mismo criterio que el mapa de velocidad de escorrentía
+    vectores: {
+      porHa: 9,                // vectores por hectárea con intercambio (tope `max`)
+      max: 9000,
+      alto: [45, 130],         // m · altura de la columna según |tasa| (mín, máx)
+      largo: [18, 75],         // m · largo del vector según |tasa|
+      vel: [12, 38],           // m/s visuales según |tasa|
+      anchoPx: [1.6, 3.2],
+      alfa: 0.9,
+      viento: [26, 11],        // m de deriva arriba de la columna (B: las que suben se doblan con el viento)
+      helice: 11               // m · radio del remolino de las que bajan (B)
+    },
+    nube: {
+      alto: [150, 185],        // m sobre el suelo (A: dos láminas; B: rango de los copos), arriba de los vectores
+      formacionS: 28,          // s hasta la nube completa (1 − e^(−t/τ) con τ = formacionS/3)
+      desenfoqueM: 70,         // m · difuminado de la máscara de emisión
+      copos: 700,              // B: copos (billboards) como máximo, en cúmulos de `porCumulo`
+      porCumulo: 9,
+      copoM: [45, 110],        // B: radio de cada copo
+      alfa: [0.8, 0.78],       // [A, B]
+      cerca: [180, 520],       // m · la nube se desvanece hacia la cámara (de cerca no es una pared gris)
+      viento: [1.8, 0.8]       // m/s · deriva lenta de la textura de la nube
+    }
+  }
 };
 /* === CARBONO: fin === */
