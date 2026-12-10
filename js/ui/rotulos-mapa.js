@@ -5,7 +5,7 @@
    carbono no se muestran. Prioridad de una capa: la de su panel si está abierto (lo que el usuario está mirando manda), si no la base.
      const capa = capaRotulos("cultivos-rotulos", { base: 1, panel: "cultivos-panel" });
      capa.poner([{ id, lngLat, html, clase }]) */
-import { map } from "../map/style.js?v=20261226";
+import { map } from "../map/style.js?v=20261227";
 
 const capas = [];   // todas las capas: cada una esquiva lo que pusieron las anteriores en el mismo cuadro
 

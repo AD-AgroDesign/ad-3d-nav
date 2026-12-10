@@ -6,8 +6,8 @@
                etiquetas = [{ lngLat, ha }] dónde va el rótulo de cada lote del macroambiente (punto más adentro), del más grande al más chico
      rotulos   se muestran los rótulos con el nombre del cultivo sobre cada lote (conmutador del panel; apagado al arrancar)
    Sin ningún cultivo asignado no se construye ni se dibuja nada (costo cero). */
-import { emit } from "../core/events.js?v=20261226";
-import { CULTIVOS } from "../core/config.js?v=20261226";
+import { emit } from "../core/events.js?v=20261227";
+import { CULTIVOS } from "../core/config.js?v=20261227";
 
 export const cultivos = { asignado: {}, zonas: [], rotulos: false };
 

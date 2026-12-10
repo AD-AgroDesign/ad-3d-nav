@@ -84,7 +84,7 @@ corrientes curvas, cúmulos) y pidió que funcione **dentro de la nube**, como p
   - **Vectores** que nacen como las bolitas (`model.flujo`): los que atrapan bajan en remolino; los que pierden suben y se doblan con el viento.
     Más tasa = más largos, más altos y más rápidos.
   - **Copos de CO₂** sobre lo que pierde: cúmulos que crecen y suben arriba de los vectores. Con la nube quieta, la región se va cubriendo
-    (hasta `maxPorNube`); al moverla, lo que quedó atrás se aleja con el viento y se deshace (vida 32–48 s).
+    (hasta `maxPorNube`); al moverla, lo que quedó atrás se aleja con el viento y se deshace (vida 16–24 s, los últimos 5 s deshaciéndose; dueño 2026-12-10).
 - Vectores y copos quedan en el mundo (dejan estela al deslizar la nube). Medidas en fracciones del radio de la nube: crecen con el zoom.
 - El color usa referencias distintas para cada signo (+7,3 y −2,2 t CO₂e/ha·año: si no, el lote agrícola, −1,1, quedaría casi crema); el
   largo, la altura y la velocidad de los vectores usan la MISMA escala para los dos (√(|tasa|/7,3)).

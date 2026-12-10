@@ -10,12 +10,12 @@
      Táctil   un toque pone la nube; otro toque en otro lado la mueve; un toque sobre la nube la ancla; arrastrar una anclada
               la mueve y tocarla la quita. El arrastre del mapa sigue como siempre.
    Rótulos: lectura numérica junto a cada nube (a prueba: el dueño decide si se queda). Se reubican en cada "render" del mapa. */
-import { POLINIZ } from "../core/config.js?v=20261226";
-import { on } from "../core/events.js?v=20261226";
-import { map } from "../map/style.js?v=20261226";
-import { especiesPorGrupo } from "../poliniz/model.js?v=20261226";
-import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261226";
-import { registrarPanel } from "./paneles-ui.js?v=20261226";
+import { POLINIZ } from "../core/config.js?v=20261227";
+import { on } from "../core/events.js?v=20261227";
+import { map } from "../map/style.js?v=20261227";
+import { especiesPorGrupo } from "../poliniz/model.js?v=20261227";
+import { addAnchor, clearAnchors, moveAnchor, poliniz, removeAnchor, setCursor, setPoliniz, setRotulos } from "../poliniz/state.js?v=20261227";
+import { registrarPanel } from "./paneles-ui.js?v=20261227";
 
 /* Respaldo de los valores (pedido del dueño, 2026-12-10): sin nombrar estudios, fuentes ni campos (repo público); sigue diciendo
    que es ilustrativo y que las cantidades se amplían, porque los números del modelo están exagerados a propósito. */

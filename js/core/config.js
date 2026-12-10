@@ -839,7 +839,8 @@ export const CARBONO = {
       subida: 0.6,             // × R · suben desde más abajo mientras se forman
       formacionS: 4,           // s · lo que tarda un copo en formarse (crece y sube)
       copo: [0.32, 0.62],      // × R · radio del copo
-      vida: [32, 48],          // s · después se deshace (los últimos 8 s)
+      vida: [16, 24],          // s · vida de cada copo (dueño 2026-12-10: que se esfume más rápido; antes 32–48)
+      deshacer: 5,             // s · los últimos segundos de su vida se va deshaciendo
       viento: [0.022, 0.009],  // × R por segundo · deriva de los copos (la nube que quedó atrás se aleja)
       alfa: 0.78,
       cerca: [120, 420]        // m · el copo se desvanece hacia la cámara (de cerca no es una pared gris)

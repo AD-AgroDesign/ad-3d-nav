@@ -15,17 +15,17 @@
    paisaje (r = s, g = adentro), LINEAR. Draws: suelo 1 + vectores 1 + copos 1 (solo los que tienen algo). Relieve vivo: alturas con
    relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261226";
-import { state as appState } from "../../core/state.js?v=20261226";
-import { map } from "../../map/style.js?v=20261226";
-import { idleDriver } from "../idle.js?v=20261226";
-import { uniforms } from "../lighting.js?v=20261226";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261226";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261226";
-import { carbono } from "../../carbono/state.js?v=20261226";
-import { flujo } from "../../carbono/model.js?v=20261226";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261226";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261226";
+import { CARBONO } from "../../core/config.js?v=20261227";
+import { state as appState } from "../../core/state.js?v=20261227";
+import { map } from "../../map/style.js?v=20261227";
+import { idleDriver } from "../idle.js?v=20261227";
+import { uniforms } from "../lighting.js?v=20261227";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261227";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261227";
+import { carbono } from "../../carbono/state.js?v=20261227";
+import { flujo } from "../../carbono/model.js?v=20261227";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261227";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261227";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -224,7 +224,7 @@ function nuevosCopos() {
       "void main() {\n" +
       "  float age = uNow - iB.x;\n" +
       "  float g = smoothstep(0.0, " + glf(NC.formacionS) + ", age);\n" +     // se forma: crece y sube
-      "  float f = g * (1.0 - smoothstep(iB.z - 8.0, iB.z, age));\n" +          // y al final de su vida se deshace
+      "  float f = g * (1.0 - smoothstep(iB.z - " + glf(NC.deshacer) + ", iB.z, age));\n" +          // y al final de su vida se deshace
       "  vec3 c = iA.xyz;\n  #ifdef RELIEF\n  c.y -= a6Low(c.xz);\n  #endif\n" +
       "  c.y -= iC.x * (1.0 - g) * (1.0 - g);\n  c.xz += iC.yz * age;\n  c.y += 0.04 * iA.w * sin(age * 0.35 + iB.y);\n" +
       "  vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);\n  vec3 U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);\n" +
@@ -287,7 +287,7 @@ function nacer(nubes, d, dt, now) {
       const [x, z] = enDisco(nb, 0.9), r = T[clsAt(g, x, z)];
       if (!(r < 0) || rnd() >= Math.sqrt(Math.min(1, -r / CC.refEm))) continue;
       let cerca = 0;
-      for (const c of vivos.c) if (Math.hypot(c.x - nb.x, c.z - nb.z) < nb.R * 1.1 && now < c.t0 + c.vida * 1000 - 8000) cerca++;
+      for (const c of vivos.c) if (Math.hypot(c.x - nb.x, c.z - nb.z) < nb.R * 1.1 && now < c.t0 + (c.vida - NC.deshacer) * 1000) cerca++;
       if (cerca >= NC.maxPorNube) break;
       const n = 1 + Math.floor(rnd() * NC.porCumulo), e = Math.min(1, -r / CC.refEm);
       let h = 0; for (const [a, b] of [[0, 0], [-0.6, 0], [0.6, 0], [0, -0.6], [0, 0.6]]) h += hS(ctx, x + a * nb.R, z + b * nb.R);
