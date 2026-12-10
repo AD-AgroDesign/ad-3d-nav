@@ -1,20 +1,19 @@
-/* ============ Sistema de render: simulador de carbono, modo continuo (PROPUESTA) ============
-   Plan: docs/carbono/PLAN.md · bocetos A y B en docs/carbono/bocetos/. Diales: CARBONO.continuo en core/config.js.
+/* ============ Sistema de render: simulador de carbono, modo continuo ============
+   Plan: docs/carbono/PLAN.md (C3). Diales: CARBONO.continuo en core/config.js. Variante B de los bocetos (docs/carbono/bocetos/),
+   elegida por el dueño el 2026-12-10, con la MISMA nube del modo bolitas: sigue al mouse y hasta 3 quedan ancladas (carbono.js las
+   mueve, dibuja el aro y escribe el rótulo; acá solo se leen con carbonoNubes()). Dentro de cada nube:
+     1. Suelo pintado con la tasa (paleta natural: verde atrapa, rojo pierde), en degradado y con el borde de la nube difuminado.
+     2. Vectores: nacen en puntos al azar del disco como las bolitas (model.flujo: más tasa, más vectores). Los que atrapan bajan en
+        remolino y se meten en el suelo; los que pierden suben y se doblan con el viento. Más tasa = más largos, más altos y más rápidos.
+     3. Copos de CO₂: sobre lo que pierde nacen cúmulos que crecen y suben a la altura de la nube y quedan flotando: con la nube quieta
+        la región se va cubriendo (hasta maxPorNube); al moverla, lo que quedó atrás se aleja con el viento y se deshace de a poco.
+   Vectores y copos quedan en el mundo (no viajan con la nube), así al deslizarla dejan su estela, como las bolitas.
 
-   El modo bolitas mira el campo por una nube que sigue al mouse; el continuo muestra TODO el campo a la vez, con el lenguaje del mapa de
-   velocidad de la escorrentía:
-     1. Mapa de color sobre el suelo: la tasa de cada ambiente (verde = atrapa, rojo = pierde), difuminada en los bordes (degradado).
-     2. Vectores animados: los que bajan al suelo = carbono que se atrapa; los que suben = carbono que se pierde. Más tasa = más largos,
-        más altos y más rápidos. Color del vector = el del suelo donde nace.
-     3. Nube de CO₂ sobre lo que pierde: se forma de a poco (1 − e^(−t/τ)) desde que se prende el modo o cambia el paisaje/cultivo.
-   Variantes (carbono.variante, ?carbonovar=a|b, para comparar):
-     A  paleta turbo (la de la escorrentía) · vectores rectos · nube en dos láminas de bruma con ruido fractal.
-     B  paleta natural · vectores curvos (bajan en remolino, suben y se doblan con el viento) · nube de copos iluminados por el sol.
-
-   Datos: la grilla de ambientes y las tasas de carbono.js (carbonoDatos), sin otra rasterización. Una textura RGBA8 por paisaje
-   (r = tasa normalizada, g = adentro del campo, b = emisión difuminada para la nube), filtrada LINEAR (el degradado lo hace la GPU).
-   Costo cero apagado: nada se arma hasta que se elige el modo continuo. Relieve vivo: alturas con relieve completo y a6Low en el VS.
-   Draws: suelo 1 + vectores 1 + nube 1. Reposo: idleDriver mientras esté visible (los vectores no paran). */
+   Medidas en fracciones del radio de la nube (R): crecen con el zoom igual que la nube (radioMinPx).
+   CPU: nacimientos y compactado de los vivos en buffers preasignados (≤ 3000 vectores, ≤ 500 copos); la posición de cada vector y de cada
+   copo en su edad la calcula el vertex shader (t0 por instancia y un reloj propio uNow). Suelo: textura RGBA8 de la tasa normalizada por
+   paisaje (r = s, g = adentro), LINEAR. Draws: suelo 1 + vectores 1 + copos 1 (solo los que tienen algo). Relieve vivo: alturas con
+   relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo. */
 import * as THREE from "three";
 import { CARBONO } from "../../core/config.js?v=20261225";
 import { state as appState } from "../../core/state.js?v=20261225";
@@ -24,83 +23,33 @@ import { uniforms } from "../lighting.js?v=20261225";
 import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261225";
 import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261225";
 import { carbono } from "../../carbono/state.js?v=20261225";
-import { normal, glslPaleta } from "../../carbono/paleta.js?v=20261225";
-import { carbonoDatos } from "./carbono.js?v=20261225";
+import { flujo } from "../../carbono/model.js?v=20261225";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261225";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261225";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
+const MAXN = 4;                    // nubes a la vez: el puntero + CARBONO.maxAnclas
+const TAU = Math.PI * 2;
 const glf = v => (s => /[.e]/.test(s) ? s : s + ".0")(String(+v));
 
-let scene0 = null, cur = null, alpha = 0, lastNow = 0, t0Nube = 0, edadQA = null;
-const vi = (v, i) => v === "a" ? i[0] : i[1];
-
-/* ---------- textura de datos ---------- */
-function blur(src, W, H, r, passes) {
-  if (r < 1) return src;
-  let a = src.slice(), b = new Float32Array(src.length);
-  for (let p = 0; p < passes; p++) {
-    for (let j = 0; j < H; j++) {           // horizontal (suma móvil)
-      let s = 0, o = j * W;
-      for (let i = -r; i <= r; i++) s += a[o + Math.min(W - 1, Math.max(0, i))];
-      for (let i = 0; i < W; i++) {
-        b[o + i] = s / (2 * r + 1);
-        s += a[o + Math.min(W - 1, i + r + 1)] - a[o + Math.max(0, i - r)];
-      }
-    }
-    for (let i = 0; i < W; i++) {           // vertical
-      let s = 0;
-      for (let j = -r; j <= r; j++) s += b[Math.min(H - 1, Math.max(0, j)) * W + i];
-      for (let j = 0; j < H; j++) {
-        a[j * W + i] = s / (2 * r + 1);
-        s += b[Math.min(H - 1, j + r + 1) * W + i] - b[Math.max(0, j - r) * W + i];
-      }
-    }
-  }
-  return a;
-}
-
-function armarTextura(g, T, v) {
-  const c = Math.max(CC.celdaTex, g.c), f = Math.max(1, Math.round(c / g.c)), cs = g.c * f;
-  const padN = Math.ceil(NC.desenfoqueM * 2.2 / cs) + 2;           // margen: la nube y el halo salen un poco del campo
-  const nx = Math.ceil(g.W / f) + 2 * padN, ny = Math.ceil(g.H / f) + 2 * padN;
-  const sIn = new Float32Array(nx * ny), inn = new Float32Array(nx * ny), em = new Float32Array(nx * ny);
-  for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) {
-    const k = g.cls[j * g.W + i];
-    if (!k) continue;
-    const r = T[k], q = (Math.floor(j / f) + padN) * nx + Math.floor(i / f) + padN, w = 1 / (f * f);
-    sIn[q] += normal(CC, r) * w; inn[q] += w;
-    if (r < 0) em[q] += Math.min(1, -r / CC.refEm) * w;
-  }
-  const rb = Math.round(vi(v, CC.desenfoqueM) / cs);
-  const bs = blur(sIn, nx, ny, Math.max(1, Math.round(rb / 2)), 2), bi = blur(inn, nx, ny, Math.max(1, Math.round(rb / 2)), 2);
-  const be = blur(em, nx, ny, Math.max(1, Math.round(NC.desenfoqueM / cs / 2)), 3);
-  const px = new Uint8Array(nx * ny * 4);
-  for (let q = 0; q < nx * ny; q++) {
-    const s = bi[q] > 1e-4 ? bs[q] / bi[q] : 0;
-    px[q * 4] = Math.round((s * 0.5 + 0.5) * 255);
-    px[q * 4 + 1] = Math.round(Math.min(1, bi[q]) * 255);
-    px[q * 4 + 2] = Math.round(Math.min(1, Math.pow(be[q], 0.8) * 1.25) * 255);
-    px[q * 4 + 3] = 255;
-  }
-  const tex = new THREE.DataTexture(px, nx, ny, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
-  const X0 = g.x0 - padN * cs, Z0 = g.z0 - padN * cs;
-  // afín escena → uv
-  const uG = new THREE.Vector4(1 / (nx * cs), -X0 / (nx * cs), 1 / (ny * cs), -Z0 / (ny * cs));
-  return { tex, uG, X0, Z0, X1: X0 + nx * cs, Z1: Z0 + ny * cs, em: be, nx, ny, cs };
-}
+let scene0 = null, suelo = null, vec = null, cop = null, lastNow = 0, t0 = 0, alpha = 0;
+let seed = 13579;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const vivos = { v: [], c: [] };    // { ... } por vector / copo
+const acc = new Map();             // acumuladores de intentos por nube (clave: índice de nube en el frame)
 
 /* ---------- comunes ---------- */
 const hS = (ctx, x, z) => ctx && terrain.active ? ctx.heightAtScene(x, z) : 0;
-function opaco(m) {   // en la lista opaca, después del dosel de cultivos; no toca el alfa del framebuffer (MapLibre compone con él)
-  m.depthTest = true; m.depthWrite = false; m.transparent = false;
+function mezcla(m, transparente) {   // no toca el alfa del framebuffer (MapLibre compone con él)
+  m.depthTest = true; m.depthWrite = false; m.transparent = transparente; m.toneMapped = false;
   m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation;
   m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
   m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+  m.side = THREE.DoubleSide;
 }
-function transp(m) { opaco(m); m.transparent = true; m.toneMapped = false; }
 const RELIEF = () => terrain.active ? "#define RELIEF\n" + GLSL_DECL : "";
+const reliefU = () => terrain.active ? withReliefU({}) : {};
 const FOG = { uFogColor: uniforms.uFogColor, uFogNear: uniforms.uFogNear, uFogFar: uniforms.uFogFar, uFogMax: uniforms.uFogMax, uFogRel: uniforms.uFogRel };
 const SRGB2LIN = "vec3 srgb2lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }\n";
 const NOISE =
@@ -109,18 +58,63 @@ const NOISE =
   "  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n" +
   "float fbm(vec2 p) { float s = 0.0, a = 0.5; mat2 R = mat2(0.8, 0.6, -0.6, 0.8); for (int i = 0; i < 5; i++) { s += a * vn(p); p = R * p * 2.03 + 17.1; a *= 0.5; } return s / 0.96875; }\n";
 
-/* ---------- 1. mapa de color sobre el suelo ---------- */
-function suelo(ctx, D, v) {
-  const step = CC.mallaM, nx = Math.ceil((D.X1 - D.X0) / step) + 1, nz = Math.ceil((D.Z1 - D.Z0) / step) + 1;
-  const pos = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i, x = D.X0 + i * step, z = D.Z0 + j * step;
+/* ---------- 1. suelo: textura de la tasa por paisaje + malla sobre el campo, visible solo dentro de las nubes ---------- */
+function blur(src, W, H, r, passes) {
+  let a = src.slice(), b = new Float32Array(src.length);
+  for (let p = 0; p < passes; p++) {
+    for (let j = 0; j < H; j++) {           // horizontal (suma móvil)
+      let s = 0; const o = j * W;
+      for (let i = -r; i <= r; i++) s += a[o + Math.min(W - 1, Math.max(0, i))];
+      for (let i = 0; i < W; i++) { b[o + i] = s / (2 * r + 1); s += a[o + Math.min(W - 1, i + r + 1)] - a[o + Math.max(0, i - r)]; }
+    }
+    for (let i = 0; i < W; i++) {           // vertical
+      let s = 0;
+      for (let j = -r; j <= r; j++) s += b[Math.min(H - 1, Math.max(0, j)) * W + i];
+      for (let j = 0; j < H; j++) { a[j * W + i] = s / (2 * r + 1); s += b[Math.min(H - 1, j + r + 1) * W + i] - b[Math.max(0, j - r) * W + i]; }
+    }
+  }
+  return a;
+}
+
+function armarSuelo(key) {
+  const d = carbonoDatos(key), g = d.g, T = d.T, ctx = d.ctx;
+  if (!g || !T || !ctx) return null;
+  const f = Math.max(1, Math.round(Math.max(CC.celdaTex, g.c) / g.c)), cs = g.c * f, pad = 3;
+  const nx = Math.ceil(g.W / f) + 2 * pad, ny = Math.ceil(g.H / f) + 2 * pad;
+  const sIn = new Float32Array(nx * ny), inn = new Float32Array(nx * ny);
+  for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) {
+    const k = g.cls[j * g.W + i];
+    if (!k) continue;
+    const q = (Math.floor(j / f) + pad) * nx + Math.floor(i / f) + pad, w = 1 / (f * f);
+    sIn[q] += normal(CC, T[k]) * w; inn[q] += w;
+  }
+  const r = Math.max(1, Math.round(CC.desenfoqueM / cs / 2));
+  const bs = blur(sIn, nx, ny, r, 2), bi = blur(inn, nx, ny, r, 2);
+  const px = new Uint8Array(nx * ny * 4);
+  for (let q = 0; q < nx * ny; q++) {
+    const s = bi[q] > 1e-4 ? bs[q] / bi[q] : 0;   // promedio pesado por "adentro": el borde del campo no se aclara hacia 0
+    px[q * 4] = Math.round((s * 0.5 + 0.5) * 255); px[q * 4 + 1] = Math.round(Math.min(1, bi[q]) * 255); px[q * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(px, nx, ny, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  const X0 = g.x0 - pad * cs, Z0 = g.z0 - pad * cs, X1 = X0 + nx * cs, Z1 = Z0 + ny * cs;
+  const uG = new THREE.Vector4(1 / (nx * cs), -X0 / (nx * cs), 1 / (ny * cs), -Z0 / (ny * cs));
+  // malla sobre el relieve
+  const st = CC.mallaM, mx = Math.ceil((X1 - X0) / st) + 1, mz = Math.ceil((Z1 - Z0) / st) + 1;
+  const pos = new Float32Array(mx * mz * 3), idx = new Uint32Array((mx - 1) * (mz - 1) * 6);
+  for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) {
+    const k = j * mx + i, x = X0 + i * st, z = Z0 + j * st;
     pos[k * 3] = x; pos[k * 3 + 1] = hS(ctx, x, z); pos[k * 3 + 2] = z;
   }
   let n = 0;
-  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], n); n += 6; }
+  for (let j = 0; j < mz - 1; j++) for (let i = 0; i < mx - 1; i++) { const a = j * mx + i; idx.set([a, a + mx, a + 1, a + 1, a + mx, a + mx + 1], n); n += 6; }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  return { key, ver: d.ver, tex, uG, geo };
+}
+
+function nuevoSuelo() {
+  const C = []; for (let i = 0; i < MAXN; i++) C.push(new THREE.Vector4(0, 0, 1, 0));
   const m = new THREE.ShaderMaterial({
     vertexShader: RELIEF() +
       "uniform vec3 uCamPos;\nvarying vec3 vWp;\n" +
@@ -128,95 +122,71 @@ function suelo(ctx, D, v) {
       "  w.y += " + glf(CC.liftDist) + " * max(length(uCamPos - w) - " + glf(CC.liftDesdeM) + ", 0.0) + " + glf(CC.lift) + ";\n" +
       "  vWp = w;\n  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);\n}\n",
     fragmentShader: "precision highp float;\nvarying vec3 vWp;\n" +
-      "uniform sampler2D tD;\nuniform vec4 uG;\nuniform vec3 uCamPos;\nuniform float uA;\nuniform float uGrow;\nuniform vec3 uSunDir;\nuniform float uAlto;\n" +
-      GLSL_FOG_UNIFORMS + GLSL_ADFOG + SRGB2LIN + glslPaleta(v) +
+      "uniform sampler2D tD;\nuniform vec4 uG;\nuniform vec3 uCamPos;\nuniform float uA;\nuniform vec4 uC[" + MAXN + "];\n" +
+      GLSL_FOG_UNIFORMS + GLSL_ADFOG + SRGB2LIN + GLSL_PALETA + NOISE +
       "void main() {\n" +
-      "  vec2 uv = vec2(vWp.x * uG.x + uG.y, vWp.z * uG.z + uG.w);\n  vec4 d = texture2D(tD, uv);\n" +
-      "  float a = uA * smoothstep(0.02, 0.6, d.g);\n  if (a < 0.003) discard;\n" +
-      "  vec3 col = paleta(d.r * 2.0 - 1.0);\n" +
-      // sombra de la nube: la máscara de emisión corrida según el sol, a la altura de la nube
-      "  vec2 sh = vWp.xz + uSunDir.xz / max(uSunDir.y, 0.25) * uAlto;\n" +
-      "  float s = texture2D(tD, vec2(sh.x * uG.x + uG.y, sh.y * uG.z + uG.w)).b * uGrow;\n" +
-      "  col *= 1.0 - 0.32 * s;\n" +
-      "  gl_FragColor = vec4(srgb2lin(col), a);\n  #include <colorspace_fragment>\n" +
+      // máscara de las nubes (x, z, R, alfa): borde difuminado y un poco irregular, para que no sea un disco pintado
+      "  float m = 0.0;\n" +
+      "  for (int i = 0; i < " + MAXN + "; i++) { vec4 c = uC[i]; if (c.w <= 0.0) continue;\n" +
+      "    float d = length(vWp.xz - c.xy) / c.z + 0.12 * (fbm(vWp.xz / c.z * 2.5) - 0.5);\n" +
+      "    m = max(m, c.w * (1.0 - smoothstep(" + glf(CC.borde) + ", 1.0, d))); }\n" +
+      "  vec4 d = texture2D(tD, vec2(vWp.x * uG.x + uG.y, vWp.z * uG.z + uG.w));\n" +
+      "  float a = uA * m * smoothstep(0.02, 0.6, d.g);\n  if (a < 0.003) discard;\n" +
+      "  gl_FragColor = vec4(srgb2lin(paleta(d.r * 2.0 - 1.0)), a);\n  #include <colorspace_fragment>\n" +
       "  gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, adFog(length(uCamPos - vWp)));\n}\n",
-    uniforms: { ...(terrain.active ? withReliefU({}) : {}), ...FOG, uCamPos: uniforms.uCamPos, uSunDir: uniforms.uSunDir,
-      tD: { value: D.tex }, uG: { value: D.uG }, uA: { value: 0 }, uGrow: { value: 0 }, uAlto: { value: NC.alto[0] } }
+    uniforms: { ...reliefU(), ...FOG, uCamPos: uniforms.uCamPos, tD: { value: null }, uG: { value: new THREE.Vector4() },
+      uA: { value: CC.opacidad }, uC: { value: C } }
   });
-  opaco(m); m.side = THREE.DoubleSide;
+  mezcla(m, false);   // lista opaca, después del dosel de cultivos (que no escribe profundidad) y antes de los vectores
   m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
-  const mesh = new THREE.Mesh(geo, m);
-  mesh.frustumCulled = false; mesh.renderOrder = -7.4; mesh.name = "carbono-continuo-suelo";
-  return mesh;
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), m);
+  mesh.frustumCulled = false; mesh.renderOrder = -7.4; mesh.name = "carbono-continuo-suelo"; mesh.visible = false;
+  scene0.add(mesh);
+  return { mesh, m, cache: {} };
 }
 
 /* ---------- 2. vectores ---------- */
-function vectores(ctx, g, T, D, v) {
-  let haX = 0;
-  for (let q = 0; q < g.cls.length; q++) if (T[g.cls[q]]) haX++;
-  haX *= g.c * g.c / 1e4;
-  const N = Math.min(VC.max, Math.round(haX * VC.porHa));
-  let seed = 97531;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const A = new Float32Array(N * 4), B = new Float32Array(N * 4);
-  let n = 0, tries = 0;
-  while (n < N && tries++ < N * 40) {
-    const x = g.x0 + rnd() * g.W * g.c, z = g.z0 + rnd() * g.H * g.c;
-    const i = Math.floor((x - g.x0) / g.c), j = Math.floor((z - g.z0) / g.c);
-    const r = T[g.cls[j * g.W + i]];
-    if (!r) continue;
-    const k = Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));   // largo/alto/velocidad: misma escala para las dos (honesto)
-    A.set([x, hS(ctx, x, z), z, k], n * 4);
-    B.set([rnd(), rnd() * 6.2832, normal(CC, r), rnd()], n * 4);
-    n++;
-  }
-  const geo = new THREE.InstancedBufferGeometry();
-  const idx = [];
+function nuevosVectores() {
+  const geo = new THREE.InstancedBufferGeometry(), idx = [];
   for (let k = 0; k < NP - 1; k++) { const a = 2 * k; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
-  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NP * 2 * 3), 3));
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NP * 2 * 3), 3));   // ficticio: el shader usa gl_VertexID
   geo.setIndex(idx);
-  geo.setAttribute("iA", new THREE.InstancedBufferAttribute(A.subarray(0, n * 4), 4));
-  geo.setAttribute("iB", new THREE.InstancedBufferAttribute(B.subarray(0, n * 4), 4));
-  geo.instanceCount = n;
-  const CURVO = v === "b" ? "#define CURVO\n" : "";
+  const mk = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(VC.max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
+  geo.setAttribute("iA", mk()); geo.setAttribute("iB", mk());
+  geo.instanceCount = 0;
   const m = new THREE.ShaderMaterial({
-    vertexShader: CURVO + RELIEF() +
-      "attribute vec4 iA;\nattribute vec4 iB;\n" +
-      "uniform float uTime;\nuniform vec2 uPx;\nuniform vec3 uCamPos;\n" +
+    vertexShader: RELIEF() +
+      "attribute vec4 iA;\nattribute vec4 iB;\n" +   // iA = (x, suelo, z, k = ±√(|tasa|/ref)) · iB = (t0, fase, s del color, R)
+      "uniform float uNow;\nuniform vec2 uPx;\n" +
       "varying float vT;\nvarying float vA;\nvarying float vSide;\nvarying float vS;\nvarying float vHalf;\nvarying vec3 vWp;\n" +
       "const int NP = " + NP + ";\n" +
-      "vec3 camino(float d, float H, float k, float ph) {\n" +   // punto a distancia d (m) del suelo, en la columna de alto H
+      "vec3 camino(float d, float H, float k, float ph, float R) {\n" +   // punto a d m del suelo en una columna de alto H
       "  vec3 p = iA.xyz;\n  float u = clamp(d / H, 0.0, 1.0);\n  p.y += d;\n" +
-      "  #ifdef CURVO\n" +
-      "  if (k > 0.0) { float R = " + glf(VC.helice) + " * u; float an = ph + d * 0.16; p.x += R * cos(an); p.z += R * sin(an); }\n" +
-      "  else { p.x += " + glf(VC.viento[0]) + " * u * u; p.z += " + glf(VC.viento[1]) + " * u * u; p.x += 1.5 * sin(ph + d * 0.12) * u; }\n" +
-      "  #endif\n" +
+      "  if (k > 0.0) { float r = " + glf(VC.helice) + " * R * u; float an = ph + d / R * 8.0; p.x += r * cos(an); p.z += r * sin(an); }\n" +
+      "  else { p.x += " + glf(VC.viento[0]) + " * R * u * u + 0.03 * R * sin(ph + d / R * 6.5) * u; p.z += " + glf(VC.viento[1]) + " * R * u * u; }\n" +
       "  #ifdef RELIEF\n  p.y -= a6Low(p.xz);\n  #endif\n  return p;\n}\n" +
       "void main() {\n" +
-      "  float k = iA.w, ak = abs(k);\n" +
-      "  float H = mix(" + glf(VC.alto[0]) + ", " + glf(VC.alto[1]) + ", ak), L = mix(" + glf(VC.largo[0]) + ", " + glf(VC.largo[1]) + ", ak);\n" +
-      "  float sp = mix(" + glf(VC.vel[0]) + ", " + glf(VC.vel[1]) + ", ak);\n" +
-      "  float cyc = (H + L) / sp;\n  float head = fract(uTime / cyc + iB.x) * (H + L);\n" +
+      "  float k = iA.w, ak = abs(k), R = iB.w;\n" +
+      "  float H = mix(" + glf(VC.alto[0]) + ", " + glf(VC.alto[1]) + ", ak) * R, L = mix(" + glf(VC.largo[0]) + ", " + glf(VC.largo[1]) + ", ak) * R;\n" +
+      "  float sp = mix(" + glf(VC.vel[0]) + ", " + glf(VC.vel[1]) + ", ak) * R;\n" +
+      "  float head = (uNow - iB.x) * sp;\n" +
       "  int j = gl_VertexID >> 1;\n  float side = float((gl_VertexID & 1) * 2 - 1);\n" +
-      "  float tj = float(j) / float(NP - 1);\n" +
-      "  float s = head - L * tj;\n" +                            // distancia recorrida por este punto de la cola
-      "  float d = k > 0.0 ? H - s : s;\n" +                      // atrapa: baja desde H; pierde: sube desde el suelo
-      "  float dc = clamp(d, 0.0, H);\n" +
-      "  float e = 1.2;\n" +
-      "  vec3 P = camino(dc, H, k, iB.y), Pa = camino(clamp(dc - e, 0.0, H), H, k, iB.y), Pb = camino(clamp(dc + e, 0.0, H), H, k, iB.y);\n" +
+      "  float tj = float(j) / float(NP - 1);\n  float s = head - L * tj;\n" +   // distancia recorrida por este punto de la cola
+      "  float d = k > 0.0 ? H - s : s;\n  float dc = clamp(d, 0.0, H), e = 0.02 * R;\n" +
+      "  vec3 P = camino(dc, H, k, iB.y, R), Pa = camino(clamp(dc - e, 0.0, H), H, k, iB.y, R), Pb = camino(clamp(dc + e, 0.0, H), H, k, iB.y, R);\n" +
       "  vec4 C = projectionMatrix * viewMatrix * vec4(P, 1.0);\n" +
       "  vec4 CA = projectionMatrix * viewMatrix * vec4(Pa, 1.0), CB = projectionMatrix * viewMatrix * vec4(Pb, 1.0);\n" +
-      "  float vis = step(0.0, s) * step(s, H);\n" +            // el punto existe (ya salió y todavía no llegó)
+      "  float vis = step(0.0, s) * step(s, H);\n" +
       "  float env = smoothstep(0.0, 0.12 * H, s) * (1.0 - smoothstep(0.82 * H, H, s));\n" +
       "  vec2 dd = (CB.xy / CB.w - CA.xy / CA.w) / uPx;\n  float len = length(dd);\n" +
       "  vec2 nn = len > 1e-4 ? vec2(-dd.y, dd.x) / len : vec2(1.0, 0.0);\n" +
-      "  float hw = 0.5 * mix(" + glf(VC.anchoPx[0]) + ", " + glf(VC.anchoPx[1]) + ", ak) + 0.8;\n" +   // + borde oscuro
+      "  float hw = 0.5 * mix(" + glf(VC.anchoPx[0]) + ", " + glf(VC.anchoPx[1]) + ", ak) + 0.8;\n" +   // + filo oscuro
       "  gl_Position = C;\n  gl_Position.xy += nn * side * hw * uPx * C.w;\n" +
-      "  if (C.w < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n" +
+      "  if (C.w < 0.01 || vis <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n" +
       "  vT = tj;\n  vA = vis * env * pow(1.0 - tj, 1.1);\n  vSide = side;\n  vS = iB.z;\n  vHalf = hw;\n  vWp = P;\n}\n",
     fragmentShader: "precision highp float;\n" +
       "varying float vT;\nvarying float vA;\nvarying float vSide;\nvarying float vS;\nvarying float vHalf;\nvarying vec3 vWp;\n" +
-      "uniform float uA;\nuniform vec3 uCamPos;\n" + GLSL_FOG_UNIFORMS + GLSL_ADFOG + glslPaleta(v) +
+      "uniform float uA;\nuniform vec3 uCamPos;\n" + GLSL_FOG_UNIFORMS + GLSL_ADFOG + GLSL_PALETA +
       "void main() {\n" +
       "  float dpx = abs(vSide) * vHalf;\n" +
       "  float core = clamp(vHalf - 0.8 + 0.5 - dpx, 0.0, 1.0), edge = clamp(vHalf + 0.5 - dpx, 0.0, 1.0);\n" +
@@ -224,149 +194,127 @@ function vectores(ctx, g, T, D, v) {
       // los que suben: naranja encendido hacia el rojo (más claro que el suelo rojo, para que se lean); los que bajan: verde claro
       "  vec3 lt = vS < 0.0 ? mix(pc, vec3(1.0, 0.55, 0.22), 0.55) : mix(pc, vec3(0.80, 1.0, 0.62), 0.35);\n" +
       "  vec3 hd = vS < 0.0 ? vec3(1.0, 0.86, 0.62) : vec3(0.90, 1.0, 0.85);\n" +
-      "  vec3 col = mix(hd, lt, smoothstep(0.0, 0.4, vT));\n" +   // cabeza clara, cola del color del ambiente
-      "  col = mix(pc * 0.2, col, core / max(edge, 1e-3));\n" +                       // filo oscuro: se lee sobre el mapa del mismo color
+      "  vec3 col = mix(hd, lt, smoothstep(0.0, 0.4, vT));\n" +                 // cabeza clara, cola del color del ambiente
+      "  col = mix(pc * 0.2, col, core / max(edge, 1e-3));\n" +                // filo oscuro: se lee sobre el suelo del mismo color
       "  float a = vA * max(core, edge * 0.6) * " + glf(VC.alfa) + " * uA;\n" +
       "  if (a < 0.004) discard;\n" +
       "  gl_FragColor = vec4(mix(col, uFogColor, adFog(length(uCamPos - vWp))), a);\n}\n",
-    uniforms: { ...(terrain.active ? withReliefU({}) : {}), ...FOG, uCamPos: uniforms.uCamPos, uTime: uniforms.uTime,
-      uPx: { value: new THREE.Vector2(0.002, 0.002) }, uA: { value: 0 } }
+    uniforms: { ...reliefU(), ...FOG, uCamPos: uniforms.uCamPos, uNow: { value: 0 }, uPx: { value: new THREE.Vector2(0.002, 0.002) }, uA: { value: 1 } }
   });
-  transp(m); m.side = THREE.DoubleSide;
+  mezcla(m, true);
   const mesh = new THREE.Mesh(geo, m);
-  mesh.frustumCulled = false; mesh.renderOrder = CARBONO.renderOrder + 0.2; mesh.name = "carbono-continuo-vectores";
-  return mesh;
+  mesh.frustumCulled = false; mesh.renderOrder = CARBONO.renderOrder + 0.2; mesh.name = "carbono-continuo-vectores"; mesh.visible = false;
+  scene0.add(mesh);
+  return { mesh, geo, m };
 }
 
-/* ---------- 3. nube de CO₂ ---------- */
-const NUBE_COL =   // gris humo con un dejo pardo (no es una nube de lluvia: es lo que el campo largó)
-  "vec3 nubeCol(float l) { return mix(vec3(0.33, 0.30, 0.285), vec3(0.80, 0.765, 0.72), clamp(l, 0.0, 1.0)); }\n";
-
-/* A: dos láminas de bruma (una malla, dos instancias) a la altura de la nube, siguiendo el relieve suavizado. */
-function nubeA(ctx, D) {
-  const step = 40, nx = Math.ceil((D.X1 - D.X0) / step) + 1, nz = Math.ceil((D.Z1 - D.Z0) / step) + 1;
-  const pos = new Float32Array(nx * nz * 3), idx = [];
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i, x = D.X0 + i * step, z = D.Z0 + j * step;
-    let h = 0; for (const [a, b] of [[0, 0], [-80, 0], [80, 0], [0, -80], [0, 80]]) h += hS(ctx, x + a, z + b);
-    pos[k * 3] = x; pos[k * 3 + 1] = h / 5; pos[k * 3 + 2] = z;
-    if (i < nx - 1 && j < nz - 1) idx.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1);
-  }
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx); geo.instanceCount = 2;
-  const m = new THREE.ShaderMaterial({
-    vertexShader: RELIEF() + "uniform vec2 uAlto;\nvarying vec3 vWp;\nvarying float vL;\n" +
-      "void main() {\n  vec3 w = position;\n  #ifdef RELIEF\n  w.y -= a6Low(w.xz);\n  #endif\n" +
-      "  vL = float(gl_InstanceID);\n  w.y += vL > 0.5 ? uAlto.y : uAlto.x;\n" +
-      "  vWp = w;\n  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);\n}\n",
-    fragmentShader: "precision highp float;\nvarying vec3 vWp;\nvarying float vL;\n" +
-      "uniform sampler2D tD;\nuniform vec4 uG;\nuniform vec3 uCamPos;\nuniform float uA;\nuniform float uGrow;\nuniform float uTime;\nuniform vec2 uViento;\nuniform vec3 uSunDir;\n" +
-      GLSL_FOG_UNIFORMS + GLSL_ADFOG + NOISE + NUBE_COL +
-      "void main() {\n" +
-      "  vec2 w = vWp.xz - uViento * uTime * (1.0 + 0.4 * vL);\n" +
-      "  float em = texture2D(tD, vec2(vWp.x * uG.x + uG.y, vWp.z * uG.z + uG.w)).b;\n" +
-      "  float cov = em * uGrow;\n  if (cov < 0.01) discard;\n" +
-      "  float n = fbm(w * 0.0062 + vL * 7.3);\n" +
-      "  float dens = clamp((n - (1.0 - 1.08 * cov)) * 2.3, 0.0, 1.0) * (0.55 + 0.45 * cov) * (vL > 0.5 ? 0.6 : 1.0);\n" +
-      // relieve falso del copo: gradiente del ruido contra el sol
-      "  float n2 = fbm((w + uSunDir.xz * 14.0) * 0.0062 + vL * 7.3);\n" +
-      "  float l = 0.62 + 2.2 * (n - n2) + 0.25 * dens + 0.15 * vL;\n" +
-      "  vec3 col = nubeCol(l);\n" +
-      "  float a = dens * uA * smoothstep(" + glf(NC.cerca[0]) + ", " + glf(NC.cerca[1]) + ", length(uCamPos - vWp)) * " + glf(NC.alfa[0]) + ";\n  if (a < 0.004) discard;\n" +
-      "  gl_FragColor = vec4(mix(col, uFogColor, adFog(length(uCamPos - vWp))), a);\n}\n",
-    uniforms: { ...(terrain.active ? withReliefU({}) : {}), ...FOG, uCamPos: uniforms.uCamPos, uTime: uniforms.uTime, uSunDir: uniforms.uSunDir,
-      tD: { value: D.tex }, uG: { value: D.uG }, uA: { value: 0 }, uGrow: { value: 0 },
-      uAlto: { value: new THREE.Vector2(NC.alto[0], NC.alto[1]) }, uViento: { value: new THREE.Vector2(NC.viento[0], NC.viento[1]) } }
-  });
-  transp(m); m.side = THREE.DoubleSide;
-  const mesh = new THREE.Mesh(geo, m);
-  mesh.frustumCulled = false; mesh.renderOrder = CARBONO.renderOrder + 0.4; mesh.name = "carbono-continuo-nube";
-  return mesh;
-}
-
-/* B: copos (billboards esféricos con borde de ruido, iluminados por el sol) sobre lo que pierde, en orden de aparición al azar:
-   el copo i aparece cuando la formación pasa su umbral, así la nube crece de a poco y no de golpe. */
-function nubeB(ctx, D) {
-  let seed = 4242;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const N = NC.copos, A = new Float32Array(N * 4), B = new Float32Array(N * 4), K = NC.porCumulo;
-  let n = 0, tries = 0;
-  // cúmulos: un centro donde más se pierde, y K copos alrededor (los de abajo más anchos, alguno arriba: "coliflor"); el cúmulo
-  // aparece entero en su turno (umbral u) y sus copos se suman uno tras otro
-  while (n + K <= N && tries++ < N * 60) {
-    const i = Math.floor(rnd() * D.nx), j = Math.floor(rnd() * D.ny), e = D.em[j * D.nx + i];
-    if (rnd() > e * 1.3) continue;
-    const cx = D.X0 + (i + rnd()) * D.cs, cz = D.Z0 + (j + rnd()) * D.cs, u = rnd() * 0.85, ee = Math.min(1, e * 1.4);
-    let h = 0; for (const [a, b] of [[0, 0], [-80, 0], [80, 0], [0, -80], [0, 80]]) h += hS(ctx, cx + a, cz + b);
-    const y0 = h / 5 + NC.alto[0] + rnd() * (NC.alto[1] - NC.alto[0]), S = 0.7 + 0.5 * ee;
-    for (let k = 0; k < K; k++) {
-      const an = rnd() * 6.2832, rr = (k === 0 ? 0 : 40 + rnd() * 90) * S, up = k === 0 ? 0 : rnd() * rnd() * 55 * S;
-      const R = (NC.copoM[0] + rnd() * (NC.copoM[1] - NC.copoM[0])) * S * (1 - 0.35 * up / 55);
-      A.set([cx + Math.cos(an) * rr, y0 + up, cz + Math.sin(an) * rr * 0.8, R], n * 4);
-      B.set([u + k * 0.012, rnd() * 100, 0.55 + 0.45 * ee, 0], n * 4);
-      n++;
-    }
-  }
+/* ---------- 3. copos de CO₂ ---------- */
+function nuevosCopos() {
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
-  geo.setAttribute("iA", new THREE.InstancedBufferAttribute(A.subarray(0, n * 4), 4));
-  geo.setAttribute("iB", new THREE.InstancedBufferAttribute(B.subarray(0, n * 4), 4));
-  geo.instanceCount = n;
+  const mk = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NC.max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
+  geo.setAttribute("iA", mk()); geo.setAttribute("iB", mk()); geo.setAttribute("iC", mk());
+  geo.instanceCount = 0;
   const m = new THREE.ShaderMaterial({
-    vertexShader: RELIEF() + "attribute vec4 iA;\nattribute vec4 iB;\n" +
-      "uniform float uGrow;\nuniform float uTime;\nuniform vec2 uViento;\n" +
-      "varying vec2 vUv;\nvarying float vF;\nvarying float vSeed;\nvarying vec3 vWp;\nvarying vec3 vR;\nvarying vec3 vU;\nvarying vec3 vF3;\n" +
+    vertexShader: RELIEF() +
+      "attribute vec4 iA;\nattribute vec4 iB;\nattribute vec4 iC;\n" +   // iA = (x, y final, z, radio) · iB = (t0, semilla, vida, densidad) · iC = (subida, viento x, viento z, -)
+      "uniform float uNow;\n" +
+      "varying vec2 vUv;\nvarying float vF;\nvarying float vSeed;\nvarying vec3 vWp;\nvarying vec3 vR;\nvarying vec3 vU;\n" +
       "void main() {\n" +
-      "  float f = smoothstep(iB.x, iB.x + 0.08, uGrow * 1.04);\n" +   // aparece y crece
+      "  float age = uNow - iB.x;\n" +
+      "  float g = smoothstep(0.0, " + glf(NC.formacionS) + ", age);\n" +     // se forma: crece y sube
+      "  float f = g * (1.0 - smoothstep(iB.z - 8.0, iB.z, age));\n" +          // y al final de su vida se deshace
       "  vec3 c = iA.xyz;\n  #ifdef RELIEF\n  c.y -= a6Low(c.xz);\n  #endif\n" +
-      "  c.xz += uViento * 40.0 * sin(uTime * 0.025 + iB.y);\n  c.y += 3.0 * sin(uTime * 0.2 + iB.y);\n" +
+      "  c.y -= iC.x * (1.0 - g) * (1.0 - g);\n  c.xz += iC.yz * age;\n  c.y += 0.04 * iA.w * sin(age * 0.35 + iB.y);\n" +
       "  vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);\n  vec3 U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);\n" +
-      "  float r = iA.w * (0.55 + 0.45 * f);\n" +
+      "  float r = iA.w * (0.35 + 0.65 * g) * (1.0 + 0.15 * (1.0 - f) * step(0.99, g));\n" +   // al deshacerse se abre un poco
       "  vec3 w = c + (R * position.x + U * position.y * 0.72) * r;\n" +
-      "  vUv = position.xy;\n  vF = f * iB.z;\n  vSeed = iB.y;\n  vWp = w;\n  vR = R;\n  vU = U;\n  vF3 = cross(U, R);\n" +
+      "  vUv = position.xy;\n  vF = f * iB.w;\n  vSeed = iB.y;\n  vWp = w;\n  vR = R;\n  vU = U;\n" +
       "  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);\n  if (f <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}\n",
     fragmentShader: "precision highp float;\n" +
-      "varying vec2 vUv;\nvarying float vF;\nvarying float vSeed;\nvarying vec3 vWp;\nvarying vec3 vR;\nvarying vec3 vU;\nvarying vec3 vF3;\n" +
-      "uniform vec3 uCamPos;\nuniform float uA;\nuniform vec3 uSunDir;\nuniform float uTime;\n" +
-      GLSL_FOG_UNIFORMS + GLSL_ADFOG + NOISE + NUBE_COL +
+      "varying vec2 vUv;\nvarying float vF;\nvarying float vSeed;\nvarying vec3 vWp;\nvarying vec3 vR;\nvarying vec3 vU;\n" +
+      "uniform vec3 uCamPos;\nuniform float uA;\nuniform vec3 uSunDir;\nuniform float uNow;\n" +
+      GLSL_FOG_UNIFORMS + GLSL_ADFOG + NOISE +
       "void main() {\n" +
-      "  float nz = fbm(vUv * 2.2 + vSeed + uTime * 0.01);\n" +
+      "  float nz = fbm(vUv * 2.2 + vSeed + uNow * 0.012);\n" +
       "  float r = length(vUv) + 0.38 * (nz - 0.5);\n  if (r > 1.0) discard;\n" +
       "  float rr = clamp(length(vUv), 0.0, 0.999);\n" +
       "  vec3 n = normalize(vR * vUv.x + vU * vUv.y + normalize(uCamPos - vWp) * sqrt(1.0 - rr * rr));\n" +
       "  float l = 0.42 + 0.58 * max(dot(n, normalize(uSunDir)), 0.0) + 0.18 * (nz - 0.5);\n" +
-      "  vec3 col = nubeCol(l);\n" +
-      "  float a = (1.0 - smoothstep(0.35, 1.0, r)) * vF * uA * smoothstep(" + glf(NC.cerca[0]) + ", " + glf(NC.cerca[1]) + ", length(uCamPos - vWp)) * " + glf(NC.alfa[1]) + ";\n  if (a < 0.004) discard;\n" +
+      // gris humo con un dejo pardo (no es una nube de lluvia: es lo que el campo largó)
+      "  vec3 col = mix(vec3(0.33, 0.30, 0.285), vec3(0.80, 0.765, 0.72), clamp(l, 0.0, 1.0));\n" +
+      "  float a = (1.0 - smoothstep(0.35, 1.0, r)) * vF * uA * smoothstep(" + glf(NC.cerca[0]) + ", " + glf(NC.cerca[1]) + ", length(uCamPos - vWp)) * " + glf(NC.alfa) + ";\n" +
+      "  if (a < 0.004) discard;\n" +
       "  gl_FragColor = vec4(mix(col, uFogColor, adFog(length(uCamPos - vWp))), a);\n}\n",
-    uniforms: { ...(terrain.active ? withReliefU({}) : {}), ...FOG, uCamPos: uniforms.uCamPos, uTime: uniforms.uTime, uSunDir: uniforms.uSunDir,
-      uA: { value: 0 }, uGrow: { value: 0 }, uViento: { value: new THREE.Vector2(NC.viento[0], NC.viento[1]) } }
+    uniforms: { ...reliefU(), ...FOG, uCamPos: uniforms.uCamPos, uSunDir: uniforms.uSunDir, uNow: { value: 0 }, uA: { value: 1 } }
   });
-  transp(m); m.side = THREE.DoubleSide;
+  mezcla(m, true);
   const mesh = new THREE.Mesh(geo, m);
-  mesh.frustumCulled = false; mesh.renderOrder = CARBONO.renderOrder + 0.4; mesh.name = "carbono-continuo-nube";
-  return mesh;
+  mesh.frustumCulled = false; mesh.renderOrder = CARBONO.renderOrder + 0.4; mesh.name = "carbono-continuo-copos"; mesh.visible = false;
+  scene0.add(mesh);
+  return { mesh, geo, m };
 }
 
-/* ---------- armado y ciclo ---------- */
-function liberar() {
-  if (!cur) return;
-  for (const m of cur.meshes) { scene0.remove(m); m.geometry.dispose(); m.material.dispose(); }
-  cur.D.tex.dispose();
-  cur = null;
+/* ---------- nacimientos ---------- */
+function clsAt(g, x, z) {
+  const i = Math.floor((x - g.x0) / g.c), j = Math.floor((z - g.z0) / g.c);
+  return i < 0 || j < 0 || i >= g.W || j >= g.H ? 0 : g.cls[j * g.W + i];
+}
+const enDisco = (nb, f = 1) => { const a = rnd() * TAU, r = Math.sqrt(rnd()) * nb.R * f; return [nb.x + Math.cos(a) * r, nb.z + Math.sin(a) * r]; };
+
+function nacer(nubes, d, dt, now) {
+  const g = d.g, T = d.T, ctx = d.ctx;
+  nubes.forEach((nb, i) => {
+    if (!nb.activa) { acc.delete(i); return; }
+    const A = acc.get(i) || { v: 0, c: 0 };
+    acc.set(i, A);
+    // vectores
+    A.v = Math.min(A.v + VC.intentosPorSeg * dt, 12);
+    while (A.v >= 1 && vivos.v.length < VC.max) {
+      A.v--;
+      const [x, z] = enDisco(nb), r = T[clsAt(g, x, z)];
+      if (!r || rnd() >= flujo(CARBONO, r)) continue;
+      const k = Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));   // largo, altura y velocidad: misma escala para los dos signos
+      const ak = Math.abs(k), H = (VC.alto[0] + (VC.alto[1] - VC.alto[0]) * ak) * nb.R, L = (VC.largo[0] + (VC.largo[1] - VC.largo[0]) * ak) * nb.R;
+      const sp = (VC.vel[0] + (VC.vel[1] - VC.vel[0]) * ak) * nb.R;
+      vivos.v.push({ x, y: hS(ctx, x, z), z, k, t0: now, ph: rnd() * TAU, s: normal(CC, r), R: nb.R, fin: now + 1000 * (H + L) / sp });
+    }
+    // copos: solo sobre lo que pierde, hasta llenar la nube
+    A.c = Math.min(A.c + NC.intentosPorSeg * dt, 4);
+    while (A.c >= 1) {
+      A.c--;
+      const [x, z] = enDisco(nb, 0.9), r = T[clsAt(g, x, z)];
+      if (!(r < 0) || rnd() >= Math.sqrt(Math.min(1, -r / CC.refEm))) continue;
+      let cerca = 0;
+      for (const c of vivos.c) if (Math.hypot(c.x - nb.x, c.z - nb.z) < nb.R * 1.1 && now < c.t0 + c.vida * 1000 - 8000) cerca++;
+      if (cerca >= NC.maxPorNube) break;
+      const n = 1 + Math.floor(rnd() * NC.porCumulo), e = Math.min(1, -r / CC.refEm);
+      let h = 0; for (const [a, b] of [[0, 0], [-0.6, 0], [0.6, 0], [0, -0.6], [0, 0.6]]) h += hS(ctx, x + a * nb.R, z + b * nb.R);
+      const y0 = h / 5 + (NC.alto[0] + rnd() * (NC.alto[1] - NC.alto[0])) * nb.R;
+      for (let q = 0; q < n && vivos.c.length < NC.max; q++) {   // un cúmulo: el primero al centro, los otros alrededor y alguno más arriba
+        const an = rnd() * TAU, rr = q ? (0.2 + rnd() * 0.35) * nb.R : 0, up = q ? rnd() * rnd() * 0.35 * nb.R : 0;
+        vivos.c.push({ x: x + Math.cos(an) * rr, y: y0 + up, z: z + Math.sin(an) * rr * 0.8,
+          r: (NC.copo[0] + rnd() * (NC.copo[1] - NC.copo[0])) * nb.R * (q ? 0.8 : 1), t0: now + q * 350, seed: rnd() * 100,
+          vida: NC.vida[0] + rnd() * (NC.vida[1] - NC.vida[0]), dens: 0.6 + 0.4 * e,
+          sub: NC.subida * nb.R, wx: NC.viento[0] * nb.R, wz: NC.viento[1] * nb.R });
+      }
+    }
+  });
 }
 
-function armar(key, v) {
-  const d = carbonoDatos(key);
-  if (!d.g || !d.T || !d.ctx || !scene0) return false;
-  liberar();
-  const t = performance.now();
-  const D = armarTextura(d.g, d.T, v);
-  const meshes = [suelo(d.ctx, D, v), vectores(d.ctx, d.g, d.T, D, v), v === "a" ? nubeA(d.ctx, D) : nubeB(d.ctx, D)];
-  for (const m of meshes) scene0.add(m);
-  cur = { key, ver: d.ver, v, D, meshes, ms: Math.round(performance.now() - t), n: meshes[1].geometry.instanceCount };
-  t0Nube = performance.now();
-  return true;
+/* Compacta los vivos en los buffers de instancias (tiempos relativos a t0: floats chicos en la GPU). */
+function subir(now) {
+  vivos.v = vivos.v.filter(v => now < v.fin);
+  vivos.c = vivos.c.filter(c => now < c.t0 + c.vida * 1000);
+  const A = vec.geo.attributes.iA.array, B = vec.geo.attributes.iB.array;
+  vivos.v.forEach((v, n) => { A.set([v.x, v.y, v.z, v.k], n * 4); B.set([(v.t0 - t0) / 1000, v.ph, v.s, v.R], n * 4); });
+  vec.geo.instanceCount = vivos.v.length;
+  vec.geo.attributes.iA.needsUpdate = vec.geo.attributes.iB.needsUpdate = true;
+  const CA = cop.geo.attributes.iA.array, CB = cop.geo.attributes.iB.array, CCa = cop.geo.attributes.iC.array;
+  vivos.c.forEach((c, n) => { CA.set([c.x, c.y, c.z, c.r], n * 4); CB.set([(c.t0 - t0) / 1000, c.seed, c.vida, c.dens], n * 4); CCa.set([c.sub, c.wx, c.wz, 0], n * 4); });
+  cop.geo.instanceCount = vivos.c.length;
+  cop.geo.attributes.iA.needsUpdate = cop.geo.attributes.iB.needsUpdate = cop.geo.attributes.iC.needsUpdate = true;
 }
 
 export default {
@@ -378,32 +326,48 @@ export default {
     const now = frame.now, dt = Math.min(0.1, Math.max(0, now - (lastNow || now)) / 1000);
     lastNow = now;
     const want = carbono.on && carbono.ready && carbono.modo === "continuo";
-    if (!cur && !want) return;
-    if (want) {
-      const key = appState.scenario, d = carbonoDatos(key);
-      if (!cur || cur.key !== key || cur.ver !== d.ver || cur.v !== carbono.variante) {
-        if (!armar(key, carbono.variante)) return;
-      }
-    }
+    if (!suelo && !want) return;
+    if (!scene0) return;
+    if (!suelo) { suelo = nuevoSuelo(); vec = nuevosVectores(); cop = nuevosCopos(); t0 = now; }
     alpha += ((want ? 1 : 0) - alpha) * (1 - Math.exp(-dt / 0.3));
-    if (!want && alpha < 0.01) { liberar(); alpha = 0; idleDriver.request("carbono-continuo", false); return; }
-    const edad = edadQA !== null ? edadQA : Math.max(0, now - t0Nube) / 1000;
-    const grow = 1 - Math.exp(-edad / (NC.formacionS / 3));
-    const [ms, mv, mn] = cur.meshes;
-    ms.material.uniforms.uA.value = alpha * vi(cur.v, CC.opacidad);
-    ms.material.uniforms.uGrow.value = grow * 0.9;
-    mv.material.uniforms.uA.value = alpha;
+    const key = appState.scenario, d = carbonoDatos(key);
+    if (!d.g || !d.T) return;
+    // textura del paisaje visible (se rearma si cambian los cultivos)
+    let S = suelo.cache[key];
+    if (!S || S.ver !== d.ver) {
+      if (S) { S.tex.dispose(); S.geo.dispose(); }
+      S = suelo.cache[key] = armarSuelo(key);
+      if (!S) return;
+    }
+    if (suelo.mesh.geometry !== S.geo) suelo.mesh.geometry = S.geo;
+    suelo.m.uniforms.tD.value = S.tex; suelo.m.uniforms.uG.value = S.uG;
+    const nubes = want ? carbonoNubes().slice(0, MAXN) : [];
+    const C = suelo.m.uniforms.uC.value;
+    for (let i = 0; i < MAXN; i++) { const nb = nubes[i]; if (nb) C[i].set(nb.x, nb.z, nb.R, nb.a * alpha); else C[i].w = 0; }
+    suelo.m.uniforms.uA.value = CC.opacidad;
+    suelo.mesh.visible = nubes.length > 0 && alpha > 0.01;
+    if (want) nacer(nubes, d, dt, now);
+    subir(now);
+    const tn = (now - t0) / 1000;
+    vec.m.uniforms.uNow.value = cop.m.uniforms.uNow.value = tn;
+    vec.m.uniforms.uA.value = cop.m.uniforms.uA.value = alpha;
     const cv = map.getCanvas();
-    mv.material.uniforms.uPx.value.set(2 / (cv.width || 1), 2 / (cv.height || 1));
-    mn.material.uniforms.uA.value = alpha;
-    mn.material.uniforms.uGrow.value = grow;
-    carbono.continuo = { vectores: cur.n, ms: cur.ms, nube: +grow.toFixed(3), variante: cur.v };
-    idleDriver.request("carbono-continuo", true);
+    vec.m.uniforms.uPx.value.set(2 / (cv.width || 1), 2 / (cv.height || 1));
+    vec.mesh.visible = vec.geo.instanceCount > 0 && alpha > 0.01;
+    cop.mesh.visible = cop.geo.instanceCount > 0 && alpha > 0.01;
+    if (!want && alpha < 0.01) { vivos.v = []; vivos.c = []; acc.clear(); }   // al volver a bolitas o apagar, no queda nada colgado
+    carbono.continuo = { vectores: vec.geo.instanceCount, copos: cop.geo.instanceCount, nubes: nubes.length };
+    idleDriver.request("carbono-continuo", suelo.mesh.visible || vec.mesh.visible || cop.mesh.visible);
   },
 
-  dispose() { liberar(); },
-  stats() { return cur ? { carbonoContinuo: { vectores: cur.n, ms: cur.ms } } : {}; }
+  dispose() {
+    if (!suelo) return;
+    for (const S of Object.values(suelo.cache)) if (S) { S.tex.dispose(); S.geo.dispose(); }
+    for (const o of [suelo, vec, cop]) { scene0.remove(o.mesh); o.m.dispose(); }
+    vec.geo.dispose(); cop.geo.dispose();
+  },
+  stats() { return suelo ? { carbonoContinuo: { ...(carbono.continuo || {}) } } : {}; }
 };
 
-/* QA: edad fija de la nube en segundos (null = reloj real), para capturas de la formación. */
-export function carbonoNubeEdad(s) { edadQA = s == null ? null : +s; }
+/* QA: semilla fija del azar (capturas repetibles). */
+export function carbonoContinuoSeed(s) { seed = s >>> 0; }

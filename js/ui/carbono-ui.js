@@ -12,7 +12,7 @@ import { state as appState } from "../core/state.js?v=20261225";
 import { map } from "../map/style.js?v=20261225";
 import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261225";
 import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setRotulos } from "../carbono/state.js?v=20261225";
-import { colorCss, normal } from "../carbono/paleta.js?v=20261225";
+import { colorCss, normal } from "../carbono/paleta.js?v=20261225";   // barra del modo continuo: la misma paleta que el shader
 import { cultivos } from "../cultivos/state.js?v=20261225";
 import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261225";
 import { registrarPanel } from "./paneles-ui.js?v=20261225";
@@ -22,8 +22,9 @@ const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas so
   "cada cultivo de los macroambientes cambia la cuenta. Probá cambiar de paisaje o de cultivo con la nube quieta.";
 const CLAVE = "Bolitas que caen y se hunden = carbono que el suelo atrapa. Bolitas que salen del suelo y se alejan = carbono que se " +
   "pierde. Más bolitas = más rápido.";
-const CLAVE_CONT = "Vectores que bajan al suelo = carbono que se atrapa; los que suben = carbono que se pierde. Más largos y más rápidos = " +
-  "más tasa. Sobre lo que pierde se va formando una nube de CO₂.";
+const CLAVE_CONT = "Dentro de la nube, el suelo se pinta según lo que atrapa (verde) o pierde (rojo). Vectores que bajan = carbono que " +
+  "se atrapa; los que suben = carbono que se pierde; más largos y más rápidos = más tasa. Sobre lo que pierde se juntan copos de CO₂ que " +
+  "el viento se lleva cuando la nube se va.";
 const UNI = "t CO₂e/ha·año";
 const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
@@ -117,12 +118,12 @@ function armar() {
 /* Barra del modo continuo: la misma paleta que el shader (carbono/paleta.js), de +refCap (verde) a −refEm (rojo), con marcas en tasas
    redondas. La escala no es lineal (s = signo·(|tasa|/ref)^exp): las marcas se ubican con la misma cuenta. */
 function pintarDegradado() {
-  const dg = document.getElementById("carbono-degradado"), cc = CARBONO.continuo, v = carbono.variante;
-  if (dg.dataset.v === v) return;
-  dg.dataset.v = v;
+  const dg = document.getElementById("carbono-degradado"), cc = CARBONO.continuo;
+  if (dg.dataset.ok) return;
+  dg.dataset.ok = "1";
   const pos = r => (1 - normal(cc, r)) / 2 * 100;   // +ref → 0 %, 0 → 50 %, −ref → 100 %
   const paradas = [];
-  for (let i = 0; i <= 24; i++) { const s = 1 - i / 12; paradas.push(`${colorCss(s, v)} ${(i / 24 * 100).toFixed(1)}%`); }
+  for (let i = 0; i <= 24; i++) { const s = 1 - i / 12; paradas.push(`${colorCss(s)} ${(i / 24 * 100).toFixed(1)}%`); }
   dg.querySelector(".carbono-dg-barra").style.background = `linear-gradient(90deg, ${paradas.join(", ")})`;
   dg.querySelector(".carbono-dg-marcas").innerHTML = [7.3, 3.3, 1, 0, -1, -2.2]
     .map(r => `<span style="left:${pos(r).toFixed(1)}%">${r > 0 ? "+" : r < 0 ? "−" : ""}${String(Math.abs(r)).replace(".", ",")}</span>`).join("");
@@ -164,9 +165,6 @@ function pintar() {
   const cont = carbono.modo === "continuo";
   for (const b of document.querySelectorAll("#carbono-seg .carbono-modo")) b.setAttribute("aria-pressed", String(b.dataset.modo === carbono.modo));
   document.getElementById("carbono-degradado").hidden = !cont;
-  document.getElementById("carbono-ayuda").hidden = cont;
-  document.getElementById("carbono-rot-fila").hidden = cont;
-  quitar.hidden = cont;
   document.querySelector("#carbono-section .carbono-clave").textContent = cont ? CLAVE_CONT : CLAVE;
   pintarDegradado();
   const calc = carbono.status === "calculando";
@@ -208,7 +206,7 @@ function anclaEn(pt) {
 const repintar = () => map && map.triggerRepaint();
 
 /* ---------- interacción (calcada de polinizadores) ---------- */
-const nubes = () => carbono.on && carbono.modo !== "continuo";   // en el modo continuo el mouse no pone nubes
+const nubes = () => carbono.on;   // los dos modos usan la misma nube (puntero y anclas)
 function armarEventos() {
   if (!map) return;
   const cv = map.getCanvas();

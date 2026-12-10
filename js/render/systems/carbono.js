@@ -313,7 +313,7 @@ function updateSwarm(sw, now, dt, key) {
   let dk = 0; for (const k in cnt) if (!dk || cnt[k] > cnt[dk]) dk = k;
   sw.dom = dk ? CLS[dk - 1] : null;
   // nacimientos: intentos parejos en el disco; cada uno prospera según la tasa del punto
-  if (sw.inside && T) {
+  if (sw.inside && T && carbono.modo !== "continuo") {   // en el modo continuo la nube no larga bolitas (lo dibuja carbono-continuo.js)
     sw.acc = Math.min(sw.acc + CFG.intentosPorSeg * dt, 8);
     while (sw.acc >= 1) {
       sw.acc--;
@@ -330,8 +330,7 @@ function updateSwarm(sw, now, dt, key) {
 function syncSwarms() {
   let cur = swarms.get("cursor");
   if (!cur) { cur = newSwarm("cursor"); swarms.set("cursor", cur); }
-  const bol = carbono.on && carbono.modo !== "continuo";   // en el modo continuo no hay nubes que sigan al mouse
-  cur.want = bol && !!carbono.cursor;
+  cur.want = carbono.on && !!carbono.cursor;
   if (cur.want) cur.lngLat = carbono.cursor.lngLat;
   const ids = new Set(carbono.anchors.map(a => a.id));
   for (const a of carbono.anchors) {
@@ -347,7 +346,7 @@ function syncSwarms() {
       }
       if (!sw) { sw = newSwarm(a.id); swarms.set(a.id, sw); }
     }
-    sw.want = bol; sw.lngLat = a.lngLat;
+    sw.want = carbono.on; sw.lngLat = a.lngLat;
   }
   for (const [id, sw] of swarms) if (id !== "cursor" && !ids.has(id)) sw.want = false;
 }
@@ -437,8 +436,17 @@ export default {
 
 /* Modo continuo (carbono-continuo.js): la grilla de ambientes y las tasas del paisaje, sin copiar. `ver` cambia con los cultivos. */
 export function carbonoDatos(key) {
-  if (!built) { buildGrids(); }
+  if (!built) buildGrids();
   return { g: GRID[key] || null, T: RATE[key] || null, ver: rateVer, ctx: ctx0, scene: scene0 };
+}
+/* Las nubes vivas (puntero y anclas) en coordenadas de escena: { x, z, R, a } con a = alfa del aro (0..1, sigue al fundido de la nube). */
+export function carbonoNubes() {
+  const out = [];
+  for (const sw of swarms.values()) {
+    const a = sw.aro ? sw.aro.a : 0;
+    if (sw.has && a > 0.01) out.push({ x: sw.x, z: sw.z, R: sw.R, a, activa: sw.want && sw.inside });
+  }
+  return out;
 }
 
 /* QA: semilla fija del azar de las bolitas (capturas repetibles). */

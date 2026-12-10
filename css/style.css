@@ -859,7 +859,7 @@ b.em { color: #f4a77c; }
 #carbono-seg .carbono-modo[aria-pressed="true"] { color: var(--ad-gold); background: rgba(230, 185, 61, 0.18); }
 #carbono-seg .carbono-modo:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: -2px; }
 #carbono-degradado { margin: 0 6px 12px; }
-#carbono-degradado[hidden], #carbono-ayuda[hidden], #carbono-rot-fila[hidden], #carbono-quitar[hidden] { display: none; }
+#carbono-degradado[hidden] { display: none; }
 #carbono-degradado .carbono-dg-barra { height: 10px; border-radius: 3px; }
 #carbono-degradado .carbono-dg-marcas { position: relative; height: 14px; margin-top: 3px; font-size: 10.5px; opacity: .8; font-variant-numeric: tabular-nums; }
 #carbono-degradado .carbono-dg-marcas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }

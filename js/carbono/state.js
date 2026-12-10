@@ -12,16 +12,13 @@
      query     (lngLat) → { inside, cls } | null: lo pone el sistema cuando la grilla está lista
      balance   { inicial, multi } t CO₂e/año de todo el campo; ha: { inicial: {cls: ha}, multi: {...} }
      etiquetas { inicial: [{ cls, lngLat }], multi: [...] } dónde va el rótulo de cada tipo de ambiente
-     modo      "bolitas" | "continuo" (todo el campo: mapa de color, vectores y nube de CO₂)
-     variante  "a" | "b": propuesta visual del modo continuo (bocetos; ?carbonovar=a|b, solo para comparar) */
+     modo      "bolitas" | "continuo": cómo se dibuja dentro de cada nube (bolitas, o suelo pintado + vectores + copos de CO₂) */
 import { emit } from "../core/events.js?v=20261225";
 import { CARBONO } from "../core/config.js?v=20261225";
 
-const VAR = new URLSearchParams(location.search).get("carbonovar");
-
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,
-  ready: false, balance: null, ha: null, etiquetas: null, modo: "bolitas", variante: VAR === "b" ? "b" : "a" };
+  ready: false, balance: null, ha: null, etiquetas: null, modo: "bolitas" };
 
 export function setModo(m) {
   m = m === "continuo" ? "continuo" : "bolitas";
@@ -29,7 +26,6 @@ export function setModo(m) {
   carbono.modo = m;
   emit("carbono", carbono);
 }
-export function setVariante(v) { carbono.variante = v === "b" ? "b" : "a"; emit("carbono", carbono); }
 
 export function setCarbono(on) {
   on = !!on;

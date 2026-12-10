@@ -25,9 +25,9 @@ import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261225";
 import { cultivos, setCultivos } from "../cultivos/state.js?v=20261225";
 import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261225";
 import { polinizSeed } from "../render/systems/poliniz.js?v=20261225";
-import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor, setModo as cSetModo, setVariante as cSetVariante } from "../carbono/state.js?v=20261225";
-import { carbonoNubeEdad } from "../render/systems/carbono-continuo.js?v=20261225";
+import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor, setModo as cSetModo } from "../carbono/state.js?v=20261225";
 import { carbonoSeed } from "../render/systems/carbono.js?v=20261225";
+import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=20261225";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -309,11 +309,9 @@ import { carbonoSeed } from "../render/systems/carbono.js?v=20261225";
       clear() { cClearAnchors(); map.triggerRepaint(); },
       ambientes(v) { cSetAmbientes(v); map.triggerRepaint(); },
       query(ll) { return carbono.query ? carbono.query(ll) : null; },
-      seed(n) { carbonoSeed(n); },
-      /* Modo continuo: modo("bolitas" | "continuo"), variante("a" | "b"), nube(s) = edad fija de la nube en s (null = reloj real). */
+      seed(n) { carbonoSeed(n); carbonoContinuoSeed(n); },
+      /* Modo continuo: modo("bolitas" | "continuo"); continuo() = { vectores, copos } vivos. */
       modo(m) { cSetModo(m); map.triggerRepaint(); },
-      variante(v) { cSetVariante(v); map.triggerRepaint(); },
-      nube(s) { carbonoNubeEdad(s); map.triggerRepaint(); },
       continuo() { return carbono.continuo || null; },
       state() { return JSON.parse(JSON.stringify({ on: carbono.on, status: carbono.status, cursor: carbono.cursor, anchors: carbono.anchors,
         info: carbono.info, count: carbono.count || 0, ms: carbono.ms, balance: carbono.balance, ha: carbono.ha, etiquetas: carbono.etiquetas })); }

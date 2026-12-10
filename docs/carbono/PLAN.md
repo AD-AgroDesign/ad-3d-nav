@@ -72,22 +72,25 @@ Costo cero apagado: no calcula ni dibuja nada hasta que se prende por primera ve
 |---|---|---|
 | C1 | Nube, bolitas que caen o salen, aros por sector, anclas, panel con balance y tasas, rótulos de nube y de ambientes, celular, excluyente con polinizadores | **en staging** |
 | C2 | Opción "Barbecho" en el desplegable de cultivos (textura y tasa propias). Con barbecho en zona1, maíz en zona2 y soja en zona3: balance Multifuncional +9 t CO₂e/año | **en staging** |
-| C3 | **Modo continuo** (pedido del dueño, 2026-12-10): "Modo bolitas \| Modo continuo" debajo del interruptor. Todo el campo a la vez: mapa de color de la tasa (verde atrapa, rojo pierde), vectores animados (bajan = atrapa, suben = pierde; más largos, altos y rápidos con más tasa) y una nube de CO₂ que se forma de a poco sobre lo que pierde | **bocetos A y B**, esperando elección (no está en staging) |
+| C3 | **Modo continuo** (pedido del dueño, 2026-12-10): "Modo bolitas \| Modo continuo" debajo del interruptor. Misma nube que las bolitas (sigue al mouse, hasta 3 anclas); adentro, el suelo pintado con la tasa, vectores animados y copos de CO₂ sobre lo que pierde | **listo para staging**, esperando el OK del dueño |
 
-### C3 · Propuestas del modo continuo (`docs/carbono/bocetos/`)
-| | A | B |
-|---|---|---|
-| Paleta del suelo | la MISMA de la escorrentía (turbo): verde → amarillo → rojo oscuro | natural: verde monte → crema → naranja → rojo ladrillo |
-| Vectores | rectos, verticales | bajan en remolino; suben y se doblan con el viento |
-| Nube de CO₂ | bruma en dos láminas con ruido fractal (smog) | cúmulos de copos iluminados por el sol |
-
-Comunes: la nube se forma con 1 − e^(−t/τ) (completa a los ~28 s) desde que se elige el modo o cambia el paisaje o un cultivo, y se desvanece
-hacia la cámara; su sombra oscurece el mapa. El color usa referencias distintas para cada signo (+7,3 y −2,2 t CO₂e/ha·año: si no, el lote
-agrícola, −1,1, quedaría casi amarillo); el largo, la altura y la velocidad de los vectores usan la MISMA escala para los dos (√(|tasa|/7,3)),
-así un vector que sube nunca parece más grande de lo que es. Diales: `CARBONO.continuo`. Draws: +3 (suelo, vectores, nube). Armado: ~30–60 ms.
-Código: `render/systems/carbono-continuo.js`, `carbono/paleta.js` (paleta única para shader y leyenda), conmutador y barra en `ui/carbono-ui.js`.
-Elegir variante para comparar: `?carbonovar=a|b` (o `__nav3d.carbono.variante("a"|"b")`); al aprobar queda una sola y se borra el selector.
-QA: `node dev/qa/carbono_continuo.mjs --out out/carbono_continuo` (10 escenas por variante, panel, formación y cuadros de la animación).
+### C3 · Modo continuo
+Bocetos A y B del modo pintado en todo el campo (`docs/carbono/bocetos/hoja_comparativa.jpg`): el dueño eligió **B** (paleta natural,
+corrientes curvas, cúmulos) y pidió que funcione **dentro de la nube**, como polinizadores y las bolitas, no en todo el campo a la vez
+(2026-12-10). Así quedó (`docs/carbono/bocetos/c3_*`):
+- La nube, el aro por sectores, las anclas, el arrastre y el rótulo son los del modo bolitas (`carbono.js`); en el modo continuo la nube
+  deja de largar bolitas y `carbono-continuo.js` dibuja adentro:
+  - **Suelo** pintado con la tasa (verde monte → crema → rojo ladrillo, en degradado), con el borde de la nube difuminado.
+  - **Vectores** que nacen como las bolitas (`model.flujo`): los que atrapan bajan en remolino; los que pierden suben y se doblan con el viento.
+    Más tasa = más largos, más altos y más rápidos.
+  - **Copos de CO₂** sobre lo que pierde: cúmulos que crecen y suben arriba de los vectores. Con la nube quieta, la región se va cubriendo
+    (hasta `maxPorNube`); al moverla, lo que quedó atrás se aleja con el viento y se deshace (vida 32–48 s).
+- Vectores y copos quedan en el mundo (dejan estela al deslizar la nube). Medidas en fracciones del radio de la nube: crecen con el zoom.
+- El color usa referencias distintas para cada signo (+7,3 y −2,2 t CO₂e/ha·año: si no, el lote agrícola, −1,1, quedaría casi crema); el
+  largo, la altura y la velocidad de los vectores usan la MISMA escala para los dos (√(|tasa|/7,3)).
+- Diales: `CARBONO.continuo`. Draws: +3 sobre el modo bolitas por paisaje (suelo, vectores, copos). Paleta única para shader y leyenda: `carbono/paleta.js`.
+QA: `node dev/qa/carbono_continuo.mjs --out out/carbono_continuo` (apagado, bolitas, nube quieta a 3/10/25 s, deslizándola con los cuadros
+de la animación, tres anclas en el Multifuncional con maíz/soja/barbecho, panel).
 
 ## QA
 `node dev/qa/carbono.mjs --out out/carbono` (con el repo servido en :8080): campo sintético apagado/prendido con la nube sobre el

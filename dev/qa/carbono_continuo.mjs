@@ -1,98 +1,94 @@
-// Simulador de carbono, modo continuo: capturas de las dos propuestas (A y B) sobre el campo sintético, para la hoja de bocetos.
-// Uso: node carbono_continuo.mjs [--base http://localhost:8080] [--size 1280x720] [--wait 3500] --out out/carbono_continuo
-// Salida: <out>/<variante>/<escena>.png, <out>/<variante>/anim/NN.png (cuadros de la animación), medidas.json, console.json.
-// La nube usa una edad fija (__nav3d.carbono.nube(s)) para que la formación sea repetible; los vectores corren con el reloj real.
+// Simulador de carbono, modo continuo (variante B, con la nube del modo bolitas): capturas sobre el campo sintético.
+// Uso: node carbono_continuo.mjs [--base http://localhost:8080] [--size 1280x720] --out out/carbono_continuo
+// Salida: <out>/<escena>.png, <out>/anim/NN.png (la nube deslizándose), medidas.json (vectores y copos vivos, draws), console.json.
+// Todo corre con el reloj real (SwiftShader va lento: los tiempos son aproximados); la semilla del azar es fija.
 import { parseArgs, launchHeadless, openViewer, gpuRenderer, mkdirp, fs, path } from './lib.mjs';
 
-const a = parseArgs(process.argv.slice(2), { base: 'http://localhost:8080', query: 'fixture=demo_relieve', wait: '3500',
-  size: '1280x720', out: './out/carbono_continuo', variantes: 'a,b', anim: '14' });
+const a = parseArgs(process.argv.slice(2), { base: 'http://localhost:8080', query: 'fixture=demo_relieve', size: '1280x720',
+  out: './out/carbono_continuo', anim: '16' });
 const [W, H] = a.size.split('x').map(Number);
+const out = mkdirp(a.out);
 const medidas = { escenas: {} };
 
 const browser = await launchHeadless();
 const { ctx, page, errors, url } = await openViewer(browser, { base: a.base, query: a.query, extra: '&terreno=1&calidad=alta', viewport: { width: W, height: H } });
 medidas.gpu = await gpuRenderer(page); medidas.url = url;
-
-const ET = await page.evaluate(async () => { const N = window.__nav3d; const s = await N.carbono.set(true); return s.etiquetas; });
-const P = (esc, cls) => { const e = ET[esc].find(x => x.cls === cls); return e ? e.lngLat : null; };
-const centro = [-59.2495, -37.4115];
-const monte = P('inicial', 'parche-le');
-const general = { center: centro, zoom: 15.1, pitch: 60, bearing: 15 };
-const cerca = { center: [monte[0] + 0.0012, monte[1] + 0.0016], zoom: 16.9, pitch: 64, bearing: 200 };
-const rasante = { center: [monte[0] + 0.004, monte[1] + 0.003], zoom: 16.4, pitch: 78, bearing: 215 };
-const MIX = { zona1: 'maiz', zona2: 'soja', zona3: 'barbecho' };            // uno que atrapa, dos que pierden
-const ATRAPA = { zona1: 'maiz', zona2: 'sorgo', zona3: 'trigo' };          // los tres atrapan: la nube casi no se forma
-const ESC = [
-  // nombre, paisaje, vista, cultivos, edad de la nube (s)
-  ['1-actual-general', 'inicial', general, {}, 60],
-  ['2-multi-sin-cultivo', 'multi', general, {}, 60],
-  ['3-multi-maiz-soja-barbecho', 'multi', general, MIX, 60],
-  ['4-multi-cultivos-que-atrapan', 'multi', general, ATRAPA, 60],
-  ['5-formacion-03s', 'inicial', general, {}, 3],
-  ['6-formacion-10s', 'inicial', general, {}, 10],
-  ['7-formacion-30s', 'inicial', general, {}, 30],
-  ['8-actual-cerca-del-monte', 'inicial', cerca, {}, 60],
-  ['9-multi-cerca', 'multi', cerca, {}, 60],
-  ['10-multi-rasante', 'multi', rasante, MIX, 60]
-];
-
-// sin paneles en las tomas de escena (se comparan limpias); el panel tiene su propia toma
-const SIN_PANELES = '#panel, .panel-extra { visibility: hidden !important; }';
-const paneles = async on => page.evaluate(([on, css]) => {
+await page.evaluate(() => { window.__nav3d.seed(1); window.__nav3d.carbono.seed(7); });
+// sin paneles en las tomas de escena; el panel tiene su propia toma
+const paneles = on => page.evaluate(on => {
   let st = document.getElementById('qa-sin-paneles');
   if (!st) { st = document.createElement('style'); st.id = 'qa-sin-paneles'; document.head.append(st); }
-  st.textContent = on ? '' : css;
-}, [on, SIN_PANELES]);
+  st.textContent = on ? '' : '#panel, .panel-extra { visibility: hidden !important; }';
+}, on);
 await paneles(false);
 
-async function escena(dir, [nombre, esc, v, cult, edad]) {
-  await page.evaluate(([esc, v, cult, edad]) => { const N = window.__nav3d; N.cultivos.set(cult); N.setScenario(esc); N.setView(v); }, [esc, v, cult, edad]);
-  await page.waitForTimeout(1200);
-  await page.evaluate(e => window.__nav3d.carbono.nube(e), edad);
-  await page.waitForTimeout(+a.wait);
-  await page.screenshot({ path: path.join(dir, `${nombre}.png`) });
-  const st = await page.evaluate(async () => ({ c: window.__nav3d.carbono.continuo(), b: window.__nav3d.carbono.state().balance, s: await window.__nav3d.stats() }));
-  medidas.escenas[`${path.basename(dir)}:${nombre}`] = { ...st.c, balance: st.b, drawCalls: st.s.drawCalls, triangles: st.s.triangles };
-  console.log(`${path.basename(dir)} ${nombre}: ${st.s.drawCalls} draws`, JSON.stringify(st.c));
+const ET = await page.evaluate(async () => { const N = window.__nav3d; const s = await N.carbono.set(true); await N.carbono.set(false); return s.etiquetas; });
+const P = (esc, cls) => ET[esc].find(x => x.cls === cls).lngLat;
+const monte = P('inicial', 'parche-le'), z1 = P('multi', 'zona1'), z2 = P('multi', 'zona2'), z3 = P('multi', 'zona3'), past = P('multi', 'parche-herb');
+const off = (p, dx, dy) => [p[0] + dx, p[1] + dy];
+const borde = off(monte, 0.0012, 0);                          // mitad monte, mitad lote
+const lote = off(monte, 0.0035, 0.0008);
+const vista = (c, zoom = 16.4, pitch = 58, bearing = 15) => ({ center: c, zoom, pitch, bearing });
+
+async function toma(nombre) {
+  await page.screenshot({ path: path.join(out, `${nombre}.png`) });
+  const st = await page.evaluate(async () => ({ c: window.__nav3d.carbono.continuo(), s: await window.__nav3d.stats(), i: window.__nav3d.carbono.state().info }));
+  medidas.escenas[nombre] = { ...st.c, drawCalls: st.s.drawCalls, cursor: st.i.cursor ? { r: st.i.cursor.r, dom: st.i.cursor.dom } : null };
+  console.log(nombre, st.s.drawCalls, 'draws', JSON.stringify(st.c));
 }
 
-// línea base: modo bolitas apagado en la misma vista general (para contar draws)
-await page.evaluate(async v => { const N = window.__nav3d; await N.carbono.set(false); N.setScenario('inicial'); N.setView(v); }, general);
-await page.waitForTimeout(+a.wait);
-medidas.apagado = await page.evaluate(async () => { const s = await window.__nav3d.stats(); return { drawCalls: s.drawCalls, triangles: s.triangles }; });
-await page.screenshot({ path: path.join(mkdirp(path.join(a.out, 'base')), 'apagado-general.png') });
+// apagado y modo bolitas (mismo lugar), para comparar draws
+await page.evaluate(v => { const N = window.__nav3d; N.setScenario('inicial'); N.setView(v); }, vista(off(monte, 0.0022, 0.0004)));
+await page.waitForTimeout(3000);
+await toma('0-apagado');
+await page.evaluate(async ll => { const N = window.__nav3d; await N.carbono.set(true); N.carbono.modo('bolitas'); N.carbono.cursor(ll); }, borde);
+await page.waitForTimeout(4000);
+await toma('1-modo-bolitas');
 
-for (const v of a.variantes.split(',')) {
-  const dir = mkdirp(path.join(a.out, v));
-  await page.evaluate(async v => { const N = window.__nav3d; await N.carbono.set(true); N.carbono.variante(v); N.carbono.modo('continuo'); }, v);
-  for (const e of ESC) await escena(dir, e);
-  // panel abierto (modo continuo, leyenda) sobre la vista general del Multifuncional
-  await page.evaluate(([v]) => { const N = window.__nav3d; N.cultivos.set({}); N.setScenario('multi'); N.setView(v); N.carbono.nube(60); }, [general]);
-  await paneles(true);
-  await page.click('#btn-carbono');
-  await page.waitForTimeout(+a.wait);
-  await page.screenshot({ path: path.join(dir, '0-panel.png') });
-  await paneles(false);
-  await page.click('#btn-carbono');   // el mismo botón lo cierra (la × es del celular)
-  // animación: la nube formándose (edad 0 → 40 s) mientras corren los vectores, en el Paisaje Actual cerca del monte
-  const ad = mkdirp(path.join(dir, 'anim'));
-  await page.evaluate(v => { const N = window.__nav3d; N.setScenario('inicial'); N.setView(v); }, { ...cerca, zoom: 16.3, pitch: 62 });
-  await page.waitForTimeout(2500);
-  const NF = +a.anim;
-  for (let i = 0; i < NF; i++) {
-    await page.evaluate(e => window.__nav3d.carbono.nube(e), 40 * i / (NF - 1));
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(ad, String(i).padStart(2, '0') + '.png') });
-  }
-  await page.evaluate(() => window.__nav3d.carbono.nube(null));
+// 1) nube quieta en el borde monte | lote: el CO₂ se va juntando
+await page.evaluate(() => { const N = window.__nav3d; N.carbono.cursor(null); N.carbono.modo('continuo'); });
+await page.waitForTimeout(1500);
+await page.evaluate(ll => window.__nav3d.carbono.cursor(ll), borde);
+await page.waitForTimeout(3000); await toma('2-quieta-03s');
+await page.waitForTimeout(7000); await toma('3-quieta-10s');
+await page.waitForTimeout(15000); await toma('4-quieta-25s');
+
+// 2) deslizándola por el lote: deja atrás los copos, que el viento se lleva (cuadros para la animación)
+const ad = mkdirp(path.join(out, 'anim'));
+const A0 = borde, A1 = off(lote, 0.0015, -0.0012), NF = +a.anim;
+for (let i = 0; i < NF; i++) {
+  const t = i / (NF - 1), ll = [A0[0] + (A1[0] - A0[0]) * t, A0[1] + (A1[1] - A0[1]) * t];
+  await page.evaluate(ll => window.__nav3d.carbono.cursor(ll), ll);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(ad, String(i).padStart(2, '0') + '.png') });
 }
-// el conmutador vuelve a bolitas: lo de siempre (mismo campo, cursor sobre el monte)
-await page.evaluate(ll => { const N = window.__nav3d; N.cultivos.set({}); N.carbono.modo('bolitas'); N.setScenario('inicial'); N.setView({ center: ll, zoom: 16.6, pitch: 55, bearing: 15 }); N.carbono.cursor(ll); }, monte);
-await page.waitForTimeout(+a.wait);
-await page.screenshot({ path: path.join(a.out, 'base', 'modo-bolitas.png') });
+await toma('5-deslizando');
 
-fs.writeFileSync(path.join(a.out, 'medidas.json'), JSON.stringify(medidas, null, 2));
-fs.writeFileSync(path.join(a.out, 'console.json'), JSON.stringify(errors, null, 2));
+// 3) Multifuncional: tres anclas (pastura, macroambiente con maíz, macroambiente en barbecho) y el puntero en un corredor
+const p3 = off(z3, -0.004, 0.001);   // el punto más adentro de zona3 queda lejos: uno más cerca, dentro del mismo macroambiente
+await page.evaluate(([p1, p2, p3]) => { const N = window.__nav3d; N.carbono.cursor(null); N.cultivos.set({ zona1: 'maiz', zona2: 'soja', zona3: 'barbecho' });
+  N.setScenario('multi'); N.carbono.anchor(p1); N.carbono.anchor(p2); N.carbono.anchor(p3);
+  const lo = [p1, p2, p3].map(p => p[0]), la = [p1, p2, p3].map(p => p[1]);
+  N.map.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding: 170, pitch: 50, bearing: 15, duration: 0 }); },
+  [past, z1, p3]);
+const q3 = await page.evaluate(p => window.__nav3d.carbono.query(p), p3);
+console.log('tercera ancla en', JSON.stringify(q3));
+await page.waitForTimeout(20000);
+await toma('6-multi-tres-anclas');
+await page.evaluate(() => window.__nav3d.carbono.ambientes(true));
+await page.waitForTimeout(1500);
+await toma('7-multi-anclas-y-ambientes');
+await page.evaluate(() => window.__nav3d.carbono.ambientes(false));
+
+// 4) panel abierto
+await paneles(true);
+await page.click('#btn-carbono');
+await page.waitForTimeout(2500);
+await toma('8-panel');
+await page.click('#btn-carbono');
+
+fs.writeFileSync(path.join(out, 'medidas.json'), JSON.stringify(medidas, null, 2));
+fs.writeFileSync(path.join(out, 'console.json'), JSON.stringify(errors, null, 2));
 await ctx.close(); await browser.close();
 const err = errors.filter(m => !/GPU stall|ReadPixels/.test(m));
 console.log(err.length ? `Consola con ${err.length} mensajes:\n  ` + err.slice(0, 12).join('\n  ') : 'Consola limpia');

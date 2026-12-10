@@ -805,38 +805,44 @@ export const CARBONO = {
   maxAnclas: 3,
   maxBolitas: 1600,            // tope de instancias (todas las nubes)
   renderOrder: 6,
-  /* Modo continuo (render/systems/carbono-continuo.js, PROPUESTA en bocetos: variantes A y B, ?carbonovar=a|b solo para comparar).
-     Todo el campo a la vez: mapa de color de la tasa sobre el suelo, vectores animados (bajan = atrapa, suben = pierde; más largos y
-     más rápidos con más tasa) y, sobre lo que pierde, una nube de CO₂ que se forma de a poco. ILUSTRATIVO: alturas y nube sin escala. */
+  /* Modo continuo (render/systems/carbono-continuo.js; dueño 2026-12-10: variante B de los bocetos, y con la MISMA nube del modo
+     bolitas: sigue al mouse, hasta 3 anclas). Dentro de cada nube: el suelo se pinta con la tasa (verde atrapa, rojo pierde), nacen
+     vectores (bajan en remolino = atrapa; suben y se doblan con el viento = pierde; más largos, altos y rápidos con más tasa) y, sobre
+     lo que pierde, se van juntando copos de CO₂ que quedan flotando y se alejan con el viento cuando la nube se va. Las medidas van en
+     fracciones del radio de la nube (R, m): así crecen con el zoom igual que la nube. ILUSTRATIVO: sin escala. */
   continuo: {
     refCap: 7.3, refEm: 2.2,   // t CO₂e/ha·año de color pleno (verde / rojo): la emisión llega antes al rojo para que el lote agrícola se lea
     expColor: 0.5,             // s = signo · (|tasa| / ref)^exp (levanta las tasas chicas)
-    celdaTex: 8,               // m · celda de la textura de datos (la grilla de ambientes se promedia)
-    desenfoqueM: [14, 22],     // m · radio del difuminado del color en los bordes de ambiente [A, B]
+    celdaTex: 8,               // m · celda de la textura de colores (la grilla de ambientes se promedia)
+    desenfoqueM: 22,           // m · difuminado del color en los bordes de ambiente (degradado)
     mallaM: 12,                // m · paso de la malla del suelo
-    opacidad: [0.62, 0.55],    // del mapa de color [A, B]
+    opacidad: 0.6,             // del color del suelo dentro de la nube
+    borde: 0.8,                // el color del suelo se desvanece desde borde·R hasta R
     lift: 0.4, liftDist: 0.002, liftDesdeM: 600,   // mismo criterio que el mapa de velocidad de escorrentía
     vectores: {
-      porHa: 9,                // vectores por hectárea con intercambio (tope `max`)
-      max: 9000,
-      alto: [45, 130],         // m · altura de la columna según |tasa| (mín, máx)
-      largo: [18, 75],         // m · largo del vector según |tasa|
-      vel: [12, 38],           // m/s visuales según |tasa|
+      intentosPorSeg: 110,     // por nube; cada intento prospera con model.flujo (como las bolitas)
+      max: 3000,               // tope de vectores vivos (todas las nubes)
+      alto: [0.5, 1.2],        // × R · altura de la columna según |tasa| (mín, máx)
+      largo: [0.22, 0.7],      // × R · largo del vector
+      vel: [0.22, 0.7],        // × R por segundo
       anchoPx: [1.6, 3.2],
       alfa: 0.9,
-      viento: [26, 11],        // m de deriva arriba de la columna (B: las que suben se doblan con el viento)
-      helice: 11               // m · radio del remolino de las que bajan (B)
+      viento: [0.45, 0.2],     // × R · deriva arriba de la columna de los que suben
+      helice: 0.14             // × R · radio del remolino de los que bajan
     },
     nube: {
-      alto: [150, 185],        // m sobre el suelo (A: dos láminas; B: rango de los copos), arriba de los vectores
-      formacionS: 28,          // s hasta la nube completa (1 − e^(−t/τ) con τ = formacionS/3)
-      desenfoqueM: 70,         // m · difuminado de la máscara de emisión
-      copos: 700,              // B: copos (billboards) como máximo, en cúmulos de `porCumulo`
-      porCumulo: 9,
-      copoM: [45, 110],        // B: radio de cada copo
-      alfa: [0.8, 0.78],       // [A, B]
-      cerca: [180, 520],       // m · la nube se desvanece hacia la cámara (de cerca no es una pared gris)
-      viento: [1.8, 0.8]       // m/s · deriva lenta de la textura de la nube
+      intentosPorSeg: 7,       // por nube; prospera con (pérdida / refEm)^0,5 y nace un cúmulo de 1 a `porCumulo` copos
+      porCumulo: 3,
+      maxPorNube: 40,          // copos como máximo dentro de una nube quieta (la nube "se llena" y para)
+      max: 500,                // tope de copos vivos (todas las nubes)
+      alto: [1.3, 1.7],        // × R · altura de los copos sobre el suelo (arriba de los vectores)
+      subida: 0.6,             // × R · suben desde más abajo mientras se forman
+      formacionS: 4,           // s · lo que tarda un copo en formarse (crece y sube)
+      copo: [0.32, 0.62],      // × R · radio del copo
+      vida: [32, 48],          // s · después se deshace (los últimos 8 s)
+      viento: [0.022, 0.009],  // × R por segundo · deriva de los copos (la nube que quedó atrás se aleja)
+      alfa: 0.78,
+      cerca: [120, 420]        // m · el copo se desvanece hacia la cámara (de cerca no es una pared gris)
     }
   }
 };
