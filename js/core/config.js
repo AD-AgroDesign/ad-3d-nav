@@ -831,7 +831,7 @@ export const CARBONO = {
       helice: 0.14             // × R · radio del remolino de los que bajan
     },
     nube: {
-      intentosPorSeg: 13,      // por nube (con la vida más corta, más nacimientos: la nube quieta se llena igual); prospera con (pérdida / refEm)^0,5 y nace un cúmulo de 1 a `porCumulo` copos
+      intentosPorSeg: 7,       // por nube (dueño 2026-12-10: se queda en 7 aunque la vida sea corta: la nube quieta, más liviana); prospera con (pérdida / refEm)^0,5 y nace un cúmulo de 1 a `porCumulo` copos
       porCumulo: 3,
       maxPorNube: 40,          // copos como máximo dentro de una nube quieta (la nube "se llena" y para)
       max: 500,                // tope de copos vivos (todas las nubes)
