@@ -15,17 +15,17 @@
    paisaje (r = s, g = adentro), LINEAR. Draws: suelo 1 + vectores 1 + copos 1 (solo los que tienen algo). Relieve vivo: alturas con
    relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261229";
-import { state as appState } from "../../core/state.js?v=20261229";
-import { map } from "../../map/style.js?v=20261229";
-import { idleDriver } from "../idle.js?v=20261229";
-import { uniforms } from "../lighting.js?v=20261229";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261229";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261229";
-import { carbono } from "../../carbono/state.js?v=20261229";
-import { flujo } from "../../carbono/model.js?v=20261229";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261229";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261229";
+import { CARBONO } from "../../core/config.js?v=20261230";
+import { state as appState } from "../../core/state.js?v=20261230";
+import { map } from "../../map/style.js?v=20261230";
+import { idleDriver } from "../idle.js?v=20261230";
+import { uniforms } from "../lighting.js?v=20261230";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261230";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261230";
+import { carbono } from "../../carbono/state.js?v=20261230";
+import { flujo } from "../../carbono/model.js?v=20261230";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261230";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261230";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)

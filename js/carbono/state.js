@@ -13,8 +13,8 @@
      balance   { inicial, multi } t CO₂e/año de todo el campo; ha: { inicial: {cls: ha}, multi: {...} }
      etiquetas { inicial: [{ cls, lngLat }], multi: [...] } dónde va el rótulo de cada tipo de ambiente
      modo      "bolitas" | "continuo": cómo se dibuja dentro de cada nube (bolitas, o suelo pintado + vectores + copos de CO₂) */
-import { emit } from "../core/events.js?v=20261229";
-import { CARBONO } from "../core/config.js?v=20261229";
+import { emit } from "../core/events.js?v=20261230";
+import { CARBONO } from "../core/config.js?v=20261230";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,
