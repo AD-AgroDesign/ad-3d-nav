@@ -48,6 +48,7 @@ const AD_AUTH = {
   campos: [],       // sólo los que este usuario puede ver
   campo: null,      // el elegido; main.js no arranca hasta que esté
   signedUrlFor,
+  signedUrlsFor,
   esAdmin: () => AD_AUTH.profile && AD_AUTH.profile.rol === "admin"
 };
 window.AD_AUTH = AD_AUTH;
@@ -153,7 +154,7 @@ async function afterLogin(session) {
      dashboard pero todavía no fueron cargados al visor 3D. */
   const { data: filas, error: errCampos } = await _sb
     .from("campos")
-    .select("id, nombre, cliente_id, nav3d_slug, nav3d_maxzoom, nav3d_inicial, nav3d_multi, clientes(nombre)")
+    .select("id, nombre, cliente_id, nav3d_slug, nav3d_maxzoom, nav3d_inicial, nav3d_multi, nav3d_altimetria, clientes(nombre)")
     .not("nav3d_slug", "is", null)
     .order("nombre");
   if (errCampos) throw errCampos;
@@ -165,7 +166,8 @@ async function afterLogin(session) {
     cliente:     (f.clientes && f.clientes.nombre) || null,
     maxzoom:     f.nav3d_maxzoom || 17,
     pathInicial: f.nav3d_inicial,
-    pathMulti:   f.nav3d_multi
+    pathMulti:   f.nav3d_multi,
+    altimetria:  f.nav3d_altimetria || null   // manifest de la altimetría precisa (docs/altimetria.md); null = SRTM
   })).sort((a, b) => {
     const c = (a.cliente || "").localeCompare(b.cliente || "", "es");
     return c !== 0 ? c : a.nombre.localeCompare(b.nombre, "es");
@@ -305,6 +307,23 @@ async function signedUrlFor(path) {
     .createSignedUrl(path, SIGNED_URL_TTL);
   if (error) throw error;
   return data.signedUrl;
+}
+
+/* Varias URLs firmadas en un solo pedido (las teselas de la altimetría son decenas de archivos chicos).
+   Misma regla que signedUrlFor: la policy gis3d_read_by_role decide; un archivo ajeno vuelve con error. */
+async function signedUrlsFor(paths) {
+  if (MODO_LOCAL) return paths.map(p => `data/${p}`);
+  if (MODO_FIXTURE) return paths.map(p => `fixtures/${p}`);
+  const { data, error } = await _sb.storage
+    .from(GIS_BUCKET)
+    .createSignedUrls(paths, SIGNED_URL_TTL);
+  if (error) throw error;
+  const porRuta = new Map(data.map(d => [d.path, d]));
+  return paths.map(p => {
+    const d = porRuta.get(p);
+    if (!d || d.error || !d.signedUrl) throw new Error(`Sin URL firmada para ${p}: ${(d && d.error) || "no encontrado"}`);
+    return d.signedUrl;
+  });
 }
 
 /* ---------- Cerrar sesión ---------- */

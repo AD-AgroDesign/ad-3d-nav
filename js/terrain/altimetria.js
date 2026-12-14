@@ -14,7 +14,8 @@
  * Si algo falla, el campo sigue con el SRTM (nunca deja al usuario sin relieve). `?altimetria=0` la apaga (comparar antes/después).
  */
 const PROTO = "adalt";
-let _activa = null;   // { man, urls: Map("z/x/y" → URL firmada), fallback }
+let _activa = null;   // { man, urls: Map("z/x/y" → URL firmada), dir, firmadas: ms, fallback }
+const VIDA_FIRMA_MS = 50 * 60 * 1000;   // las URLs firmadas duran 1 h (SIGNED_URL_TTL de auth.js): se renuevan antes
 
 function base(path) { const i = path.lastIndexOf("/"); return i >= 0 ? path.slice(0, i + 1) : ""; }
 
@@ -24,6 +25,7 @@ function registrar() {
   maplibregl.addProtocol(PROTO, async (params, ctrl) => {
     const m = /^adalt:\/\/(\d+)\/(\d+)\/(\d+)/.exec(params.url);
     if (!m || !_activa) throw new Error("altimetría: URL inválida " + params.url);
+    if (Date.now() - _activa.firmadas > VIDA_FIRMA_MS) await refirmar();   // sesión larga: MapLibre pide teselas al acercarse
     const url = tileUrl(+m[1], +m[2], +m[3]);
     const res = await fetch(url, { mode: "cors", signal: ctrl && ctrl.signal });
     if (!res.ok) throw new Error("altimetría " + res.status + " " + url);
@@ -31,6 +33,25 @@ function registrar() {
   });
   registrar.ok = true;
   return true;
+}
+
+/* Firma todas las teselas: en un solo pedido si auth.js lo ofrece (signedUrlsFor), si no una por una. */
+async function firmarTeselas(dir, tiles) {
+  const A = window.AD_AUTH, rutas = tiles.map(t => dir + t + ".png");
+  const urls = A.signedUrlsFor ? await A.signedUrlsFor(rutas) : await Promise.all(rutas.map(r => A.signedUrlFor(r)));
+  return new Map(tiles.map((t, i) => [t, urls[i]]));
+}
+
+let _refirmando = null;
+function refirmar() {
+  if (!_refirmando) {
+    const a = _activa;
+    _refirmando = firmarTeselas(a.dir, a.man.tiles)
+      .then(urls => { if (_activa === a) { a.urls = urls; a.firmadas = Date.now(); } })
+      .catch(err => console.warn("altimetría: no se pudieron renovar las URLs firmadas", err))
+      .finally(() => { _refirmando = null; });
+  }
+  return _refirmando;
 }
 
 /* URL real de una tesela: la parchada si el manifest la trae, si no la de AWS (fallback = A6_TERRAIN.demUrl). */
@@ -51,9 +72,9 @@ export async function cargarAltimetria(campo, fallbackUrl, params) {
   if (man.formato !== 1 || man.encoding !== "terrarium" || !Array.isArray(man.tiles) || !(man.z > 0))
     throw new Error("manifest de altimetría con formato desconocido");
   const dir = base(campo.altimetria);
-  const pares = await Promise.all(man.tiles.map(async t => [t, await firmar(dir + t + ".png")]));
+  const urls = await firmarTeselas(dir, man.tiles);
   if (!registrar()) throw new Error("MapLibre sin addProtocol");
-  _activa = { man, urls: new Map(pares), fallback: fallbackUrl };
+  _activa = { man, urls, dir, firmadas: Date.now(), fallback: fallbackUrl };
   return {
     man,
     template: PROTO + "://{z}/{x}/{y}",            // para la fuente raster-dem de MapLibre
