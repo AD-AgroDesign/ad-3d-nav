@@ -1,0 +1,40 @@
+{
+  "aviso": "Campo SINTÉTICO generado por dev/fixtures/gen_demo_llano.py. Todo inventado salvo el SRTM público del entorno, que se usa para empalmar el campo con lo que lo rodea.",
+  "semilla": 20261214,
+  "lugar": {
+    "zona": "sur de Pehuajó (llanura)",
+    "centro": {
+      "lat": -36.02,
+      "lon": -61.88
+    }
+  },
+  "campoHa": 357.8,
+  "relieveInventado": {
+    "cotaMin": 87.35,
+    "cotaMax": 89.76,
+    "equidistancia": 0.2,
+    "curvas": 17,
+    "bajos": 2,
+    "planoSrtm": {
+      "gx": -2.1e-05,
+      "gy": -0.000352,
+      "c": 89.04,
+      "pendientePct": 0.035
+    }
+  },
+  "altimetria": {
+    "offsetM": 0.599,
+    "exag": 2.0,
+    "suavizadoM": 1500.0,
+    "stats": {
+      "cotaMin": 87.4,
+      "cotaMax": 89.6,
+      "desvioResidualCurvas": 0.205,
+      "desvioResidualSrtm": 1.417,
+      "srtmMenosCurvasMontes": 0.31,
+      "pixelesCampo": 15078,
+      "pixelesCambiados": 124390,
+      "ladoPixelM": 15.46
+    }
+  }
+}
