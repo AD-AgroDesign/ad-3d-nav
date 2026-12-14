@@ -93,7 +93,7 @@ QA: `node dev/qa/carbono_continuo.mjs --out out/carbono_continuo` (apagado, boli
 de la animación, tres anclas en el Multifuncional con maíz/soja/barbecho, panel).
 
 ### Modo mapa (dueño, 2026-12-14)
-Tercer botón del conmutador, a la derecha del continuo (nombre provisorio "Modo mapa"). Pinta **todo el campo** con el mismo suelo del modo
+Tercer botón del conmutador "Bolitas | Continuo | Mapa", a la derecha de Continuo (sin la palabra "modo", como "Bandas | Continuo" de Impacto en la Producción; dueño 2026-12-14). Pinta **todo el campo** con el mismo suelo del modo
 continuo (misma textura, paleta y escala, misma leyenda), sin vectores ni copos: un mapa de calor de la tasa, como el "Continuo" de
 Impacto en la Producción. Cambiar los cultivos de los macroambientes recalcula la textura y el mapa cambia en vivo.
 - Al elegirlo aparece **"Opacidad del mapa"** (deslizador calcado de "Opacidad de la capa" de Impacto en la Producción; 75 % de arranque,

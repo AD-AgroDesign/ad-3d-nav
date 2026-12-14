@@ -19,17 +19,17 @@
    uAT del deslizador del panel) y sin nacimientos de vectores ni copos. Las nubes no pintan el suelo en este modo (ya está todo pintado):
    carbono.js sigue dibujando su aro y su lectura. Con el mapa quieto no se pide repintado en reposo (solo durante el fundido). */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261238";
-import { state as appState } from "../../core/state.js?v=20261238";
-import { map } from "../../map/style.js?v=20261238";
-import { idleDriver } from "../idle.js?v=20261238";
-import { uniforms } from "../lighting.js?v=20261238";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261238";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261238";
-import { carbono } from "../../carbono/state.js?v=20261238";
-import { flujo } from "../../carbono/model.js?v=20261238";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261238";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261238";
+import { CARBONO } from "../../core/config.js?v=20261239";
+import { state as appState } from "../../core/state.js?v=20261239";
+import { map } from "../../map/style.js?v=20261239";
+import { idleDriver } from "../idle.js?v=20261239";
+import { uniforms } from "../lighting.js?v=20261239";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261239";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261239";
+import { carbono } from "../../carbono/state.js?v=20261239";
+import { flujo } from "../../carbono/model.js?v=20261239";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261239";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261239";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
