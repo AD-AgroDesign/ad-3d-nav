@@ -47,12 +47,16 @@ En `data/campos.local.json`, agregar al campo `"altimetria": "altimetria/<campo>
 
 **Son datos de cliente**: la salida va a `data/` (ignorado por git) o al bucket privado `gis3d`. Nunca al repo.
 
+## Campo sintético `demo_llano`
+`python3 dev/fixtures/gen_demo_llano.py` inventa un campo de llanura al sur de Pehuajó (contorno, lotes, monte, casco, laguna y
+curvas cada 0,20 m; la pendiente regional es la del SRTM del lugar para que empalme sin "diques"), arma un GeoPackage temporal
+con el formato del equipo técnico, corre esta herramienta y deja todo en `fixtures/demo_llano/` (+ la entrada en
+`fixtures/campos.fixture.json`). Se ve con `?fixture=demo_llano` (y `&altimetria=0` para compararlo con el SRTM).
+
 ## Pendiente para producción (decisión del dueño)
 - Columna `nav3d_altimetria` en la tabla `campos` + leerla en `auth.js` (`afterLogin`) + subir las teselas al bucket `gis3d`.
   Toca el modelo de acceso: no se hace sin pedido explícito.
-- Regla de "campo llano" (`A6_TERRAIN.auto`, y la disponibilidad del simulador en `docs/hidro/MODELO.md §4`): sus umbrales
-  (2,7 m / 2,5 %) miden lo que el SRTM puede resolver. Con altimetría precisa el relieve real de estos campos da 0,5–0,9 m:
-  habría que habilitar el simulador por fuente del dato, no por esos umbrales.
+- ~~Regla de "campo llano"~~ hecho en staging: el simulador se habilita por fuente del dato (`HIDRO.altimetria`, MODELO §4 y §8).
 - Exageración vertical: con 3–15 m de desnivel en kilómetros, a escala 1 el relieve casi no se ve en 3D. Se probó ×2 (manifest)
   y ×10 (solo QA). Decisión visual del dueño.
 - Si el equipo técnico tiene el DEM raster original de donde salieron las curvas, conviene usarlo directo en vez de
