@@ -216,10 +216,13 @@ def fusionar(P, banda, suav=0.0, suav_fade=500.0):
     suelo = P["adentro"] & ~contains_xy(P["excl"], P["ex"], P["ny"])
     offset = float(np.median((srtm_m - dem)[suelo]))
     dem_ref = dem + offset
-    # banda: valor del borde del campo extendido hacia afuera (vecino más cercano, suavizado) y fundido al SRTM
+    # banda: afuera sigue la FORMA REGIONAL del SRTM (muy suavizada: ~120 m, borra copas, cortinas y ruido) corrida en lo que el
+    # campo difiere de ella en su borde (corrección del vecino más cercano, suavizada), y se funde al SRTM. En llanura la forma
+    # regional es casi plana y queda como antes (el borde extendido); en un campo ondulado conserva la pendiente de afuera: extender
+    # el borde plano armaba un "collar" chato (en el ensayo ondulado, error de 1 m en la banda y pendiente p95 6,2 → 4,2 %).
     d_px, (iy, ix) = distance_transform_edt(~P["dominio"], return_indices=True)
-    borde = dem_ref[iy, ix]
-    borde = gaussian_filter(borde, 2.0)
+    regional = gaussian_filter(srtm_m, 120.0 / P["lado"])
+    borde = regional + gaussian_filter((dem_ref - regional)[iy, ix], 2.0)
     d = d_px * P["lado"]
     t = np.clip(d / banda, 0, 1); w = 1 - t * t * (3 - 2 * t)
     w[P["dominio"]] = 1

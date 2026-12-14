@@ -29,6 +29,19 @@ Cuando AgroDesign tiene altimetría propia del campo (curvas de nivel cada 0,20 
    así la alineación de ±0,05 m del spike A6-1 se mantiene sin tocar ningún sistema de render. Si algo falla, el campo sigue con
    el SRTM (aviso en consola). `?altimetria=0` la apaga para comparar. Con `?debug`/`?qa`: `window.__terrain.altimetria`.
 
+## Campos con relieve (ensayo 2026-12-14)
+Ensayo sobre el campo sintético ondulado (`demo_relieve`, desvío 4,6 m, pendiente p95 3,8 %, parecido a los campos serranos):
+terreno "verdadero" inventado (SRTM suavizado), curvas cada 0,20 m de ese terreno, esta herramienta y el motor del simulador.
+- Superficie: en el campo, error 6–8 cm (SRTM 0,7–0,9 m), aunque en pendiente caen varias curvas por píxel (se promedian).
+- Banda de transición: extender el borde del campo plano hacia afuera armaba un "collar" chato en pendiente (error 1,06 m en
+  la banda, peor que el SRTM). Ahora la banda sigue la forma regional del SRTM (gaussiana de 120 m) corrida para empalmar con el
+  borde: error 0,67–0,70 m, al nivel del SRTM. En los campos llanos solo cambia la banda (≤ 1 m en ~3 % de sus píxeles).
+- Simulador: en relieve los ajustes de llanura casi no cambian el patrón (correlación 0,99 del log de la velocidad sobre el
+  mismo terreno); bajan el agua rápida en los fondos de valle (el piso de pendiente 0,1 % deja ver que ahí es más lenta).
+  Los charcos son los pozos que traen las curvas: si el relevamiento tiene muchos pozos chicos (vegetación, ruido), el
+  simulador va a mostrar mucha agua quieta. La herramienta agrega pocos pozos propios (4 ha de 495 con 5 cm; 1 ha con 10 cm).
+- Exageración: en campos con relieve no hace falta `--exag` (el relieve ya se ve).
+
 ## Contrato del manifest (`formato: 1`)
 ```json
 { "formato": 1, "campo": "<id>", "z": 13, "zmin": 8, "encoding": "terrarium",
