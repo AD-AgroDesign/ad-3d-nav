@@ -5,57 +5,27 @@
    la de la unidad (marca e.tkCell, que map/interact.js respeta); fuera de ellos sigue la ficha de siempre. Apagada no hay oyentes de mousemove ni costo de render. */
 import { CLASS_META, TOKEN } from "../core/config.js?v=20261120";
 import { emit, on } from "../core/events.js?v=20261120";
-import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261120";
 import { state } from "../core/state.js?v=20261120";
 import { map } from "../map/style.js?v=20261120";
 import { host } from "../render/host.js?v=20261120";
 import token from "../render/systems/token.js?v=20261120";
-import { countCells, demoCell } from "../token/grid.js?v=20261120";
+import { demoCell } from "../token/grid.js?v=20261120";
 
 const nf = (v, d = 0) => v.toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d });
 const btn = document.getElementById("btn-token");
-let section = null, popup = null, hoverKey = "", counts = null, polys = null;
+let section = null, popup = null, hoverKey = "";
 
-/* ---------- polígonos tokenizables por escenario (con caja para filtrar rápido en el hover) ---------- */
-function natPolys(key) {
-  polys = polys || {};
-  if (polys[key]) return polys[key];
-  const out = [];
-  for (const f of state.data[key].features) {
-    if (!TOKEN.classes.includes(f.properties._cls)) continue;
-    for (const poly of f.geometry.coordinates) out.push({ f, poly, bb: ringBBox(poly[0]) });
-  }
-  return (polys[key] = out);
-}
+/* ---------- cuadrícula bajo un punto ----------
+   Cuenta toda cuadrícula que toca un parche o corredor, aunque el punto caiga sobre el cultivo (se dibujan completas):
+   se busca en el conjunto de render/systems/token.js. Devuelve { i, j, f, share } o null. */
 function hitAt(lon, lat, key = state.scenario) {
-  for (const it of natPolys(key)) {
-    const [x0, y0, x1, y1] = it.bb;
-    if (lon < x0 || lon > x1 || lat < y0 || lat > y1) continue;
-    if (pointInPolygon([lon, lat], it.poly)) return it;
-  }
-  return null;
+  const [i, j] = token.frame.cellAt(lon, lat), c = token.cells(key).cells.get(i + "," + j);
+  return c ? { i, j, f: state.data[key].features[c.fi], share: c.share } : null;
 }
 
-/* Fracción de la cuadrícula que cae dentro de la unidad (6×6 muestras): en los bordes la cuadrícula queda recortada. */
-function cellShare(i, j, it) {
-  const fr = token.frame, n = 6, ctx = host.ctx;
-  let inside = 0;
-  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
-    const e = (i - fr.base[0] + (a + 0.5) / n) * fr.cellM, nn = (j - fr.base[1] + (b + 0.5) / n) * fr.cellM;
-    const [lo, la] = ctx.toLngLat(...fr.toSceneLocal(e, nn));
-    if (pointInPolygon([lo, la], it.poly)) inside++;
-  }
-  return inside / (n * n);
-}
-
-/* ---------- conteos para el panel (una vez por escenario) ---------- */
+/* ---------- conteos para el panel ---------- */
 function getCounts() {
-  if (counts) return counts;
-  const t = performance.now();
-  counts = {};
-  for (const k of ["inicial", "multi"]) counts[k] = countCells(token.frame, state.data[k], TOKEN.classes, host.ctx.toScene);
-  counts.ms = Math.round(performance.now() - t);
-  return counts;
+  return { inicial: token.cells("inicial"), multi: token.cells("multi") };
 }
 
 /* ---------- sección del panel ---------- */
@@ -94,10 +64,11 @@ function pintarSeccion() {
 }
 
 /* ---------- ficha de la cuadrícula ---------- */
-function fichaHTML(d, it, share) {
+function fichaHTML(d, it) {
+  const share = it.share;
   const cls = it.f.properties._cls, meta = CLASS_META[cls] || CLASS_META.otros;
   const elemento = it.f.properties.elemento || it.f.properties.Elemento || it.f.properties.ELEMENTO || "";
-  const m2 = Math.round(share * TOKEN.cellM * TOKEN.cellM);
+  const m2 = TOKEN.cellM * TOKEN.cellM;
   return `
     <div class="tk-pop">
       <div class="tk-pop-head">
@@ -108,7 +79,8 @@ function fichaHTML(d, it, share) {
       <dl class="tk-dl">
         <dt>Token</dt><dd class="tk-mono">${d.token}</dd>
         <dt>Unidad</dt><dd>${meta.label}${elemento ? ` · ${elemento}` : ""}</dd>
-        <dt>Superficie</dt><dd>${m2} m²${share < 0.98 ? " (borde de la unidad)" : ""}</dd>
+        <dt>Superficie</dt><dd>${m2} m²</dd>
+        ${share < 0.98 ? `<dt>Naturaleza</dt><dd>${Math.max(1, Math.round(share * 100))} % (borde de la unidad)</dd>` : ""}
         <dt>Lote</dt><dd>${d.lote} · ${TOKEN.lotCells}×${TOKEN.lotCells} cuadrículas</dd>
         <dt>Custodio</dt><dd>${d.custodio}</dd>
       </dl>
@@ -135,7 +107,7 @@ function onClick(e) {
   /* MapLibre pasa el MISMO evento a todos los oyentes y éste se registra antes que el de interact.js (al importar el módulo,
      antes de armar las capas): la marca le avisa que este clic ya tiene ficha. */
   e.tkCell = true;
-  const [i, j] = token.frame.cellAt(lng, lat);
+  const { i, j } = it;
   const d = demoCell(token.frame, i, j, it.f.properties._cls);
   token.setSelected([i, j]);
   // el popup se ancla en el centro de la cuadrícula (no en el punto del clic): se lee como la ficha de esa cuadrícula
@@ -143,16 +115,22 @@ function onClick(e) {
   const [clo, cla] = host.ctx.toLngLat(...fr.toSceneLocal((i - fr.base[0] + 0.5) * fr.cellM, (j - fr.base[1] + 0.5) * fr.cellM));
   popup = new maplibregl.Popup({ closeButton: true, maxWidth: "300px", className: "tk-popup" })
     .setLngLat([clo, cla])
-    .setHTML(fichaHTML(d, it, cellShare(i, j, it)))
+    .setHTML(fichaHTML(d, it))
     .addTo(map);
   const p = popup;
+  /* La ficha es alta: si no entra en pantalla (bajo el header, sobre el borde inferior) el mapa se corre lo justo, con animación */
+  const r = p.getElement().getBoundingClientRect(), top = document.getElementById("topbar").offsetHeight + 8;
+  const W = window.innerWidth - 8, H = window.innerHeight - 40;   // abajo queda la atribución del mapa
+  const dy = r.bottom > H ? Math.min(r.bottom - H, r.top - top) : r.top < top ? r.top - top : 0;
+  const dx = r.right > W ? r.right - W : r.left < 8 ? r.left - 8 : 0;
+  if (dx || dy) map.panBy([dx, dy], { duration: 350 });
   p.on("close", () => { if (popup === p) { popup = null; token.setSelected(null); map.triggerRepaint(); } });
   map.triggerRepaint();
 }
 
 function onMove(e) {
   const { lng, lat } = e.lngLat, it = hitAt(lng, lat);
-  const c = it ? token.frame.cellAt(lng, lat) : null, k = c ? c.join(",") : "";
+  const c = it ? [it.i, it.j] : null, k = c ? c.join(",") : "";
   map.getCanvas().style.cursor = it ? "pointer" : "";
   if (k === hoverKey) return;
   hoverKey = k;

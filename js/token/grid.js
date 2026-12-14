@@ -120,36 +120,57 @@ export function makeFrame(center, toScene, toLngLat) {
   };
 }
 
-/* ---------- conteo de cuadrículas por polígono (barrido por filas) ----------
-   Cuenta las cuadrículas cuyo CENTRO cae dentro de los polígonos de las clases de naturaleza y las reparte por estado.
-   Anillos en coordenadas locales (e, n). O(filas × aristas): un campo de 1000 ha de naturaleza son ~100 k cuadrículas. */
-export function countCells(frame, fc, classes, toScene) {
-  const cm = frame.cellM, out = { total: 0, byState: TOKEN.states.map(() => 0), byClass: {}, haByClass: {} };
-  for (const f of fc.features) {
-    const cls = f.properties._cls;
-    if (!classes.includes(cls)) continue;
+/* ---------- cuadrículas de un escenario (barrido por filas) ----------
+   Decisión del dueño (2026-12-14): una cuadrícula que toca una unidad de naturaleza cuenta COMPLETA (aunque una parte caiga sobre
+   el cultivo); no se dibuja recortada por el borde del polígono. Para cada cuadrícula se guarda qué fracción es naturaleza (`share`)
+   y la unidad que más la ocupa (`fi`, índice en fc.features): la ficha lo informa.
+   Método: SUB sub-filas por fila de cuadrículas (intervalos dentro del polígono por par/impar, respeta huecos) + un recorrido de cada
+   arista cada EDGE_STEP m, para no perder las astillas de borde más finas que una sub-fila. Anillos en coordenadas locales (e, n).
+   Devuelve { cells: Map("i,j" → { i, j, fi, share }) con índices GLOBALES, total, byState, byClass }. */
+const SUB = 4, EDGE_STEP = 1;
+export function buildCells(frame, fc, classes, toScene) {
+  const cm = frame.cellM, [bi, bj] = frame.base, acc = new Map();   // "i,j" → Map(fi → largo cubierto en m)
+  const add = (i, j, fi, len) => {
+    const k = (bi + i) + "," + (bj + j);
+    let m = acc.get(k); if (!m) acc.set(k, (m = new Map()));
+    m.set(fi, (m.get(fi) || 0) + len);
+  };
+  fc.features.forEach((f, fi) => {
+    if (!classes.includes(f.properties._cls)) return;
     for (const poly of f.geometry.coordinates) {
       const rings = poly.map(r => r.map(p => frame.toLocal(...toScene(p[0], p[1]))));
       let n0 = Infinity, n1 = -Infinity;
       for (const p of rings[0]) { if (p[1] < n0) n0 = p[1]; if (p[1] > n1) n1 = p[1]; }
-      for (let j = Math.floor(n0 / cm); j * cm <= n1; j++) {
-        const y = (j + 0.5) * cm, xs = [];
+      for (let j = Math.floor(n0 / cm); j * cm <= n1; j++) for (let s = 0; s < SUB; s++) {
+        const y = (j + (s + 0.5) / SUB) * cm, xs = [];
         for (const r of rings) for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
           const [xa, ya] = r[a], [xb, yb] = r[b];
           if ((ya > y) !== (yb > y)) xs.push(xa + (y - ya) / (yb - ya) * (xb - xa));
         }
         xs.sort((p, q) => p - q);
         for (let k = 0; k + 1 < xs.length; k += 2) {
-          const i0 = Math.ceil(xs[k] / cm - 0.5), i1 = Math.ceil(xs[k + 1] / cm - 0.5) - 1;   // centros (i+0,5)·cm en [xa, xb)
-          for (let i = i0; i <= i1; i++) {
-            out.total++;
-            out.byState[cellState(frame.base[0] + i, frame.base[1] + j)]++;
-            out.byClass[cls] = (out.byClass[cls] || 0) + 1;
-          }
+          const x0 = xs[k], x1 = xs[k + 1];
+          for (let i = Math.floor(x0 / cm); i * cm < x1; i++) add(i, j, fi, Math.min(x1, (i + 1) * cm) - Math.max(x0, i * cm));
         }
       }
+      // aristas: toda cuadrícula que el borde atraviesa entra, aunque ninguna sub-fila la haya tocado
+      for (const r of rings) for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
+        const [xa, ya] = r[b], [xb, yb] = r[a], n = Math.max(1, Math.ceil(Math.hypot(xb - xa, yb - ya) / EDGE_STEP));
+        for (let t = 0; t <= n; t++) add(Math.floor((xa + (xb - xa) * t / n) / cm), Math.floor((ya + (yb - ya) * t / n) / cm), fi, 0);
+      }
     }
-    out.haByClass[cls] = (out.haByClass[cls] || 0) + (f.properties._sup || 0);
+  });
+  const out = { cells: new Map(), total: 0, byState: TOKEN.states.map(() => 0), byClass: {} };
+  for (const [k, m] of acc) {
+    let best = -1, bl = -1, sum = 0;
+    for (const [fi, l] of m) { sum += l; if (l > bl) { bl = l; best = fi; } }
+    const [i, j] = k.split(",").map(Number);
+    const share = Math.min(1, sum / (SUB * cm));   // largo cubierto en las SUB sub-filas / largo total
+    out.cells.set(k, { i, j, fi: best, share });
+    out.total++;
+    out.byState[cellState(i, j)]++;
+    const cls = fc.features[best].properties._cls;
+    out.byClass[cls] = (out.byClass[cls] || 0) + 1;
   }
   return out;
 }

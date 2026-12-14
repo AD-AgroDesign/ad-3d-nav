@@ -495,7 +495,7 @@ export const A5_FAUNA = {
      cellM      lado de la cuadrícula (m): 10 m → 100 m² y clave MGRS de 4+4 dígitos. Alineada con la grilla UTM (claves estándar).
      blockCells cada cuántas cuadrículas se marca la línea de "manzana" (10 → 100 m), más gruesa y visible de lejos
      lotCells   el estado (custodia / reservada / disponible) se decide por lote de lotCells × lotCells cuadrículas
-     classes    unidades que se tokenizan (parches y corredores)
+     classes    unidades que se tokenizan (parches y corredores). Toda cuadrícula que las toca entra completa (aunque asome al cultivo)
      states     estados, en orden: share = proporción de lotes (suma 1), color sRGB, fill = alfa del relleno
      line       color y alfa de las líneas de cuadrícula y de manzana; px = ancho en píxeles
      demo       rangos de las fichas de demostración por tipo de unidad (por cuadrícula de 100 m²) */
@@ -510,7 +510,9 @@ export const TOKEN = {
     { id: "disponible", label: "Disponible",  color: "#f4f1e6", fill: 0.07, share: 0.50 }
   ],
   line: { cell: "#f4f1e6", cellA: 0.55, cellPx: 1.0, block: "#e6b93d", blockA: 0.75, blockPx: 1.6 },
-  hover: { color: "#f4f1e6", fill: 0.28 },
+  /* cursor encima (latido): beatS = período (s), inner = lado del cuadrado interior dorado (fracción de la cuadrícula, mín./máx.),
+     glowPx = alcance del brillo del perímetro hacia adentro (px) */
+  hover: { color: "#f4f1e6", fill: 0.22, beatS: 1.1, inner: [0.62, 0.8], glowPx: 6 },
   selected: { color: "#e6b93d", fill: 0.55, borderPx: 2.5 },
   yOff: 0.03,          // m sobre el suelo de A4 (con relieve: sobre yOffRelief); además polygonOffset
   fadeMs: 450,         // aparición / desaparición

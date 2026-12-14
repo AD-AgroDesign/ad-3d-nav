@@ -1,13 +1,17 @@
 /* ============ Sistema de render: grilla de tokenización de naturaleza ============
    Contrato del host: §6.3 (ver render/host.js). Lógica de la grilla y las claves: js/token/grid.js. UI: js/ui/token-ui.js.
 
-   Qué dibuja: sobre los parches y corredores (TOKEN.classes) una malla con la MISMA triangulación del suelo de A4 (earcut +
-   refinamiento con flecha, apoyada en heightAt; la geometría GIS no se toca) y un shader que pinta la cuadrícula:
+   Qué dibuja: una malla de cuadrados ENTEROS, uno por cuadrícula que toca un parche o corredor (TOKEN.classes; conjunto de
+   grid.buildCells). Decisión del dueño (2026-12-14): en el borde la cuadrícula se ve completa aunque una parte caiga sobre el
+   cultivo (la geometría GIS no se toca: solo decide qué cuadrículas entran). Vértices compartidos en las esquinas, apoyados en
+   heightAt (10 m de lado: siguen el DEM sin flecha visible). Un shader pinta la cuadrícula:
      - líneas de cuadrícula (10 m) y de manzana (100 m) con antialias analítico (fwidth) y ancho constante en píxeles;
        las de cuadrícula se funden cuando la celda baja de ~4 px (de lejos queda la manzana y el relleno);
      - relleno por estado (custodia / reservada / disponible), decidido por el MISMO hash que usa el popup (GLSL_TOKEN_HASH);
        de lejos el relleno tiende a su promedio para que no centellee;
-     - cuadrícula bajo el cursor y cuadrícula elegida resaltadas (uniformes con su índice).
+     - cuadrícula elegida resaltada; la que está bajo el cursor "late" (TOKEN.hover): aparece con un pequeño salto, el
+       perímetro brilla y un cuadrado interior dorado crece y se achica suavemente. Señala que se puede tocar. Mientras
+       hay cursor encima se pide repintado al idleDriver (en Baja, sin repintado en reposo: queda quieta).
    La grilla está alineada con UTM/MGRS: el vértice pasa (x, z) de escena a (e, n) locales con una afín (grid.makeFrame).
 
    Costo cero apagado: la malla se arma recién la primera vez que se prende (ensure()) y, apagada, el grupo queda invisible.
@@ -23,8 +27,7 @@ import { idleDriver } from "../idle.js?v=20261120";
 import { uniforms } from "../lighting.js?v=20261120";
 import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261120";
 import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261120";
-import { dedupRing, refine, triangulatePoly } from "./ground.js?v=20261120";
-import { GLSL_TOKEN_HASH, glslTokenState, makeFrame } from "../../token/grid.js?v=20261120";
+import { GLSL_TOKEN_HASH, buildCells, glslTokenState, makeFrame } from "../../token/grid.js?v=20261120";
 
 const col = c => new THREE.Color(c);   // sRGB tal cual: el shader escribe el color sin conversión (como un overlay de UI)
 
@@ -53,6 +56,7 @@ const FS = () => {
     "uniform vec4 uSt[" + S.length + "];\n" +
     "uniform vec4 uLine;\nuniform vec4 uBlockL;\nuniform vec2 uLinePx;\n" +
     "uniform ivec2 uHover;\nuniform ivec2 uSel;\nuniform vec4 uHov;\nuniform vec4 uSelC;\nuniform float uSelPx;\n" +
+    "uniform float uTime;\nuniform float uHovT0;\nuniform vec4 uBeat;\n" +
     GLSL_FOG_UNIFORMS + GLSL_ADFOG + GLSL_TOKEN_HASH + glslTokenState() +
     /* distancia en píxeles a la línea más cercana de una grilla de período 1 en coordenadas q */
     "float gridPx(vec2 q, vec2 fw) { vec2 g = abs(fract(q - 0.5) - 0.5) / max(fw, vec2(1e-5)); return min(g.x, g.y); }\n" +
@@ -81,7 +85,22 @@ const FS = () => {
     "  o = mix(o, vec4(uBlockL.rgb, 1.0), lb * uBlockL.a);\n" +
     /* cuadrícula bajo el cursor y elegida (borde interior de uSelPx px) */
     "  vec2 f = fract(q); vec2 dd = min(f, 1.0 - f) / max(fw, vec2(1e-5)); float edge = 1.0 - clamp(min(dd.x, dd.y) - uSelPx + 0.5, 0.0, 1.0);\n" +
-    "  if (cl == uHover) { o = mix(o, vec4(uHov.rgb, 1.0), uHov.a); o = mix(o, vec4(uHov.rgb, 1.0), edge * 0.8); }\n" +
+    /* cursor: entrada con salto (pop), latido (beat 0..1, período uBeat.x s), perímetro que brilla y cuadrado interior dorado
+       cuyo lado va de uBeat.y a uBeat.z de la cuadrícula; brillo suave hacia adentro del perímetro (uBeat.w px) */
+    "  if (cl == uHover) {\n" +
+    "    float t = max(0.0, uTime - uHovT0);\n" +
+    "    float pop = smoothstep(0.0, 0.22, t);\n" +
+    "    float beat = 0.5 - 0.5 * cos(6.2831853 * t / uBeat.x);\n" +
+    "    float pw = max(max(fw.x, fw.y), 1e-5);\n" +
+    "    float dEdge = min(dd.x, dd.y);\n" +
+    "    o = mix(o, vec4(uHov.rgb, 1.0), uHov.a * (0.75 + 0.25 * beat) * pop);\n" +
+    "    o = mix(o, vec4(uHov.rgb, 1.0), exp(-dEdge / uBeat.w) * (0.25 + 0.3 * beat) * pop);\n" +
+    "    o = mix(o, vec4(uHov.rgb, 1.0), edge * (0.6 + 0.4 * beat));\n" +
+    "    float sz = mix(0.55, mix(uBeat.y, uBeat.z, beat), pop);\n" +
+    "    vec2 cf = abs(f - 0.5);\n" +
+    "    float ring = 1.0 - clamp(abs(max(cf.x, cf.y) - sz * 0.5) / pw - 0.6, 0.0, 1.0);\n" +
+    "    o = mix(o, vec4(uSelC.rgb, 1.0), ring * (0.55 + 0.45 * beat) * pop);\n" +
+    "  }\n" +
     "  if (cl == uSel) { o = mix(o, vec4(uSelC.rgb, 1.0), uSelC.a); o = mix(o, vec4(uSelC.rgb, 1.0), edge); }\n" +
     "  o.a *= uFade * uOn;\n" +
     "  if (o.a < 0.003) discard;\n" +
@@ -90,37 +109,39 @@ const FS = () => {
     "}\n";
 };
 
-/* ---------- geometría: polígonos de naturaleza triangulados y apoyados en el relieve ---------- */
-function buildGeometry(ctx, data, hasH) {
-  const pos = [], idx = [];
-  let nv = 0, polys = 0;
+/* ---------- geometría: un cuadrado entero por cuadrícula ----------
+   Vértices compartidos por esquina (índice global i, j), a la altura del suelo + yOff (el mismo margen que el suelo de A4 más
+   TOKEN.yOff); la afín inversa del marco los lleva de (e, n) locales a escena. */
+function buildGeometry(ctx, cells, hasH) {
+  const fr = frame, cm = fr.cellM, [bi, bj] = fr.base;
   const yOff = (hasH ? A4_GROUND.yOffRelief : A4_GROUND.yOff) + TOKEN.yOff;
-  const sg = A4_GROUND.sag;
-  const adapt = hasH && sg && sg.tol > 0 ? { h: (x, z) => ctx.heightAtScene(x, z), tol: sg.tol, minL: sg.minL } : null;
-  for (const f of data.features) {
-    if (!TOKEN.classes.includes(f.properties._cls)) continue;
-    for (const poly of f.geometry.coordinates) {
-      const rings = poly.map(r => dedupRing(r, ctx.toScene)).filter(r => r.length >= 3);
-      const tri = triangulatePoly(rings);
-      if (!tri || tri.tiny) continue;
-      const T = refine(tri.P, tri.T, hasH ? A4_GROUND.maxEdge : A4_GROUND.maxEdgeFlat, adapt);
-      const base = nv;
-      for (const p of tri.P) { pos.push(p[0], (hasH ? ctx.heightAtScene(p[0], p[1]) : 0) + yOff, p[1]); nv++; }
-      for (const [a, b, c] of T) idx.push(base + a, base + b, base + c);
-      polys++;
+  const pos = [], idx = [], vid = new Map();
+  let nv = 0;
+  const v = (i, j) => {
+    const k = i + "," + j; let n = vid.get(k);
+    if (n === undefined) {
+      const [x, z] = fr.toSceneLocal((i - bi) * cm, (j - bj) * cm);
+      pos.push(x, (hasH ? ctx.heightAtScene(x, z) : 0) + yOff, z);
+      vid.set(k, (n = nv++));
     }
+    return n;
+  };
+  for (const { i, j } of cells.values()) {
+    const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), d = v(i, j + 1);
+    idx.push(a, b, c, a, c, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1e6);
-  return { geometry: g, verts: nv, tris: idx.length / 3, polys };
+  return { geometry: g, verts: nv, tris: idx.length / 3, cells: cells.size };
 }
 
 /* ---------- estado del sistema ---------- */
 const S = {};               // scenarioKey → { group, mesh, info }
 let CTX = null, DATA = {}, frame = null;
-let target = 0, from = 0, t0 = 0, built = false;
+let target = 0, from = 0, t0 = 0, built = false, hovering = false;
+const CELLS = {};           // scenarioKey → resultado de grid.buildCells (lo comparte la UI: conteos, clic, cursor)
 const U = {                  // uniformes compartidos por los dos escenarios
   uCamPos: uniforms.uCamPos,
   uFogColor: uniforms.uFogColor, uFogNear: uniforms.uFogNear, uFogFar: uniforms.uFogFar, uFogMax: uniforms.uFogMax, uFogRel: uniforms.uFogRel,
@@ -135,8 +156,20 @@ const U = {                  // uniformes compartidos por los dos escenarios
   uHover: { value: new THREE.Vector2(-1e6, -1e6) }, uSel: { value: new THREE.Vector2(-1e6, -1e6) },
   uHov: { value: (() => { const c = col(TOKEN.hover.color); return new THREE.Vector4(c.r, c.g, c.b, TOKEN.hover.fill); })() },
   uSelC: { value: (() => { const c = col(TOKEN.selected.color); return new THREE.Vector4(c.r, c.g, c.b, TOKEN.selected.fill); })() },
-  uSelPx: { value: TOKEN.selected.borderPx }
+  uSelPx: { value: TOKEN.selected.borderPx },
+  uTime: uniforms.uTime, uHovT0: { value: 0 },
+  uBeat: { value: new THREE.Vector4(TOKEN.hover.beatS, TOKEN.hover.inner[0], TOKEN.hover.inner[1], TOKEN.hover.glowPx) }
 };
+
+/* Cuadrículas de un escenario (perezoso: la primera vez que alguien las pide). */
+function cellsFor(key) {
+  if (!CELLS[key]) {
+    const t = performance.now();
+    CELLS[key] = buildCells(frame, DATA[key], TOKEN.classes, CTX.toScene);
+    CELLS[key].ms = Math.round(performance.now() - t);
+  }
+  return CELLS[key];
+}
 
 function hasRelief() { return terrain.active; }
 
@@ -147,7 +180,7 @@ function ensure() {
   const t = performance.now();
   const hasH = hasRelief();
   for (const key in S) {
-    const gg = buildGeometry(CTX, DATA[key], hasH);
+    const gg = buildGeometry(CTX, cellsFor(key).cells, hasH);
     const m = new THREE.ShaderMaterial({
       uniforms: withReliefU({ ...U, uFade: scenarioFade[key] }),
       vertexShader: VS(), fragmentShader: FS()
@@ -162,7 +195,7 @@ function ensure() {
     mesh.frustumCulled = false; mesh.renderOrder = -8; mesh.name = "token-grid-" + key;
     S[key].group.add(mesh);
     S[key].mesh = mesh;
-    S[key].info = { verts: gg.verts, tris: gg.tris, polys: gg.polys };
+    S[key].info = { verts: gg.verts, tris: gg.tris, cells: gg.cells, cellsMs: CELLS[key].ms };
   }
   for (const key in S) S[key].info.buildMs = Math.round(performance.now() - t);
 }
@@ -193,25 +226,31 @@ const token = {
   /* ---------- API para la UI (token-ui.js) ---------- */
   get frame() { return frame; },
   get active() { return target === 1; },
+  cells: key => cellsFor(key),
   setActive(on) {
     if (on) ensure();
     from = U.uOn.value; target = on ? 1 : 0; t0 = performance.now();
     if (!(quality.idleFps > 0)) U.uOn.value = target;   // Baja (sin repintado en reposo): sin animación
     applyVisible();
     if (target === 1) for (const k in S) S[k].group.visible = true;
-    idleDriver.request("token", U.uOn.value !== target);
+    idleDriver.request("token", U.uOn.value !== target || hovering);
   },
   /* índices GLOBALES de la cuadrícula bajo el cursor / elegida (null = ninguna); el shader los recibe relativos a la base */
-  setHover(c) { if (c) U.uHover.value.set(c[0] - frame.base[0], c[1] - frame.base[1]); else U.uHover.value.set(-1e6, -1e6); },
+  setHover(c) {
+    hovering = !!c;
+    if (c) { U.uHover.value.set(c[0] - frame.base[0], c[1] - frame.base[1]); U.uHovT0.value = uniforms.uTime.value; }   // el latido arranca al entrar
+    else U.uHover.value.set(-1e6, -1e6);
+    idleDriver.request("token", U.uOn.value !== target || hovering);
+  },
   setSelected(c) { if (c) U.uSel.value.set(c[0] - frame.base[0], c[1] - frame.base[1]); else U.uSel.value.set(-1e6, -1e6); },
 
   update(fr) {
-    if (U.uOn.value === target) return;
+    if (U.uOn.value === target) { if (hovering) idleDriver.request("token", true); return; }
     const dt = Math.max(0, fr.now - t0), k = Math.min(1, dt / TOKEN.fadeMs);
     U.uOn.value = from + (target - from) * k * k * (3 - 2 * k);
     if (k >= 1) U.uOn.value = target;
     applyVisible();
-    idleDriver.request("token", U.uOn.value !== target);
+    idleDriver.request("token", U.uOn.value !== target || hovering);
   },
 
   dispose() { for (const k in S) if (S[k].mesh) { S[k].mesh.geometry.dispose(); S[k].mesh.material.dispose(); } },
