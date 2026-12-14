@@ -66,7 +66,10 @@ function metricas(s) {
   return '<p class="runoff-titulo">Paisaje Actual → Paisaje Multifuncional</p><ul>' +
     fila("Agua rápida (&gt; " + coma(HIDRO.stats.vAltaMs) + " m/s)", nf(st.inicial.haVMayor, 1) + " ha → " + nf(st.multi.haVMayor, 1) + " ha") +
     fila("Velocidad media", nf(st.inicial.vMediaMs, 3) + " → " + nf(st.multi.vMediaMs, 3) + " m/s") +
-    fila("El diseño frena ≥ " + f + " % en", nf(st.frenaHa, 1) + " ha" + (st.campoHa ? " de " + nf(st.campoHa, 0) + " ha" : "")) + "</ul>";
+    fila("El diseño frena ≥ " + f + " % en", nf(st.frenaHa, 1) + " ha" + (st.campoHa ? " de " + nf(st.campoHa, 0) + " ha" : "")) +
+    /* Solo con altimetría precisa (MODELO §8): con SRTM el motor no encharca. Es un dato del terreno, igual en los dos paisajes:
+       por eso va un solo valor y no "actual → multifuncional". */
+    (st.fuenteDem === "altimetria" && st.encharcadoHa != null ? fila("Agua encharcada en bajos", nf(st.encharcadoHa, 1) + " ha") : "") + "</ul>";
 }
 function leyendaNatural() {
   return '<div class="runoff-barra" style="background:' + LEYENDA_GRAD + '" aria-hidden="true"></div>' +

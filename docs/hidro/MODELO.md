@@ -107,7 +107,8 @@ Los campos con SRTM corren exactamente igual que antes (tests 4b: diales sin cam
   cerradas: ahí el agua se junta, no corre. `encharcar()` (runoff.js) pone la lámina = profundidad bajo la cota de desborde,
   la velocidad del agua quieta (`vMs` = 0,005 m/s) y `prepararTerreno` anula la dirección (sin flowmap ni estelas rectas del
   relleno). 5 cm es del orden del error del dato (3–6 cm contra las curvas); los charcos > 5 cm se repiten en el 76–97 % de su
-  superficie al perturbar el DEM. Estadístico nuevo: `encharcadoHa`, y `fuenteDem` ("srtm" | "altimetria").
+  superficie al perturbar el DEM. Estadístico nuevo: `encharcadoHa`, y `fuenteDem` ("srtm" | "altimetria"). El panel lo muestra como
+  "Agua encharcada en bajos" (un solo valor: es del terreno, igual en los dos paisajes), solo si `fuenteDem` es "altimetria".
   Con SRTM no se usa: sus "pozos" son copas y ruido (lagunas falsas de 5–7 m).
 - **Borde neutral** (`bordeNeutral`): afuera del campo el único dato es el SRTM (escalones de 1 m, error 1,5–2,5 m), que no puede
   afirmar un umbral de decímetros. Sin esta regla, en los campos de prueba el SRTM de afuera embalsaba charcos contra el límite
