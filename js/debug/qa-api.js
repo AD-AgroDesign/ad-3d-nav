@@ -10,24 +10,24 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261237";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261237";
-import { map } from "../map/style.js?v=20261237";
-import { setScenario } from "../map/scenario.js?v=20261237";
-import { getCamera } from "../core/camera.js?v=20261237";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261237";
-import * as hidro from "../hydro/state.js?v=20261237";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261237";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261237";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261237";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261237";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261237";
-import { cultivos, setCultivos } from "../cultivos/state.js?v=20261237";
-import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261237";
-import { polinizSeed } from "../render/systems/poliniz.js?v=20261237";
-import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor, setModo as cSetModo } from "../carbono/state.js?v=20261237";
-import { carbonoSeed } from "../render/systems/carbono.js?v=20261237";
-import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=20261237";
+import { HOME_VIEW, state } from "../core/state.js?v=20261238";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261238";
+import { map } from "../map/style.js?v=20261238";
+import { setScenario } from "../map/scenario.js?v=20261238";
+import { getCamera } from "../core/camera.js?v=20261238";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261238";
+import * as hidro from "../hydro/state.js?v=20261238";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261238";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261238";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261238";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261238";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261238";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261238";
+import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261238";
+import { polinizSeed } from "../render/systems/poliniz.js?v=20261238";
+import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor, setModo as cSetModo, setOpacidad as cSetOpacidad } from "../carbono/state.js?v=20261238";
+import { carbonoSeed } from "../render/systems/carbono.js?v=20261238";
+import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=20261238";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -310,8 +310,9 @@ import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=202
       ambientes(v) { cSetAmbientes(v); map.triggerRepaint(); },
       query(ll) { return carbono.query ? carbono.query(ll) : null; },
       seed(n) { carbonoSeed(n); carbonoContinuoSeed(n); },
-      /* Modo continuo: modo("bolitas" | "continuo"); continuo() = { vectores, copos } vivos. */
+      /* Modo continuo y mapa: modo("bolitas" | "continuo" | "mapa"); opacidad(v) del modo mapa; continuo() = { vectores, copos } vivos. */
       modo(m) { cSetModo(m); map.triggerRepaint(); },
+      opacidad(v) { cSetOpacidad(v); map.triggerRepaint(); },
       continuo() { return carbono.continuo || null; },
       state() { return JSON.parse(JSON.stringify({ on: carbono.on, status: carbono.status, cursor: carbono.cursor, anchors: carbono.anchors,
         info: carbono.info, count: carbono.count || 0, ms: carbono.ms, balance: carbono.balance, ha: carbono.ha, etiquetas: carbono.etiquetas })); }

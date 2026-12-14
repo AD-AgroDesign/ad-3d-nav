@@ -858,6 +858,15 @@ b.em { color: #f4a77c; }
 #carbono-seg .carbono-modo:hover { background: rgba(230, 185, 61, 0.12); }
 #carbono-seg .carbono-modo[aria-pressed="true"] { color: var(--ad-gold); background: rgba(230, 185, 61, 0.18); }
 #carbono-seg .carbono-modo:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: -2px; }
+/* Modo mapa: deslizador de opacidad, calcado de "Opacidad de la capa" de Impacto en la Producción (#biodiv-opacity-slider) */
+#carbono-opacidad { margin: 0 0 12px; }
+#carbono-cuerpo #carbono-opacidad h3 { margin: 0 0 6px; }
+#carbono-opacidad[hidden] { display: none; }
+#carbono-opacity-slider { flex: 1; -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--ad-green-mid), var(--ad-green-bright)); outline: none; cursor: pointer; }
+#carbono-opacity-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
+#carbono-opacity-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; cursor: grab; }
+#carbono-opacity-slider:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 4px; }
+#carbono-opacity-val { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ad-gold); font-weight: 700; min-width: 40px; text-align: right; }
 #carbono-degradado { margin: 0 6px 12px; }
 #carbono-degradado[hidden] { display: none; }
 #carbono-degradado .carbono-dg-barra { height: 10px; border-radius: 3px; }

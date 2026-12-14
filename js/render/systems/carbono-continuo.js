@@ -13,19 +13,23 @@
    CPU: nacimientos y compactado de los vivos en buffers preasignados (≤ 3000 vectores, ≤ 500 copos); la posición de cada vector y de cada
    copo en su edad la calcula el vertex shader (t0 por instancia y un reloj propio uNow). Suelo: textura RGBA8 de la tasa normalizada por
    paisaje (r = s, g = adentro), LINEAR. Draws: suelo 1 + vectores 1 + copos 1 (solo los que tienen algo). Relieve vivo: alturas con
-   relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo. */
+   relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo.
+
+   Modo mapa (CARBONO.mapa, dueño 2026-12-14): la misma malla y la misma textura, pero pintadas en todo el campo (uT = 1, con su opacidad
+   uAT del deslizador del panel) y sin nacimientos de vectores ni copos. Las nubes no pintan el suelo en este modo (ya está todo pintado):
+   carbono.js sigue dibujando su aro y su lectura. Con el mapa quieto no se pide repintado en reposo (solo durante el fundido). */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261237";
-import { state as appState } from "../../core/state.js?v=20261237";
-import { map } from "../../map/style.js?v=20261237";
-import { idleDriver } from "../idle.js?v=20261237";
-import { uniforms } from "../lighting.js?v=20261237";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261237";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261237";
-import { carbono } from "../../carbono/state.js?v=20261237";
-import { flujo } from "../../carbono/model.js?v=20261237";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261237";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261237";
+import { CARBONO } from "../../core/config.js?v=20261238";
+import { state as appState } from "../../core/state.js?v=20261238";
+import { map } from "../../map/style.js?v=20261238";
+import { idleDriver } from "../idle.js?v=20261238";
+import { uniforms } from "../lighting.js?v=20261238";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261238";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261238";
+import { carbono } from "../../carbono/state.js?v=20261238";
+import { flujo } from "../../carbono/model.js?v=20261238";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261238";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261238";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -33,7 +37,7 @@ const MAXN = 4;                    // nubes a la vez: el puntero + CARBONO.maxAn
 const TAU = Math.PI * 2;
 const glf = v => (s => /[.e]/.test(s) ? s : s + ".0")(String(+v));
 
-let scene0 = null, suelo = null, vec = null, cop = null, lastNow = 0, t0 = 0, alpha = 0;
+let scene0 = null, suelo = null, vec = null, cop = null, lastNow = 0, t0 = 0, alpha = 0, todo = 0;   // todo: fundido del modo mapa
 let seed = 13579;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const vivos = { v: [], c: [] };    // { ... } por vector / copo
@@ -122,7 +126,7 @@ function nuevoSuelo() {
       "  w.y += " + glf(CC.liftDist) + " * max(length(uCamPos - w) - " + glf(CC.liftDesdeM) + ", 0.0) + " + glf(CC.lift) + ";\n" +
       "  vWp = w;\n  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);\n}\n",
     fragmentShader: "precision highp float;\nvarying vec3 vWp;\n" +
-      "uniform sampler2D tD;\nuniform vec4 uG;\nuniform vec3 uCamPos;\nuniform float uA;\nuniform vec4 uC[" + MAXN + "];\n" +
+      "uniform sampler2D tD;\nuniform vec4 uG;\nuniform vec3 uCamPos;\nuniform float uA;\nuniform float uT;\nuniform float uAT;\nuniform vec4 uC[" + MAXN + "];\n" +
       GLSL_FOG_UNIFORMS + GLSL_ADFOG + SRGB2LIN + GLSL_PALETA + NOISE +
       "void main() {\n" +
       // máscara de las nubes (x, z, R, alfa): borde difuminado y un poco irregular, para que no sea un disco pintado
@@ -131,11 +135,11 @@ function nuevoSuelo() {
       "    float d = length(vWp.xz - c.xy) / c.z + 0.12 * (fbm(vWp.xz / c.z * 2.5) - 0.5);\n" +
       "    m = max(m, c.w * (1.0 - smoothstep(" + glf(CC.borde) + ", 1.0, d))); }\n" +
       "  vec4 d = texture2D(tD, vec2(vWp.x * uG.x + uG.y, vWp.z * uG.z + uG.w));\n" +
-      "  float a = uA * m * smoothstep(0.02, 0.6, d.g);\n  if (a < 0.003) discard;\n" +
+      "  float a = max(uA * m, uAT * uT) * smoothstep(0.02, 0.6, d.g);\n  if (a < 0.003) discard;\n" +   // uT: modo mapa (todo el campo)
       "  gl_FragColor = vec4(srgb2lin(paleta(d.r * 2.0 - 1.0)), a);\n  #include <colorspace_fragment>\n" +
       "  gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, adFog(length(uCamPos - vWp)));\n}\n",
     uniforms: { ...reliefU(), ...FOG, uCamPos: uniforms.uCamPos, tD: { value: null }, uG: { value: new THREE.Vector4() },
-      uA: { value: CC.opacidad }, uC: { value: C } }
+      uA: { value: CC.opacidad }, uT: { value: 0 }, uAT: { value: 1 }, uC: { value: C } }
   });
   mezcla(m, false);   // lista opaca, después del dosel de cultivos (que no escribe profundidad) y antes de los vectores
   m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
@@ -326,10 +330,14 @@ export default {
     const now = frame.now, dt = Math.min(0.1, Math.max(0, now - (lastNow || now)) / 1000);
     lastNow = now;
     const want = carbono.on && carbono.ready && carbono.modo === "continuo";
-    if (!suelo && !want) return;
+    const wantMapa = carbono.on && carbono.ready && carbono.modo === "mapa";
+    if (!suelo && !want && !wantMapa) return;
     if (!scene0) return;
     if (!suelo) { suelo = nuevoSuelo(); vec = nuevosVectores(); cop = nuevosCopos(); t0 = now; }
     alpha += ((want ? 1 : 0) - alpha) * (1 - Math.exp(-dt / 0.3));
+    const tObj = wantMapa ? 1 : 0;
+    todo += (tObj - todo) * (1 - Math.exp(-dt / CARBONO.mapa.fundidoS));
+    if (Math.abs(tObj - todo) < 0.004) todo = tObj;
     const key = appState.scenario, d = carbonoDatos(key);
     if (!d.g || !d.T) return;
     // textura del paisaje visible (se rearma si cambian los cultivos)
@@ -345,7 +353,9 @@ export default {
     const C = suelo.m.uniforms.uC.value;
     for (let i = 0; i < MAXN; i++) { const nb = nubes[i]; if (nb) C[i].set(nb.x, nb.z, nb.R, nb.a * alpha); else C[i].w = 0; }
     suelo.m.uniforms.uA.value = CC.opacidad;
-    suelo.mesh.visible = nubes.length > 0 && alpha > 0.01;
+    suelo.m.uniforms.uT.value = todo; suelo.m.uniforms.uAT.value = carbono.opacidad;
+    const nubesSuelo = nubes.length > 0 && alpha > 0.01;
+    suelo.mesh.visible = nubesSuelo || todo > 0.003;
     if (want) nacer(nubes, d, dt, now);
     subir(now);
     const tn = (now - t0) / 1000;
@@ -356,8 +366,9 @@ export default {
     vec.mesh.visible = vec.geo.instanceCount > 0 && alpha > 0.01;
     cop.mesh.visible = cop.geo.instanceCount > 0 && alpha > 0.01;
     if (!want && alpha < 0.01) { vivos.v = []; vivos.c = []; acc.clear(); }   // al volver a bolitas o apagar, no queda nada colgado
-    carbono.continuo = { vectores: vec.geo.instanceCount, copos: cop.geo.instanceCount, nubes: nubes.length };
-    idleDriver.request("carbono-continuo", suelo.mesh.visible || vec.mesh.visible || cop.mesh.visible);
+    carbono.continuo = { vectores: vec.geo.instanceCount, copos: cop.geo.instanceCount, nubes: nubes.length, mapa: +todo.toFixed(3) };
+    // el mapa quieto no se anima: solo pide repintado mientras funde (las nubes y las partículas, siempre)
+    idleDriver.request("carbono-continuo", nubesSuelo || todo !== tObj || vec.mesh.visible || cop.mesh.visible);
   },
 
   dispose() {

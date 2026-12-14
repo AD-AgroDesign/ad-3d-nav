@@ -92,6 +92,18 @@ corrientes curvas, cúmulos) y pidió que funcione **dentro de la nube**, como p
 QA: `node dev/qa/carbono_continuo.mjs --out out/carbono_continuo` (apagado, bolitas, nube quieta a 3/10/25 s, deslizándola con los cuadros
 de la animación, tres anclas en el Multifuncional con maíz/soja/barbecho, panel).
 
+### Modo mapa (dueño, 2026-12-14)
+Tercer botón del conmutador, a la derecha del continuo (nombre provisorio "Modo mapa"). Pinta **todo el campo** con el mismo suelo del modo
+continuo (misma textura, paleta y escala, misma leyenda), sin vectores ni copos: un mapa de calor de la tasa, como el "Continuo" de
+Impacto en la Producción. Cambiar los cultivos de los macroambientes recalcula la textura y el mapa cambia en vivo.
+- Al elegirlo aparece **"Opacidad del mapa"** (deslizador calcado de "Opacidad de la capa" de Impacto en la Producción; 75 % de arranque,
+  10–100 %), independiente de la "Opacidad del diseño". Estado: `carbono.opacidad` / `setOpacidad` (`carbono/state.js`).
+- La nube sigue al mouse y se ancla igual que en los otros modos, pero solo con su aro y su lectura numérica (no pinta el suelo: ya está pintado).
+- Render: `carbono-continuo.js` reutiliza la malla del suelo con `uT` (fundido del modo, `CARBONO.mapa.fundidoS`) y `uAT` (opacidad).
+  Con el mapa quieto no pide repintado en reposo. Draws: +1 sobre el modo bolitas.
+QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
+barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
+
 ## QA
 `node dev/qa/carbono.mjs --out out/carbono` (con el repo servido en :8080): campo sintético apagado/prendido con la nube sobre el
 monte y sobre el lote (Actual), en el borde de una pastura y sobre un macroambiente sin cultivo y con maíz (Multifuncional), el

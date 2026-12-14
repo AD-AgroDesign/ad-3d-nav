@@ -17,18 +17,18 @@
    Relieve vivo: altura con relieve completo (heightAtScene) y el vertex shader resta a6Low. Reposo: idleDriver mientras haya
    bolitas o aros (nunca un rAF propio). */
 import * as THREE from "three";
-import { CARBONO as CFG, CLASS_META } from "../../core/config.js?v=20261237";
-import { on } from "../../core/events.js?v=20261237";
-import { state as appState } from "../../core/state.js?v=20261237";
-import { map } from "../../map/style.js?v=20261237";
-import { idleDriver } from "../idle.js?v=20261237";
-import { uniforms } from "../lighting.js?v=20261237";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261237";
-import { dedupRing } from "./ground.js?v=20261237";
-import { fillPoly } from "../../biodiv/distance.js?v=20261237";
-import { flujo, girasol, puntoInterior, areaAnillo, tasaCO2, balance } from "../../carbono/model.js?v=20261237";
-import { carbono, setCarbonoReady } from "../../carbono/state.js?v=20261237";
-import { cultivos } from "../../cultivos/state.js?v=20261237";
+import { CARBONO as CFG, CLASS_META } from "../../core/config.js?v=20261238";
+import { on } from "../../core/events.js?v=20261238";
+import { state as appState } from "../../core/state.js?v=20261238";
+import { map } from "../../map/style.js?v=20261238";
+import { idleDriver } from "../idle.js?v=20261238";
+import { uniforms } from "../lighting.js?v=20261238";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261238";
+import { dedupRing } from "./ground.js?v=20261238";
+import { fillPoly } from "../../biodiv/distance.js?v=20261238";
+import { flujo, girasol, puntoInterior, areaAnillo, tasaCO2, balance } from "../../carbono/model.js?v=20261238";
+import { carbono, setCarbonoReady } from "../../carbono/state.js?v=20261238";
+import { cultivos } from "../../cultivos/state.js?v=20261238";
 
 const TAU = Math.PI * 2;
 const CLS = Object.keys(CLASS_META);            // índice de ambiente = posición + 1 (0 = afuera del establecimiento)
@@ -313,7 +313,7 @@ function updateSwarm(sw, now, dt, key) {
   let dk = 0; for (const k in cnt) if (!dk || cnt[k] > cnt[dk]) dk = k;
   sw.dom = dk ? CLS[dk - 1] : null;
   // nacimientos: intentos parejos en el disco; cada uno prospera según la tasa del punto
-  if (sw.inside && T && carbono.modo !== "continuo") {   // en el modo continuo la nube no larga bolitas (lo dibuja carbono-continuo.js)
+  if (sw.inside && T && carbono.modo === "bolitas") {   // en los modos continuo y mapa la nube no larga bolitas (lo dibuja carbono-continuo.js)
     sw.acc = Math.min(sw.acc + CFG.intentosPorSeg * dt, 8);
     while (sw.acc >= 1) {
       sw.acc--;

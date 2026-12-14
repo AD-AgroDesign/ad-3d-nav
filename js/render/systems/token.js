@@ -20,15 +20,15 @@
    profundidad + polygonOffset; árboles y pasto, que dibujan después con profundidad, quedan encima: la grilla es del suelo.
    Relieve vivo: a6Low en el vertex shader (sigue al factor k sin reconstruir). */
 import * as THREE from "three";
-import { A4_GROUND, TOKEN } from "../../core/config.js?v=20261237";
-import { HOME_VIEW } from "../../core/state.js?v=20261237";
-import { quality } from "../../core/quality.js?v=20261237";
-import { idleDriver } from "../idle.js?v=20261237";
-import { uniforms } from "../lighting.js?v=20261237";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261237";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261237";
-import { map } from "../../map/style.js?v=20261237";
-import { GLSL_TOKEN_HASH, buildCells, glslTokenState, makeFrame } from "../../token/grid.js?v=20261237";
+import { A4_GROUND, TOKEN } from "../../core/config.js?v=20261238";
+import { HOME_VIEW } from "../../core/state.js?v=20261238";
+import { quality } from "../../core/quality.js?v=20261238";
+import { idleDriver } from "../idle.js?v=20261238";
+import { uniforms } from "../lighting.js?v=20261238";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS, scenarioFade } from "../shaderlib.js?v=20261238";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261238";
+import { map } from "../../map/style.js?v=20261238";
+import { GLSL_TOKEN_HASH, buildCells, glslTokenState, makeFrame } from "../../token/grid.js?v=20261238";
 
 const col = c => new THREE.Color(c);   // sRGB tal cual: el shader escribe el color sin conversión (como un overlay de UI)
 

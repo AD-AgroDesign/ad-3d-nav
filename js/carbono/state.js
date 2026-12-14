@@ -12,18 +12,29 @@
      query     (lngLat) → { inside, cls } | null: lo pone el sistema cuando la grilla está lista
      balance   { inicial, multi } t CO₂e/año de todo el campo; ha: { inicial: {cls: ha}, multi: {...} }
      etiquetas { inicial: [{ cls, lngLat }], multi: [...] } dónde va el rótulo de cada tipo de ambiente
-     modo      "bolitas" | "continuo": cómo se dibuja dentro de cada nube (bolitas, o suelo pintado + vectores + copos de CO₂) */
-import { emit } from "../core/events.js?v=20261237";
-import { CARBONO } from "../core/config.js?v=20261237";
+     modo      "bolitas" | "continuo" | "mapa": cómo se dibuja (bolitas o suelo pintado + vectores + copos de CO₂ dentro de cada nube;
+               "mapa": el suelo pintado sobre todo el campo, sin partículas)
+     opacidad  del suelo pintado en el modo mapa (deslizador del panel) */
+import { emit } from "../core/events.js?v=20261238";
+import { CARBONO } from "../core/config.js?v=20261238";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,
-  ready: false, balance: null, ha: null, etiquetas: null, modo: "bolitas" };
+  ready: false, balance: null, ha: null, etiquetas: null, modo: "bolitas", opacidad: CARBONO.mapa.opacidad.default };
 
+const MODOS = ["bolitas", "continuo", "mapa"];
 export function setModo(m) {
-  m = m === "continuo" ? "continuo" : "bolitas";
+  m = MODOS.includes(m) ? m : "bolitas";
   if (m === carbono.modo) return;
   carbono.modo = m;
+  emit("carbono", carbono);
+}
+
+export function setOpacidad(v) {
+  const o = CARBONO.mapa.opacidad;
+  v = Math.max(o.min, Math.min(o.max, +v || 0));
+  if (v === carbono.opacidad) return;
+  carbono.opacidad = v;
   emit("carbono", carbono);
 }
 
