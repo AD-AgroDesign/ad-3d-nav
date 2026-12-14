@@ -884,6 +884,9 @@ b.em { color: #f4a77c; }
 }
 #token-section .tk-intro { font-size: 12.5px; line-height: 1.45; opacity: .85; margin-bottom: 12px; }
 #token-section .tk-row .impact-value { font-variant-numeric: tabular-nums; }
+#token-section .impact-value small { font-size: 12px; font-weight: 600; opacity: .8; }
+#token-section .tk-capt { margin-top: 8px; }
+#token-section .tk-capt .tk-capt-nota { font-size: 10.5px; opacity: .65; }
 #token-section .tk-sub { font-size: 12px; opacity: .75; margin: 10px 0 6px; }
 .tk-estados { list-style: none; }
 .tk-estados li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 13.5px; }

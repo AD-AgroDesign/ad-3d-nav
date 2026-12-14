@@ -872,7 +872,8 @@ export const CARBONO = {
      classes    unidades que se tokenizan (parches y corredores). Toda cuadrícula que las toca entra completa (aunque asome al cultivo)
      states     estados, en orden: share = proporción de lotes (suma 1), color sRGB, fill = alfa del relleno
      line       color y alfa de las líneas de cuadrícula y de manzana; px = ancho en píxeles
-     demo       rangos de las fichas de demostración por tipo de unidad (por cuadrícula de 100 m²) */
+     demo       rangos de las fichas de demostración por tipo de unidad (por cuadrícula de 100 m²)
+   Solo sobre el Paisaje Multifuncional: prenderla conmuta a ese paisaje y volver al Actual la apaga (dueño, 2026-12-14). */
 export const TOKEN = {
   cellM: 10,
   blockCells: 10,
@@ -892,8 +893,9 @@ export const TOKEN = {
   fadeMs: 450,         // aparición / desaparición
   farBoost: 1.8,       // multiplicador del alfa del relleno cuando la cuadrícula ya no se distingue (vista general)
   demo: {
-    lenoso:   { co2: [1.1, 2.4], capt: [0.04, 0.09], cob: [55, 92], bio: [62, 91], esp: [18, 46] },
-    herbaceo: { co2: [0.35, 0.8], capt: [0.02, 0.05], cob: [80, 99], bio: [48, 84], esp: [22, 58] },
+    /* el carbono NO va acá: sale de las tasas del simulador de carbono (CARBONO.clases, ver grid.capturaCelda) */
+    lenoso:   { cob: [55, 92], bio: [62, 91], esp: [18, 46] },
+    herbaceo: { cob: [80, 99], bio: [48, 84], esp: [22, 58] },
     valorUSD: [4.2, 7.8]   // custodia anual por cuadrícula (USD)
   }
 };

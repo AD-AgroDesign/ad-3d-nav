@@ -3,6 +3,8 @@
    ficha (popup) de cada cuadrícula. La primera vez que se abre el panel la cuadrícula se prende sola; después manda el interruptor
    "Mostrar cuadrícula" (prendida con el panel cerrado: puntito dorado en el botón, como carbono y polinizadores).
    Excluyente con las nubes de carbono y polinizadores (las tres usan el clic sobre el mapa): prender una apaga la otra.
+   Solo sobre el Paisaje Multifuncional (dueño, 2026-12-14): prenderla conmuta a ese paisaje; volver al Actual la apaga.
+   El carbono de la ficha y del panel sale de las tasas del simulador de carbono (grid.capturaCelda).
    La grilla la dibuja render/systems/token.js; claves, conteos y datos de demostración: token/grid.js.
    Con la tokenización prendida (state.tokenMode) el clic sobre un parche o corredor abre la ficha de la cuadrícula en vez de
    la de la unidad (marca e.tkCell, que map/interact.js respeta); fuera de ellos sigue la ficha de siempre. Apagada no hay oyentes de mousemove ni costo de render. */
@@ -12,7 +14,8 @@ import { state } from "../core/state.js?v=20261236";
 import { map } from "../map/style.js?v=20261236";
 import { host } from "../render/host.js?v=20261236";
 import token from "../render/systems/token.js?v=20261236";
-import { demoCell } from "../token/grid.js?v=20261236";
+import { capturaCelda, demoCell } from "../token/grid.js?v=20261236";
+import { setScenario } from "../map/scenario.js?v=20261236";
 import { carbono, setCarbono } from "../carbono/state.js?v=20261236";
 import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261236";
 import { registrarPanel } from "./paneles-ui.js?v=20261236";
@@ -25,14 +28,19 @@ let section = null, cuerpo = null, sw = null, popup = null, hoverKey = "", autoH
 /* ---------- cuadrícula bajo un punto ----------
    Cuenta toda cuadrícula que toca un parche o corredor, aunque el punto caiga sobre el cultivo (se dibujan completas):
    se busca en el conjunto de render/systems/token.js. Devuelve { i, j, f, share } o null. */
-function hitAt(lon, lat, key = state.scenario) {
+function hitAt(lon, lat, key = "multi") {
   const [i, j] = token.frame.cellAt(lon, lat), c = token.cells(key).cells.get(i + "," + j);
   return c ? { i, j, f: state.data[key].features[c.fi], share: c.share } : null;
 }
 
-/* ---------- conteos para el panel ---------- */
-function getCounts() {
-  return { inicial: token.cells("inicial"), multi: token.cells("multi") };
+/* ---------- resumen para el panel (una vez: solo el Paisaje Multifuncional) ---------- */
+let resumen = null;
+function getResumen() {
+  if (resumen) return resumen;
+  const c = token.cells("multi"), feats = state.data.multi.features;
+  let capt = 0;
+  for (const x of c.cells.values()) capt += capturaCelda(feats[x.fi].properties._cls, x.share);
+  return (resumen = { ...c, capt });
 }
 
 /* ---------- sección del panel ---------- */
@@ -61,25 +69,27 @@ function pintarSeccion() {
   sw.setAttribute("aria-checked", String(state.tokenMode));
   btn.classList.toggle("token-prendido", state.tokenMode);   // puntito dorado: prendida con el panel cerrado
   if (!state.tokenMode) {
-    cuerpo.innerHTML = `<p class="tk-intro">Los parches y corredores se dividen en cuadrículas de ${TOKEN.cellM} × ${TOKEN.cellM} m con una clave
-      única cada una. Prendé la cuadrícula para verlas sobre el mapa.</p><p class="tk-demo">Datos de demostración</p>`;
+    cuerpo.innerHTML = `<p class="tk-intro">Los parches y corredores del diseño multifuncional se dividen en cuadrículas de
+      ${TOKEN.cellM} × ${TOKEN.cellM} m con una clave única cada una. Prendé la cuadrícula para verlas sobre el mapa${state.scenario === "multi" ? "" :
+      ": el visor pasa al Paisaje Multifuncional, el único donde existe"}.</p><p class="tk-demo">Datos de demostración</p>`;
     return;
   }
-  const c = getCounts(), cur = c[state.scenario], ha = n => n * TOKEN.cellM * TOKEN.cellM / 10000;
+  const cur = getResumen(), ha = n => n * TOKEN.cellM * TOKEN.cellM / 10000;
   const filas = TOKEN.states.map((s, k) => {
     const n = cur.byState[k], pct = cur.total ? Math.round(n / cur.total * 100) : 0;
     return `<li><span class="chip" style="background:${s.color}"></span>${s.label}<span class="tk-n">${nf(n)}<small>${pct}%</small></span></li>`;
   }).join("");
   const custodiaHa = ha(cur.byState[TOKEN.states.findIndex(s => s.id === "custodia")]);
   cuerpo.innerHTML = `
-    <p class="tk-intro">Los parches y corredores se dividen en cuadrículas de ${TOKEN.cellM} × ${TOKEN.cellM} m, cada una con una clave única
-      de la grilla mundial MGRS. Cada cuadrícula es un activo de naturaleza que se puede tokenizar y dar en custodia.</p>
+    <p class="tk-intro">Los parches y corredores del diseño multifuncional se dividen en cuadrículas de ${TOKEN.cellM} × ${TOKEN.cellM} m,
+      cada una con una clave única de la grilla mundial MGRS. Cada cuadrícula es un activo de naturaleza que se puede tokenizar y dar en custodia.</p>
     <div class="impact-row tk-row">
-      <div class="impact-box"><span class="impact-label">Cuadrículas hoy</span><span class="impact-value">${nf(c.inicial.total)}</span></div>
-      <div class="impact-arrow">→</div>
-      <div class="impact-box highlight"><span class="impact-label">Con diseño</span><span class="impact-value">${nf(c.multi.total)}</span></div>
+      <div class="impact-box"><span class="impact-label">Cuadrículas</span><span class="impact-value">${nf(cur.total)}</span></div>
+      <div class="impact-box"><span class="impact-label">Superficie</span><span class="impact-value">${nf(ha(cur.total), 1)}<small> ha</small></span></div>
     </div>
-    <p class="tk-sub">${state.scenario === "inicial" ? "Paisaje actual" : "Paisaje multifuncional"} · ${nf(ha(cur.total), 1)} ha tokenizables</p>
+    <div class="impact-box highlight tk-capt"><span class="impact-label">Captura de carbono</span>
+      <span class="impact-value">${nf(cur.capt, 1)}<small> t CO₂e/año</small></span>
+      <span class="tk-capt-nota">con las tasas del simulador de carbono</span></div>
     <ul class="tk-estados">${filas}</ul>
     <p class="tk-sub">${nf(custodiaHa, 1)} ha ya en custodia. Tocá una cuadrícula para ver su ficha.</p>
     <p class="tk-demo">Datos de demostración: ilustran la plataforma, no son un registro ni una oferta.</p>`;
@@ -90,7 +100,7 @@ function fichaHTML(d, it) {
   const share = it.share;
   const cls = it.f.properties._cls, meta = CLASS_META[cls] || CLASS_META.otros;
   const elemento = it.f.properties.elemento || it.f.properties.Elemento || it.f.properties.ELEMENTO || "";
-  const m2 = TOKEN.cellM * TOKEN.cellM;
+  const m2 = TOKEN.cellM * TOKEN.cellM, cellHa = m2 / 10000;
   return `
     <div class="tk-pop">
       <div class="tk-pop-head">
@@ -107,12 +117,12 @@ function fichaHTML(d, it) {
         <dt>Custodio</dt><dd>${d.custodio}</dd>
       </dl>
       <div class="tk-kpis">
-        <div><b>${nf(d.carbono * share, 2)}</b><span>t CO₂e<br>almacenadas</span></div>
+        <div><b>${nf(d.tasa * cellHa * share, 3)}</b><span>t CO₂e<br>por año</span></div>
         <div><b>${d.biodiv}</b><span>índice de<br>biodiversidad</span></div>
         <div><b>${d.cobertura}%</b><span>cobertura<br>vegetal</span></div>
       </div>
       <dl class="tk-dl">
-        <dt>Captura anual</dt><dd>${nf(d.captura * share, 3)} t CO₂e</dd>
+        <dt>Tasa del ambiente</dt><dd>${nf(d.tasa, 2)} t CO₂e/ha·año</dd>
         <dt>Especies registradas</dt><dd>${d.especies}</dd>
         <dt>Último monitoreo</dt><dd>${d.monitoreo.split("-").reverse().join("/")}</dd>
         <dt>Custodia anual</dt><dd class="tk-gold">USD ${nf(d.valor * share, 2)}</dd>
@@ -169,6 +179,7 @@ export function setTokenMode(on_) {
   if (on_) {
     if (poliniz.on) setPoliniz(false);   // excluyentes: las nubes también usan el clic sobre el mapa
     if (carbono.on) setCarbono(false);
+    if (state.scenario !== "multi") setScenario("multi");   // solo existe sobre el Paisaje Multifuncional
     token.setActive(true);
     map.on("mousemove", onMove);
     map.getCanvas().addEventListener("mouseleave", onLeave);
@@ -190,8 +201,9 @@ pintarSeccion();
 on("poliniz", p => { if (p.on && state.tokenMode) setTokenMode(false); });
 on("carbono", c => { if (c.on && state.tokenMode) setTokenMode(false); });
 map.on("click", onClick);
-on("scenario", () => {
-  if (!state.tokenMode) return;
+on("scenario", ({ key }) => {
+  if (key !== "multi") { if (state.tokenMode) setTokenMode(false); else pintarSeccion(); return; }   // al Paisaje Actual: se apaga
+  if (!state.tokenMode) { pintarSeccion(); return; }
   if (popup) { popup.remove(); popup = null; }
   token.setSelected(null); hoverKey = ""; token.setHover(null);
   pintarSeccion();

@@ -7,7 +7,8 @@
    Todo lo "de negocio" de este módulo (estado, custodio, carbono, biodiversidad, valor) es DE DEMOSTRACIÓN: sale de un
    hash determinista de la clave, para que la misma cuadrícula muestre siempre lo mismo (y el shader pinte el mismo
    estado que el popup: la función de hash está escrita igual en GLSL, ver GLSL_TOKEN_HASH). */
-import { TOKEN } from "../core/config.js?v=20261236";
+import { CARBONO, TOKEN } from "../core/config.js?v=20261236";
+import { tasaCO2 } from "../carbono/model.js?v=20261236";
 
 /* ---------- UTM (WGS84) ----------
    Proyección directa de Snyder (USGS PP 1395, §8): error < 1 mm dentro de la zona. Sin las excepciones de Noruega y
@@ -178,6 +179,12 @@ export function buildCells(frame, fc, classes, toScene) {
 /* ---------- ficha de demostración de una cuadrícula ----------
    Todo sale del hash de la clave: valores verosímiles por tipo de unidad, nunca datos reales. */
 const CUSTODIOS = ["Fondo Pampa Viva", "Cooperativa Monte Nativo", "Red de Custodios del Espinal", "Inversor particular", "Fundación Paisajes Vivos", "Empresa adherida"];
+/* Captura de carbono de una cuadrícula (t CO₂e/año): la MISMA tasa por ambiente del simulador de carbono (CARBONO.clases,
+   carbono/model.js: monte 2,0 y pastura perenne 0,9 t C/ha·año × 44/12) × la superficie de la cuadrícula × la fracción que es
+   naturaleza (`share`, en las de borde). No hay número propio: si se recalibra el simulador, la ficha lo sigue sola. */
+export const tasaCelda = cls => tasaCO2(CARBONO, cls);                          // t CO₂e/ha·año
+export const capturaCelda = (cls, share = 1) => tasaCelda(cls) * (TOKEN.cellM * TOKEN.cellM / 10000) * share;
+
 export function demoCell(frame, i, j, cls) {
   const h = hash2(i, j), r = k => ((hash2(h, k) & 0xffff) / 65535);
   const st = TOKEN.states[cellState(i, j)];
@@ -194,8 +201,7 @@ export function demoCell(frame, i, j, cls) {
     estado: st,
     custodio: st.id === "custodia" ? CUSTODIOS[lh % CUSTODIOS.length] + " (demo)" : st.id === "reservada" ? "Reserva en trámite (demo)" : "—",
     desde: st.id === "custodia" ? 2025 + (lh >>> 4) % 2 : null,
-    carbono: lerp(P.co2, r(1)),          // t CO₂e almacenadas en la cuadrícula
-    captura: lerp(P.capt, r(2)),         // t CO₂e / año
+    tasa: tasaCelda(cls),                // t CO₂e/ha·año del ambiente (simulador de carbono): la captura la escala token-ui por share
     cobertura: Math.round(lerp(P.cob, r(3))),
     biodiv: Math.round(lerp(P.bio, r(4))),
     especies: Math.round(lerp(P.esp, r(5))),

@@ -180,7 +180,9 @@ function ensure() {
   built = true;
   const t = performance.now();
   const hasH = hasRelief();
-  for (const key in S) {
+  /* Decisión del dueño (2026-12-14): la tokenización existe SOLO sobre el Paisaje Multifuncional (es el diseño lo que se custodia).
+     El grupo del Paisaje Actual queda vacío y nunca se calculan sus cuadrículas. */
+  for (const key of ["multi"]) {
     const gg = buildGeometry(CTX, cellsFor(key).cells, hasH);
     const m = new THREE.ShaderMaterial({
       uniforms: withReliefU({ ...U, uFade: scenarioFade[key] }),
@@ -198,7 +200,7 @@ function ensure() {
     S[key].mesh = mesh;
     S[key].info = { verts: gg.verts, tris: gg.tris, cells: gg.cells, cellsMs: CELLS[key].ms };
   }
-  for (const key in S) S[key].info.buildMs = Math.round(performance.now() - t);
+  S.multi.info.buildMs = Math.round(performance.now() - t);
 }
 
 function applyVisible() {
