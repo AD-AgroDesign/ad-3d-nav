@@ -533,15 +533,18 @@ export const HIDRO = {
   disponibilidad: { desvioResidual: A6_TERRAIN.auto.desvioResidual, pendienteP95: A6_TERRAIN.auto.pendienteP95 },
   /* --- llanura con altimetría precisa del campo (docs/altimetria.md, MODELO §4 y §8) ---
      Decisión del dueño (2026-12-03): el simulador se ofrece si el campo tiene relieve con el DEM de hoy O si tiene cargado un DEM de alta
-     resolución (terrain.altimetria). Con ese dato el modelo cambia dos cosas, SOLO en esos campos (los de SRTM quedan idénticos):
+     resolución (terrain.altimetria). Con ese dato el modelo cambia tres cosas, SOLO en esos campos (los de SRTM quedan idénticos):
        sMin       piso de pendiente. 0,004 (0,4 %) se calibró para SRTM; en llanura dejaba en el piso al 64–87 % de las celdas y la
                   velocidad la decidía el piso. Con curvas cada 0,20 m la pendiente local tiene ±0,04 % (mediana) a ±0,10 % (p90) de
                   incertidumbre (medido perturbando el DEM con su error): 0,1 % es lo más bajo que el dato distingue.
        encharque  depresiones cerradas del DEM preciso (relleno − terreno > hMinM): ahí el agua se junta, no corre. Se muestra la lámina
                   (h = profundidad del bajo) y la velocidad del agua quieta (vMs). Con SRTM esos "pozos" son copas y ruido: no se usa.
                   hMinM = 5 cm, del orden del error del dato (3–6 cm contra las curvas): un charco menos profundo no se puede afirmar.
-                  Perturbando el DEM con ese error, los charcos > 5 cm se repiten en el 76–97 % de su superficie. */
-  altimetria: { habilita: true, sMin: 0.001, encharque: { hMinM: 0.05, vMs: 0.005 } },
+                  Perturbando el DEM con ese error, los charcos > 5 cm se repiten en el 76–97 % de su superficie.
+     bordeNeutral: el relleno también desagua por la primera celda de afuera del campo (no se rellena). Afuera solo hay SRTM
+                  (escalones de 1 m, error 1,5–2,5 m): un umbral de decímetros ahí no se puede afirmar, y en los campos de prueba
+                  embalsaba charcos que el satélite no muestra (encharcado 120/159/20 ha → 91/39/10 ha con el borde neutral). */
+  altimetria: { habilita: true, sMin: 0.001, bordeNeutral: true, encharque: { hMinM: 0.05, vMs: 0.005 } },
   /* --- estadísticos --- */
   stats: { vAltaMs: 0.3, frenaDlog: -0.25 },   // ha con v > 0,3 m/s · "frena ≥ 16 %" = log2(v_multi/v_ini) < −0,25
   /* --- visualización (la usan render y UI; el motor solo la guarda) --- */

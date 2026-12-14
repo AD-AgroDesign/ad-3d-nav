@@ -109,9 +109,17 @@ Los campos con SRTM corren exactamente igual que antes (tests 4b: diales sin cam
   relleno). 5 cm es del orden del error del dato (3–6 cm contra las curvas); los charcos > 5 cm se repiten en el 76–97 % de su
   superficie al perturbar el DEM. Estadístico nuevo: `encharcadoHa`, y `fuenteDem` ("srtm" | "altimetria").
   Con SRTM no se usa: sus "pozos" son copas y ruido (lagunas falsas de 5–7 m).
+- **Borde neutral** (`bordeNeutral`): afuera del campo el único dato es el SRTM (escalones de 1 m, error 1,5–2,5 m), que no puede
+  afirmar un umbral de decímetros. Sin esta regla, en los campos de prueba el SRTM de afuera embalsaba charcos contra el límite
+  que el satélite no muestra (encharcado 120 / 159 / 20 ha). `rellenoBordeNeutral` (engine.js) hace un relleno **mixto**: adentro
+  del campo, el relleno sembrado también en la primera celda de afuera (`anilloExterior`; el agua que llega al límite sale a la
+  cota medida en el límite); afuera, el relleno de siempre, para que el agua de afuera siga entrando (sembrar el anillo en todo el
+  dominio lo volvía sumidero y cortaba ~800 ha de aporte). Resultado: 91 / 39 / 10 ha, solo lo que cierra la altimetría.
+  Efecto en el caudal: donde un bajo del borde rebalsaba hacia adentro porque el SRTM lo frenaba, ahora desagua por el límite
+  (en un campo de prueba, Q pico 83 → 43 m³/s). Costo: un relleno más y un ordenamiento (~+70–110 ms en el worker).
 - **Carga del terreno**: el motor baja el DEM de `demFuente()` (terrain.js), que con altimetría son las teselas parcheadas del
   campo; el margen de cuenca de 1,5 km sigue siendo SRTM (suavizado si el manifest lo trae).
 - Límites: es un estado estacionario en el pico; el encharcamiento muestra **dónde** se junta el agua, no cuánto tarda en
-  llenarse ni si desborda. Las vaguadas que siguen fuera del campo se cortan en la banda de transición al SRTM.
+  llenarse ni si desborda. Lo que pasa afuera del campo (vaguadas que siguen, umbrales) depende del SRTM y no se afirma.
 - Campo sintético para verlo: `?fixture=demo_llano` (`dev/fixtures/gen_demo_llano.py`). Con `&altimetria=0` el mismo campo
   da "llano" y el simulador queda deshabilitado.

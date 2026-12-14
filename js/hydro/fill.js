@@ -41,7 +41,7 @@ const DI = [-1, 0, 1, -1, 1, -1, 0, 1], DJ = [-1, -1, -1, 0, 0, 1, 1, 1];
 /* H: Float64Array nx·ny. Devuelve { F, order }: F = DEM drenable; order = celdas en el orden en que salieron de la cola, que es
    no decreciente en F (cada celda nueva entra con F > la que la descubrió), o sea que recorrido al revés es "de mayor a menor F"
    sin tener que ordenar (la acumulación lo usa). */
-export function priorityFlood(H, nx, ny, eps) {
+export function priorityFlood(H, nx, ny, eps, semillas = null) {
   const n = nx * ny;
   const F = Float64Array.from(H), done = new Uint8Array(n), order = new Int32Array(n);
   const heap = new Heap(n);
@@ -50,6 +50,9 @@ export function priorityFlood(H, nx, ny, eps) {
       if (i === 0 || i === nx - 1 || j === 0 || j === ny - 1) { const id = j * nx + i; heap.push(F[id], id); done[id] = 1; }
     }
   }
+  /* Semillas extra (borde neutral, MODELO §8, ver rellenoBordeNeutral en engine.js): celdas que desaguan a su propia cota, como
+     el borde de la grilla. Nunca se rellenan, así que ninguna depresión que las toque puede embalsarse por encima de ellas. */
+  if (semillas) for (let id = 0; id < n; id++) if (semillas[id] && !done[id]) { heap.push(F[id], id); done[id] = 1; }
   let t = 0;
   while (heap.n > 0) {
     heap.pop();

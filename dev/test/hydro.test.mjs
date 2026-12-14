@@ -24,7 +24,7 @@ const { mfdWeights, meanDirection, localSlope, box3, NB_DI, NB_DJ } = await impo
 const { gridMeta, cropDem, medianFilter, cellCenters, sceneToCell, lonLatToPx, pxToLonLat } = await import("../../js/hydro/grid.js");
 const { rasterizarClases, tablaClases, coefEscurrimiento, lamina } = await import("../../js/hydro/classes.js");
 const { acumular, salidaPorBordes, manning, suavizarLog, encharcar } = await import("../../js/hydro/runoff.js");
-const { prepararTerreno, prepararEscenario, correrTodo, resultadoDe, evaluar } = await import("../../js/hydro/engine.js");
+const { prepararTerreno, prepararEscenario, correrTodo, resultadoDe, evaluar, anilloExterior } = await import("../../js/hydro/engine.js");
 const { pointInPolygon } = await import("../../js/core/geo.js");
 
 /* ---------- mini arnés ---------- */
@@ -218,6 +218,60 @@ seccion("4b. Llanura con altimetría precisa (piso de pendiente y encharcamiento
   const lejos = 5 * nx + 10;
   check("con altimetría la pendiente real (0,2 %) no queda tapada por el piso", Math.abs(TL.S[lejos] - s) < 2e-4 && TS.S[lejos] === 0.004,
         `S altimetría ${TL.S[lejos].toFixed(4)} · S SRTM ${TS.S[lejos].toFixed(4)}`);
+}
+
+/* ---------- 4c. borde neutral (HIDRO.altimetria.bordeNeutral, MODELO §8) ---------- */
+seccion("4c. Borde neutral: solo se encharca lo que cierra la altimetría del campo");
+{
+  const PL = paramsMotor({ altimetria: true }), PSin = { ...PL, bordeNeutral: false };
+  check("con SRTM no hay borde neutral; con altimetría sí", !P.bordeNeutral && PL.bordeNeutral === true);
+  // campo = rectángulo i∈[10,50) × j∈[8,32) con un hueco interior en (20,12); plano de 0,2 % hacia el este;
+  // afuera, más allá de la primera celda, un terraplén de 0,4 m alrededor (lo que el SRTM "inventa" afuera: en los datos reales la
+  // primera celda de afuera queda a la cota del borde, porque la transición al SRTM arranca ahí); adentro, el mismo bajo de 4b
+  const nx = 60, ny = 40, s = 0.002, ci = 30, cj = 20, R = 6;
+  const cub = new Uint8Array(nx * ny);
+  for (let j = 8; j < 32; j++) for (let i = 10; i < 50; i++) cub[j * nx + i] = 1;
+  cub[12 * nx + 20] = 0;
+  const anillo = anilloExterior(cub, nx, ny);
+  const H = new Float64Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const id = j * nx + i, r = Math.hypot(i - ci, j - cj), afuera = (i < 10 || i >= 50 || j < 8 || j >= 32) && !anillo[id];
+    H[id] = 100 - s * CELL * i - (r < R ? 0.5 * (1 - r / R) : 0) + (afuera ? 0.4 : 0);
+  }
+  let nAn = 0; for (const v of anillo) nAn += v;
+  check("el anillo es la primera celda de afuera (sin el hueco interior)", nAn === 2 * (40 + 24) + 4 && !anillo[12 * nx + 20] && anillo[7 * nx + 9] && !anillo[6 * nx + 9]);
+  const meta = metaSint(nx, ny), TN = prepararTerreno(H, meta, PL, cub), TS = prepararTerreno(H, meta, PSin, cub);
+  const hMin = PL.encharque.hMinM;
+  const cuenta = (T, f) => { let c = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const id = j * nx + i; if (cub[id] && T.F[id] - T.H[id] > hMin && f(i, j)) c++; } return c; };
+  const enBajo = (i, j) => Math.hypot(i - ci, j - cj) < R, alEste = (i, j) => i >= 40;
+  check("sin borde neutral el terraplén de afuera embalsa agua contra el límite", cuenta(TS, alEste) > 20, `${cuenta(TS, alEste)} celdas`);
+  check("con borde neutral no queda charco contra el límite", cuenta(TN, alEste) === 0, `${cuenta(TN, alEste)} celdas`);
+  check("el bajo cerrado por la altimetría se encharca igual", cuenta(TN, enBajo) === cuenta(TS, enBajo) && cuenta(TN, enBajo) >= 40, `${cuenta(TN, enBajo)} celdas`);
+  // afuera, el relleno de siempre: ninguna celda de afuera se vuelve sumidero (el agua de afuera sigue entrando al campo)
+  const normal = priorityFlood(H, nx, ny, PL.epsFill).F;
+  let okF = true, pozos = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const id = j * nx + i, fuera = !cub[id] && id !== 12 * nx + 20;
+    if (fuera && TN.F[id] !== normal[id]) okF = false;
+    if (!fuera || i === 0 || j === 0 || i === nx - 1 || j === ny - 1) continue;
+    let baja = false; for (let d = 0; d < 8; d++) if (TN.F[(j + NB_DJ[d]) * nx + i + NB_DI[d]] < TN.F[id]) baja = true;
+    if (!baja) pozos++;
+  }
+  check("afuera el relleno es el de siempre y no hay sumideros nuevos", okF && pozos === 0, `${pozos} sumideros afuera`);
+  let okO = true; for (let t = 1; t < TN.order.length; t++) if (TN.F[TN.order[t]] < TN.F[TN.order[t - 1]]) okO = false;
+  check("el orden sigue siendo no decreciente en F (la acumulación lo necesita)", okO);
+  // correrTodo arma el contorno solo: mismo resultado que pasarle el campo a mano
+  const metaG = { ...meta, gx0: 1000000, gy0: 1250000, z: 13 };   // la rasterización necesita la grilla ubicada en el mundo
+  const cc = cellCenters(metaG), lon = cc.lon, lat = cc.lat;
+  const poly = [[ [ (lon[9] + lon[10]) / 2, (lat[7] + lat[8]) / 2 ], [ (lon[49] + lon[50]) / 2, (lat[7] + lat[8]) / 2 ],
+                  [ (lon[49] + lon[50]) / 2, (lat[31] + lat[32]) / 2 ], [ (lon[9] + lon[10]) / 2, (lat[31] + lat[32]) / 2 ],
+                  [ (lon[9] + lon[10]) / 2, (lat[7] + lat[8]) / 2 ] ]];
+  const feats = [{ cls: "agri", type: "Polygon", coordinates: poly }];
+  const raw = new Float32Array(H.length); for (let id = 0; id < H.length; id++) raw[id] = H[id];
+  const { cache } = correrTodo(raw, metaG, { inicial: feats, multi: feats }, 50, PL);
+  let igual = true; for (let id = 0; id < H.length; id++) if (!!cache.inside[id] !== !!cub[id] && id !== 12 * nx + 20) igual = false;
+  let charcoEste = 0; for (let j = 8; j < 32; j++) for (let i = 40; i < 50; i++) { const id = j * nx + i; if (cache.terreno.F[id] - cache.terreno.H[id] > hMin) charcoEste++; }
+  check("correrTodo usa el contorno del escenario para el borde neutral", igual && charcoEste === 0, `${charcoEste} celdas encharcadas al este`);
 }
 
 /* ---------- 5. referencia Python sobre el campo sintético ---------- */

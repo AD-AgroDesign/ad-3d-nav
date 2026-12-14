@@ -1,6 +1,6 @@
 /* hydro/params.js · los diales de HIDRO que necesita el cálculo, en un objeto plano clonable (postMessage).
    Es el único módulo de hydro/ (además de state.js) que importa config.js: el worker y los módulos puros reciben esto por parámetro. */
-import { HIDRO } from "../core/config.js?v=20261233";
+import { HIDRO } from "../core/config.js?v=20261234";
 
 /* opts.altimetria: el campo tiene DEM de alta resolución (terrain.altimetria) → diales de llanura (HIDRO.altimetria). */
 export function paramsMotor(opts = {}) {
@@ -10,7 +10,7 @@ export function paramsMotor(opts = {}) {
     contorno: H.contorno, sMin: H.sMin, pasadasDir: H.pasadasDir, pasadasPendiente: H.pasadasPendiente, eps: H.eps,
     claseFuera: H.claseFuera, clases: H.clases, stats: H.stats
   });
-  if (opts.altimetria) { P.sMin = H.altimetria.sMin; P.encharque = structuredClone(H.altimetria.encharque); P.fuenteDem = "altimetria"; }
+  if (opts.altimetria) { P.sMin = H.altimetria.sMin; P.bordeNeutral = !!H.altimetria.bordeNeutral; P.encharque = structuredClone(H.altimetria.encharque); P.fuenteDem = "altimetria"; }
   else P.fuenteDem = "srtm";
   return P;
 }
