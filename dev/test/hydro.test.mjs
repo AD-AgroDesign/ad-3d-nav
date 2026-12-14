@@ -18,12 +18,13 @@ globalThis.window = { matchMedia: () => ({ matches: false }) };
 globalThis.location = { search: "", hostname: "localhost" };
 const { paramsMotor } = await import("../../js/hydro/params.js");
 const P = paramsMotor();
+const { HIDRO } = await import("../../js/core/config.js");
 const { priorityFlood } = await import("../../js/hydro/fill.js");
 const { mfdWeights, meanDirection, localSlope, box3, NB_DI, NB_DJ } = await import("../../js/hydro/flow.js");
 const { gridMeta, cropDem, medianFilter, cellCenters, sceneToCell, lonLatToPx, pxToLonLat } = await import("../../js/hydro/grid.js");
 const { rasterizarClases, tablaClases, coefEscurrimiento, lamina } = await import("../../js/hydro/classes.js");
-const { acumular, salidaPorBordes, manning, suavizarLog } = await import("../../js/hydro/runoff.js");
-const { prepararTerreno, prepararEscenario, correrTodo, resultadoDe } = await import("../../js/hydro/engine.js");
+const { acumular, salidaPorBordes, manning, suavizarLog, encharcar } = await import("../../js/hydro/runoff.js");
+const { prepararTerreno, prepararEscenario, correrTodo, resultadoDe, evaluar } = await import("../../js/hydro/engine.js");
 const { pointInPolygon } = await import("../../js/core/geo.js");
 
 /* ---------- mini arnés ---------- */
@@ -177,6 +178,46 @@ seccion("4. SCS-CN, cola de prioridad y rasterizado");
   const sc = 1e-8, aff = sceneToCell(meta, ox, oyp / (256 * 2 ** 13), sc);
   check("afín escena→celda: x=0 cae en el píxel del origen − gx0", Math.abs(aff[1] - (oxp - meta.gx0)) < 1e-6 && Math.abs(aff[3] - (oyp - meta.gy0)) < 1e-6);
   // rasterización de 2 escenarios del tamaño del campo sintético: costo (se mide de nuevo en la sección 5)
+}
+
+/* ---------- 4b. llanura con altimetría precisa (HIDRO.altimetria, MODELO §8) ---------- */
+seccion("4b. Llanura con altimetría precisa (piso de pendiente y encharcamiento)");
+{
+  const PL = paramsMotor({ altimetria: true });
+  check("sin altimetría los diales no cambian (sMin 0,004, sin encharque)", P.sMin === 0.004 && !P.encharque && P.fuenteDem === "srtm");
+  check("con altimetría: sMin 0,001 y encharque", PL.sMin === 0.001 && PL.encharque && PL.encharque.hMinM === HIDRO.altimetria.encharque.hMinM && PL.fuenteDem === "altimetria");
+  // plano de 0,2 % hacia el este con un bajo cerrado de 0,5 m (cono) en el medio: llanura típica
+  const nx = 60, ny = 40, s = 0.002, ci = 30, cj = 20, R = 6;
+  const fn = (i, j) => { const r = Math.hypot(i - ci, j - cj); return 100 - s * CELL * i - (r < R ? 0.5 * (1 - r / R) : 0); };
+  const H = new Float64Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = fn(i, j);
+  const TS = prepararTerreno(H, metaSint(nx, ny), P), TL = prepararTerreno(H, metaSint(nx, ny), PL);
+  const eS = escUniforme(TS, 78, 0.1), eL = escUniforme(TL, 78, 0.1);
+  const rS = evaluar(TS, eS, 50, P), rL = evaluar(TL, eL, 50, PL);
+  let nCharco = 0, maxH = 0, maxV = 0, okProf = true;
+  for (let id = 0; id < H.length; id++) if (rL.charco[id]) {
+    nCharco++; maxV = Math.max(maxV, rL.v[id]); maxH = Math.max(maxH, rL.h[id]);
+    if (rL.h[id] < TL.F[id] - TL.H[id] - 1e-12) okProf = false;
+  }
+  let nCharcoS = 0; for (let id = 0; id < H.length; id++) nCharcoS += rS.charco[id];
+  check("con SRTM no hay encharque (el resultado no cambia)", nCharcoS === 0);
+  // esperado: el bajo desborda por su borde de aguas abajo (i = ci + R); se encharca lo que queda más de hMin por debajo de esa cota
+  const desborde = 100 - s * CELL * (ci + R);
+  let nEsp = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (Math.hypot(i - ci, j - cj) < R && desborde - H[j * nx + i] > PL.encharque.hMinM) nEsp++;
+  const hEsp = desborde - H[cj * nx + ci];
+  check("el bajo cerrado se encharca hasta su cota de desborde", Math.abs(nCharco - nEsp) <= 2, `${nCharco} celdas (esperadas ${nEsp})`);
+  check("la lámina del bajo es su profundidad bajo el desborde", okProf && Math.abs(maxH - hEsp) < 0.01, `máx ${maxH.toFixed(3)} m (esperada ${hEsp.toFixed(3)})`);
+  const id0 = cj * nx + ci;
+  check("dentro del bajo la dirección es nula (sin flowmap ni estelas)", TL.dirX[cj * nx + ci] === 0 && TL.dirY[cj * nx + ci] === 0 && TS.dirX[cj * nx + ci] !== 0);
+  check("en el centro del bajo el agua está quieta", rL.v[id0] < 0.02, `v centro ${rL.v[id0].toFixed(4)} m/s (sin encharque ${rS.v[id0].toFixed(4)})`);
+  // la acumulación no cambia: lo que entra al bajo sale por su desborde
+  const aS = salidaPorBordes(eS.Ae, TS.W), aL = salidaPorBordes(eL.Ae, TL.W);
+  let tot = 0; for (const w of eL.peso) tot += w;
+  check("conservación con encharque (Σ C·A = salida por bordes)", rel(aL, tot) < 1e-9 && rel(aS, tot) < 1e-9);
+  // piso de pendiente: en el plano de 0,2 % con sMin 0,4 % la pendiente queda en el piso; con 0,1 % se usa la real
+  const lejos = 5 * nx + 10;
+  check("con altimetría la pendiente real (0,2 %) no queda tapada por el piso", Math.abs(TL.S[lejos] - s) < 2e-4 && TS.S[lejos] === 0.004,
+        `S altimetría ${TL.S[lejos].toFixed(4)} · S SRTM ${TS.S[lejos].toFixed(4)}`);
 }
 
 /* ---------- 5. referencia Python sobre el campo sintético ---------- */

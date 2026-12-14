@@ -13,14 +13,14 @@
 
    Fuente y licencia: ver config.js (A6_TERRAIN) y handoffs/a6-terreno.md. */
 import * as THREE from "three";
-import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261231";
-import { emit, on } from "../core/events.js?v=20261231";
-import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261231";
-import { params, state } from "../core/state.js?v=20261231";
-import { quality, terrainEnabled } from "../core/quality.js?v=20261231";
-import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261231";
-import { loadHeightfield } from "./heightfield.js?v=20261231";
-import { cargarAltimetria } from "./altimetria.js?v=20261231";
+import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261232";
+import { emit, on } from "../core/events.js?v=20261232";
+import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261232";
+import { params, state } from "../core/state.js?v=20261232";
+import { quality, terrainEnabled } from "../core/quality.js?v=20261232";
+import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261232";
+import { loadHeightfield } from "./heightfield.js?v=20261232";
+import { cargarAltimetria } from "./altimetria.js?v=20261232";
 
 const DBG = params.has("debug") || params.has("qa");
 
@@ -215,7 +215,10 @@ function maskDe(fc) {
 /* ---------- MapLibre: fuente raster-dem, hillshade y malla ---------- */
 /* Plantilla de teselas DEM de las fuentes de MapLibre: la de AWS o, con altimetría precisa, el protocolo adalt:// (altimetria.js),
    que sirve las teselas parchadas y cae a AWS fuera del campo. La misma fuente que lee heightAt: Three y la malla siguen alineados. */
-let _demTiles = null, _demAttr = null;
+let _demTiles = null, _demAttr = null, _demSrc = null;
+/* Fuente de teselas DEM vigente para quien baje su propio Heightfield (el simulador baja la cuenca con 1,5 km de margen):
+   plantilla de AWS o, con altimetría precisa, la función (z, x, y) → URL que sirve las teselas parchadas. */
+export const demFuente = () => _demSrc || C.demUrl;
 function agregarFuenteYHillshade(map) {
   const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [_demTiles || C.demUrl], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(attribution ? { attribution } : {}), ...over });
   // G2: el hillshade usa una fuente propia más gruesa (menos teselas y menos píxeles a sombrear por frame que con z13)
@@ -552,9 +555,10 @@ export async function initTerrain(map, bbox, data) {
       }
     } catch (e) {
       console.warn("A6: no se pudo cargar la altimetría precisa del campo; sigo con el SRTM:", e.message || e);
-      _demTiles = null; _demAttr = null; terrain.altimetria = null;
+      _demTiles = null; _demAttr = null; _demSrc = null; terrain.altimetria = null;
     }
     const m = 0.01;   // margen (°) para que el borde del campo no quede pegado al límite de la grilla
+    _demSrc = demSrc;
     terrain.hf = await loadHeightfield([bbox[0][0] - m, bbox[0][1] - m, bbox[1][0] + m, bbox[1][1] + m], { z: C.demZoom, url: demSrc });
     terrain.hf.bbox = [bbox[0][0], bbox[0][1], bbox[1][0], bbox[1][1]];
     terrain.stats = terrain.hf.reliefStats({ mask: maskDe(data), baselineM: C.auto.baselineM });

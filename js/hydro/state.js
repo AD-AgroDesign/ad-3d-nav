@@ -6,20 +6,21 @@
 
    Estado:   mode      "off" | "natural" | "velocidad" | "diferencia"
              rainMmH   intensidad pedida (mm/h)
-             available ¿el campo tiene relieve que el DEM pueda resolver? (terrain.stats + umbrales de MODELO §4)
+             available ¿el campo tiene relieve que el DEM pueda resolver? (terrain.stats + umbrales de MODELO §4) o altimetría propia
+             fuenteDem "srtm" | "altimetria" (con altimetría: diales de llanura, HIDRO.altimetria)
              reason    "llano" | "sin-dem" | "calculando" | ""      (motivo de no disponible, o "calculando" mientras corre)
              computing hay un cálculo en vuelo
              result    null o el resultado (ver más abajo); su rainMmH puede ir atrás de `rainMmH` mientras recalcula
              error     "" o el mensaje del último fallo
              opacity   opacidad visual de las capas del simulador (HIDRO.vis.opacidad; no calcula nada)
    Evento "runoff" (core/events.js): payload = getState() + { cambio: "mode"|"rain"|"availability"|"computing"|"result"|"error"|"opacity" }. */
-import { HIDRO, A6_TERRAIN } from "../core/config.js?v=20261231";
-import { state as appState } from "../core/state.js?v=20261231";
-import { emit } from "../core/events.js?v=20261231";
-import { terrain } from "../terrain/terrain.js?v=20261231";
-import { cargarEntradaGrilla } from "./load.js?v=20261231";
-import { sceneToCell } from "./grid.js?v=20261231";
-import { paramsMotor } from "./params.js?v=20261231";
+import { HIDRO } from "../core/config.js?v=20261232";
+import { state as appState } from "../core/state.js?v=20261232";
+import { emit } from "../core/events.js?v=20261232";
+import { terrain, demFuente } from "../terrain/terrain.js?v=20261232";
+import { cargarEntradaGrilla } from "./load.js?v=20261232";
+import { sceneToCell } from "./grid.js?v=20261232";
+import { paramsMotor } from "./params.js?v=20261232";
 
 export { paramsMotor };
 
@@ -30,19 +31,22 @@ const S = { mode: "off", rainMmH: HIDRO.rain.default, available: false, reason: 
 let worker = null, seq = 0, tieneCache = false, primerCalculoEnCurso = null;
 const pendientes = new Map();   // id → { resolve, reject }
 
-/* ---------- disponibilidad (MODELO §4): con terrain.stats, NO con terrain.available ---------- */
+/* ---------- disponibilidad (MODELO §4): con terrain.stats, NO con terrain.available ----------
+   Relieve que el SRTM resuelve, O altimetría propia del campo (decisión del dueño 2026-12-03: docs/altimetria.md). */
+const conAltimetria = () => !!(terrain.altimetria && HIDRO.altimetria.habilita);
 function disponibilidad() {
   const st = terrain.stats;
   if (S.error || !terrain.hf || !st || terrain.unavailable === "sin-dem" || !appState.data.inicial || !appState.data.multi) return { available: false, reason: "sin-dem" };
   const u = HIDRO.disponibilidad;
-  if (!(st.desvioResidual > u.desvioResidual || st.pendienteP95 > u.pendienteP95)) return { available: false, reason: "llano" };
+  if (!conAltimetria() && !(st.desvioResidual > u.desvioResidual || st.pendienteP95 > u.pendienteP95)) return { available: false, reason: "llano" };
   return { available: true, reason: S.computing ? "calculando" : "" };
 }
 
 export function getState() {
   const d = disponibilidad();
   S.available = d.available; S.reason = d.reason;
-  return { mode: S.mode, rainMmH: S.rainMmH, available: S.available, reason: S.reason, computing: S.computing, result: S.result, error: S.error, opacity: S.opacity };
+  return { mode: S.mode, rainMmH: S.rainMmH, available: S.available, reason: S.reason, computing: S.computing, result: S.result, error: S.error, opacity: S.opacity,
+           fuenteDem: conAltimetria() ? "altimetria" : "srtm" };
 }
 function avisar(cambio) { emit("runoff", { ...getState(), cambio }); }
 
@@ -118,7 +122,7 @@ const featuresDe = key => appState.data[key].features.filter(f => f.geometry)
   .map(f => ({ cls: f.properties._cls, type: f.geometry.type, coordinates: f.geometry.coordinates }));
 
 function crearWorker() {
-  worker = new Worker(new URL("./worker.js?v=20261231", import.meta.url), { type: "module" });
+  worker = new Worker(new URL("./worker.js?v=20261232", import.meta.url), { type: "module" });
   worker.onmessage = (ev) => {
     const m = ev.data, p = pendientes.get(m.id);
     if (!p) return;
@@ -151,8 +155,9 @@ function fallar(e) {
 async function primerCalculo() {
   empezar();
   try {
-    const P = paramsMotor();
-    const entrada = await cargarEntradaGrilla(bboxCampo(), terrain.hf, P, A6_TERRAIN.demUrl);
+    const P = paramsMotor({ altimetria: conAltimetria() });
+    // misma fuente que el relieve del visor: con altimetría, las teselas parchadas (la cuenca de afuera sigue siendo SRTM)
+    const entrada = await cargarEntradaGrilla(bboxCampo(), terrain.hf, P, demFuente());
     if (!worker) crearWorker();   // recién ahora: con el simulador apagado no hay worker
     const features = { inicial: featuresDe("inicial"), multi: featuresDe("multi") };
     const res = await pedir({ type: "compute", rainMmH: S.rainMmH, params: P, meta: entrada.meta, raw: entrada.raw, features }, [entrada.raw.buffer]);

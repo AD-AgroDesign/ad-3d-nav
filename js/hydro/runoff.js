@@ -1,5 +1,5 @@
 /* hydro/runoff.js · acumulación MFD, caudal racional, Manning, suavizado log y estadísticos. Puro. MODELO §2.6–2.11. */
-import { boxN, NB_DI, NB_DJ } from "./flow.js?v=20261231";
+import { boxN, NB_DI, NB_DJ } from "./flow.js?v=20261232";
 
 /* Acumulación MFD de `peso` (Float64Array) recorriendo de mayor a menor F. `order` = orden de salida de la cola del relleno
    (no decreciente en F): al revés es el recorrido que hace falta. Devuelve Float64Array. */
@@ -38,6 +38,20 @@ export function manning(Ae, S, nM, cell, rainMmH, P) {
     vRaw[id] = hh > 0 ? q / Math.max(hh, P.eps.hMin) : 0;
   }
   return { h, vRaw };
+}
+
+/* Encharcamiento (solo con altimetría precisa, P.encharque; MODELO §8). En una depresión cerrada del DEM (F − H > hMinM, F = relleno)
+   el agua se JUNTA: la lámina es la profundidad del bajo (si supera la de Manning) y la velocidad es la del agua quieta. Se aplica
+   antes del suavizado log, así el borde del bajo se funde con lo que corre alrededor. Modifica h y vRaw en el lugar; devuelve
+   Uint8Array (1 = celda encharcada). El caudal que atraviesa el bajo no cambia: la acumulación ya lo lleva a su desborde. */
+export function encharcar(h, vRaw, F, H, P) {
+  const e = P.encharque, n = h.length, charco = new Uint8Array(n);
+  if (!e) return charco;
+  for (let id = 0; id < n; id++) {
+    const d = F[id] - H[id];
+    if (d > e.hMinM) { charco[id] = 1; if (d > h[id]) h[id] = d; vRaw[id] = Math.min(vRaw[id], e.vMs); }
+  }
+  return charco;
 }
 
 /* v = 10^(caja3×3(log10(max(v, vMin)))) */
