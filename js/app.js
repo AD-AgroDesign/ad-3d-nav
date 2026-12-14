@@ -16,6 +16,7 @@ import { initTerrain } from "./terrain/terrain.js?v=20261120";   // A6: relieve 
 import "./render/atmo.js?v=20261120";   // A1: capa atmo-fog (se registra sola en host.registerBeforeLayer, antes de addScenarioLayers)
 import "./ui/controls.js?v=20261120";
 import "./ui/presets-ui.js?v=20261120";   // A1 (3.1): botones de modo de hora
+import "./ui/token-ui.js?v=20261120";   // tokenización de naturaleza: botón Ⓣ, sección del panel y ficha de cada cuadrícula
 import "./debug/fps.js?v=20261120";
 import "./debug/qa-api.js?v=20261120";
 

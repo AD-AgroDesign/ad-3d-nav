@@ -842,4 +842,4 @@ export default {
 };
 
 /* A4 (water.js reutiliza la triangulación del suelo) */
-export { dedupRing, triangulatePoly };
+export { dedupRing, refine, triangulatePoly };   // refine: también lo usa la grilla de tokenización (token.js) para apoyarse igual que el suelo

@@ -31,6 +31,7 @@ import water from "./systems/water.js?v=20261120";   // A4: agua por shader
 import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261120";   // A6: relieve (heightAt real; terrain.active)
 import shadows from "./systems/shadows.js?v=20261120";   // A3: sombras de árboles (pase propio + receptor + blobs)
 import fauna from "./systems/fauna.js?v=20261120";   // A5: aves y polinizadores
+import token from "./systems/token.js?v=20261120";   // tokenización de naturaleza: grilla sobre parches y corredores (se arma al prenderla)
 
 const SCENARIOS = ["inicial", "multi"];
 
@@ -220,3 +221,4 @@ host.register(ground);   // A4
 host.register(water);   // A4: agua
 host.register(shadows);   // A3
 host.register(fauna);   // A5
+host.register(token);   // tokenización (costo cero apagada: sin malla hasta que se prende)

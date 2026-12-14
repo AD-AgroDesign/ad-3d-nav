@@ -39,6 +39,9 @@ Supabase Auth  →  profiles (rol, cliente_id)  →  campos [RLS]  →  bucket g
 - `js/render/` — host de render y sistemas (ver abajo); `lighting.js` (luz, niebla, modos de hora), `atmo.js` (cielo y color), `shaderlib.js`
 - `js/terrain/` — relieve (`terrain.js`, `heightfield.js`)
 - `js/tour/`, `js/ui/`, `js/debug/` — vuelo de dron, panel y controles, API de QA (`__nav3d`, solo con `?qa`/`?debug`)
+- `js/token/grid.js`, `js/render/systems/token.js`, `js/ui/token-ui.js` — tokenización de naturaleza (botón Ⓣ): grilla de 10 × 10 m sobre
+  parches y corredores alineada con MGRS (la clave de cada cuadrícula es su referencia MGRS a 10 m), sección del panel y ficha por
+  cuadrícula. Los datos de cada ficha son **de demostración** (salen de un hash de la clave); diales en `TOKEN` de `config.js`
 - `vendor/` — MapLibre GL 4.7.1, Three.js r170 (`three.module.js`, ES module), supabase-js 2.112.2 (sin CDN externos)
 - `data/<campo>/*.geojson` — copia local de los datos, fuera de git
 

@@ -12,6 +12,7 @@ export function setupInteractivity() {
   };
 
   map.on("click", e => {
+    if (e.tkCell) return;   // el clic cayó en una cuadrícula de naturaleza con la tokenización prendida: abre su ficha (ui/token-ui.js)
     const layers = CLICKABLE[state.scenario].filter(id => map.getLayer(id));
     let feats = map.queryRenderedFeatures(e.point, { layers });
     feats = feats.filter(f => f.properties._cls);
