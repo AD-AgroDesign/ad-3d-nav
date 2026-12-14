@@ -54,8 +54,12 @@ con el formato del equipo técnico, corre esta herramienta y deja todo en `fixtu
 `fixtures/campos.fixture.json`). Se ve con `?fixture=demo_llano` (y `&altimetria=0` para compararlo con el SRTM).
 
 ## Pendiente para producción (decisión del dueño)
-- Columna `nav3d_altimetria` en la tabla `campos` + leerla en `auth.js` (`afterLogin`) + subir las teselas al bucket `gis3d`.
-  Toca el modelo de acceso: no se hace sin pedido explícito.
+- ~~Columna, login y bucket~~ hecho (2026-12-14, pedido del dueño): columna `campos.nav3d_altimetria` (migración
+  `campos_nav3d_altimetria`) con la ruta del manifest; `auth.js` la lee en `afterLogin` y firma las teselas en un pedido
+  (`signedUrlsFor`). Los archivos van en `gis3d/<cliente_id>/<slug>/altimetria/`: la policy `gis3d_read_by_role` (primera
+  carpeta = cliente) los cubre sin cambios. Se cargaron los tres campos de la prueba (`--suavizar 1500 --exag 2`).
+  Para un campo nuevo: generar con la herramienta, subir la carpeta (sin `qc.png`) con una clave secreta temporal y
+  `update campos set nav3d_altimetria = '<cliente_id>/<slug>/altimetria/manifest.json'`. Producción (`main`) no lee la columna.
 - ~~Regla de "campo llano"~~ hecho en staging: el simulador se habilita por fuente del dato (`HIDRO.altimetria`, MODELO §4 y §8).
 - Exageración vertical: con 3–15 m de desnivel en kilómetros, a escala 1 el relieve casi no se ve en 3D. Se probó ×2 (manifest)
   y ×10 (solo QA). Decisión visual del dueño.
