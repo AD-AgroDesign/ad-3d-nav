@@ -1,10 +1,10 @@
-import { CLASS_META } from "../core/config.js?v=20261235";
-import { pointInPolygon } from "../core/geo.js?v=20261235";
-import { state } from "../core/state.js?v=20261235";
-import { map } from "./style.js?v=20261235";
-import { poliniz } from "../poliniz/state.js?v=20261235";
-import { carbono } from "../carbono/state.js?v=20261235";
-import { fmtHa } from "../ui/panel.js?v=20261235";
+import { CLASS_META } from "../core/config.js?v=20261236";
+import { pointInPolygon } from "../core/geo.js?v=20261236";
+import { state } from "../core/state.js?v=20261236";
+import { map } from "./style.js?v=20261236";
+import { poliniz } from "../poliniz/state.js?v=20261236";
+import { carbono } from "../carbono/state.js?v=20261236";
+import { fmtHa } from "../ui/panel.js?v=20261236";
 
 /* ---------- Interactividad ---------- */
 export function setupInteractivity() {
@@ -15,6 +15,7 @@ export function setupInteractivity() {
 
   map.on("click", e => {
     if (poliniz.on || carbono.on) return;   // con un simulador de nubes prendido el clic ancla nubes (ui/poliniz-ui.js, ui/carbono-ui.js): sin popups
+    if (e.tkCell) return;   // el clic cayó en una cuadrícula de naturaleza con la tokenización prendida: abre su ficha (ui/token-ui.js)
     const layers = CLICKABLE[state.scenario].filter(id => map.getLayer(id));
     let feats = map.queryRenderedFeatures(e.point, { layers });
     feats = feats.filter(f => f.properties._cls);

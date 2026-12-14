@@ -7,14 +7,14 @@
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Rótulos de cultivos": nombre del cultivo sobre cada lote (ui/rotulos-mapa.js), apagado al arrancar.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261235";
-import { on } from "../core/events.js?v=20261235";
-import { state } from "../core/state.js?v=20261235";
-import { setScenario } from "../map/scenario.js?v=20261235";
-import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261235";
-import { map } from "../map/style.js?v=20261235";
-import { capaRotulos } from "./rotulos-mapa.js?v=20261235";
-import { registrarPanel } from "./paneles-ui.js?v=20261235";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261236";
+import { on } from "../core/events.js?v=20261236";
+import { state } from "../core/state.js?v=20261236";
+import { setScenario } from "../map/scenario.js?v=20261236";
+import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261236";
+import { map } from "../map/style.js?v=20261236";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261236";
+import { registrarPanel } from "./paneles-ui.js?v=20261236";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
   "con la escorrentía prendida bajan al suelo.";

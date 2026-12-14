@@ -862,3 +862,39 @@ export const CARBONO = {
   }
 };
 /* === CARBONO: fin === */
+
+/* === TOKEN: inicio === */
+/* Tokenización de naturaleza (js/token/grid.js, js/render/systems/token.js, js/ui/token-ui.js). DEMO: los datos de cada cuadrícula son
+   ilustrativos (salen de un hash de su clave), lo real es la grilla y su clave.
+     cellM      lado de la cuadrícula (m): 10 m → 100 m² y clave MGRS de 4+4 dígitos. Alineada con la grilla UTM (claves estándar).
+     blockCells cada cuántas cuadrículas se marca la línea de "manzana" (10 → 100 m), más gruesa y visible de lejos
+     lotCells   el estado (custodia / reservada / disponible) se decide por lote de lotCells × lotCells cuadrículas
+     classes    unidades que se tokenizan (parches y corredores). Toda cuadrícula que las toca entra completa (aunque asome al cultivo)
+     states     estados, en orden: share = proporción de lotes (suma 1), color sRGB, fill = alfa del relleno
+     line       color y alfa de las líneas de cuadrícula y de manzana; px = ancho en píxeles
+     demo       rangos de las fichas de demostración por tipo de unidad (por cuadrícula de 100 m²) */
+export const TOKEN = {
+  cellM: 10,
+  blockCells: 10,
+  lotCells: 5,
+  classes: ["parche-le", "corr-le", "parche-herb", "corr-herb"],
+  states: [
+    { id: "custodia",   label: "En custodia", color: "#e6b93d", fill: 0.30, share: 0.34 },
+    { id: "reservada",  label: "Reservada",   color: "#7fd0c4", fill: 0.24, share: 0.16 },
+    { id: "disponible", label: "Disponible",  color: "#f4f1e6", fill: 0.07, share: 0.50 }
+  ],
+  line: { cell: "#f4f1e6", cellA: 0.55, cellPx: 1.0, block: "#e6b93d", blockA: 0.75, blockPx: 1.6 },
+  /* cursor encima (latido): beatS = período (s), inner = lado del cuadrado interior dorado (fracción de la cuadrícula, mín./máx.),
+     glowPx = alcance del brillo del perímetro hacia adentro (px) */
+  hover: { color: "#f4f1e6", fill: 0.22, beatS: 1.1, inner: [0.62, 0.8], glowPx: 6 },
+  selected: { color: "#e6b93d", fill: 0.55, borderPx: 2.5 },
+  yOff: 0.03,          // m sobre el suelo de A4 (con relieve: sobre yOffRelief); además polygonOffset
+  fadeMs: 450,         // aparición / desaparición
+  farBoost: 1.8,       // multiplicador del alfa del relleno cuando la cuadrícula ya no se distingue (vista general)
+  demo: {
+    lenoso:   { co2: [1.1, 2.4], capt: [0.04, 0.09], cob: [55, 92], bio: [62, 91], esp: [18, 46] },
+    herbaceo: { co2: [0.35, 0.8], capt: [0.02, 0.05], cob: [80, 99], bio: [48, 84], esp: [22, 58] },
+    valorUSD: [4.2, 7.8]   // custodia anual por cuadrícula (USD)
+  }
+};
+/* === TOKEN: fin === */

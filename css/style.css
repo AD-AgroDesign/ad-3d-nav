@@ -867,3 +867,56 @@ b.em { color: #f4a77c; }
 #carbono-degradado .carbono-dg-marcas span:last-child { transform: translateX(-100%); }
 #carbono-degradado .carbono-dg-pie { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .65; margin-top: 1px; }
 /* === CARBONO: fin === */
+/* === TOKEN: inicio === tokenización de naturaleza (js/ui/token-ui.js): botón Ⓣ, sección del panel y ficha de la cuadrícula */
+#btn-token { position: relative; }
+#btn-token.token-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+.tk-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.tk-fila span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--ad-gold); }
+.tk-sw { flex: none; position: relative; width: 34px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); cursor: pointer; transition: background .15s, border-color .15s; }
+.tk-sw .tk-knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ad-cream); transition: transform .15s, background .15s; }
+.tk-sw[aria-checked="true"] { background: rgba(230, 185, 61, 0.28); border-color: var(--ad-gold); }
+.tk-sw[aria-checked="true"] .tk-knob { transform: translateX(16px); background: var(--ad-gold); }
+.tk-sw:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+.tk-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 18px; height: 18px; margin-right: 7px; border-radius: 50%; border: 1.5px solid var(--ad-gold);
+  color: var(--ad-gold); font-size: 10.5px; font-weight: 800; letter-spacing: 0; line-height: 1; vertical-align: -4px;
+}
+#token-section .tk-intro { font-size: 12.5px; line-height: 1.45; opacity: .85; margin-bottom: 12px; }
+#token-section .tk-row .impact-value { font-variant-numeric: tabular-nums; }
+#token-section .tk-sub { font-size: 12px; opacity: .75; margin: 10px 0 6px; }
+.tk-estados { list-style: none; }
+.tk-estados li { display: flex; align-items: center; gap: 9px; padding: 3px 0; font-size: 13.5px; }
+.tk-estados .tk-n { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12.5px; white-space: nowrap; }
+.tk-estados .tk-n small { display: inline-block; min-width: 34px; text-align: right; opacity: .6; margin-left: 6px; }
+.tk-demo {
+  margin-top: 10px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px; line-height: 1.4;
+  color: var(--ad-gold); opacity: .75;
+}
+/* ficha (popup MapLibre con className tk-popup) */
+.tk-popup .maplibregl-popup-content { padding: 14px 16px 12px !important; }
+.tk-pop { min-width: 236px; }
+.tk-pop-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding-right: 14px; }
+.tk-pop-head .tk-ico { width: 30px; height: 30px; margin: 0; font-size: 15px; border-width: 2px; }
+.tk-pop-head .popup-sub { margin-bottom: 1px; }
+.tk-key { font-weight: 700; font-size: 15.5px; letter-spacing: .4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tk-estado {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 3px 10px 3px 8px; border-radius: 12px;
+  font-size: 12px; font-weight: 700; color: var(--tk); background: color-mix(in srgb, var(--tk) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tk) 55%, transparent);
+}
+.tk-estado span { width: 8px; height: 8px; border-radius: 50%; background: var(--tk); }
+.tk-dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12.5px; line-height: 1.35; }
+.tk-dl dt { opacity: .65; }
+.tk-dl dd { text-align: right; }
+.tk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .3px; }
+.tk-gold { color: var(--ad-gold); font-weight: 700; }
+.tk-kpis { display: flex; gap: 6px; margin: 10px 0; }
+.tk-kpis div {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px; border-radius: 8px;
+  background: rgba(63,174,78,.16); border: 1px solid rgba(63,174,78,.4); text-align: center;
+}
+.tk-kpis b { font-size: 16px; color: var(--ad-cream); font-variant-numeric: tabular-nums; }
+.tk-kpis span { font-size: 9.5px; line-height: 1.2; text-transform: uppercase; letter-spacing: .4px; opacity: .7; }
+.tk-pop .tk-demo { margin-top: 8px; text-align: center; }
+/* === TOKEN: fin === */
