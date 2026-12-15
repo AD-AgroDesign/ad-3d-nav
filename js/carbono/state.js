@@ -12,12 +12,12 @@
      query     (lngLat) → { inside, cls } | null: lo pone el sistema cuando la grilla está lista
      balance   { inicial, multi } t CO₂e/año de todo el campo; ha: { inicial: {cls: ha}, multi: {...} }
      etiquetas { inicial: [{ cls, lngLat, principal }], multi: [...] } dónde van los rótulos de ambiente: principal = uno por tipo
-               (todos los modos); los demás, uno por mancha del mismo ambiente (solo en Mapa)
+               (siempre visible); los demás, uno por mancha del mismo ambiente (se ocultan si se pisan con otro)
      modo      "bolitas" | "continuo" | "mapa": cómo se dibuja (bolitas o suelo pintado + vectores + copos de CO₂ dentro de cada nube;
                "mapa": el suelo pintado sobre todo el campo, sin partículas)
      opacidad  del suelo pintado en el modo mapa (deslizador del panel) */
-import { emit } from "../core/events.js?v=20261241";
-import { CARBONO } from "../core/config.js?v=20261241";
+import { emit } from "../core/events.js?v=20261242";
+import { CARBONO } from "../core/config.js?v=20261242";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,

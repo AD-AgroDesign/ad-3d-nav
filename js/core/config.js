@@ -866,7 +866,7 @@ export const CARBONO = {
   mapa: {
     opacidad: { default: 0.75, min: 0.1, max: 1, step: 0.05 },
     fundidoS: 0.3,             // s · constante del fundido al entrar y salir del modo
-    /* "Rótulos de ambientes" en Mapa (dueño 2026-12-15): además del rótulo principal de cada ambiente, uno en cada mancha o franja del
+    /* "Rótulos de ambientes" (dueño 2026-12-15; nacieron en Mapa y después pasaron a los tres modos): además del rótulo principal de cada ambiente, uno en cada mancha o franja del
        mismo ambiente (mismo método que los rótulos de bandas de Impacto en la Producción, render/systems/biodiv.js): en cada bloque de
        bloqueM m la celda más adentro del ambiente; se toman de la más holgada a la más justa las que tengan al menos minR m de holgura
        y queden a más de sepM m de otro rótulo del mismo ambiente (tope max por ambiente). En pantalla se descartan los que se pisan. */

@@ -19,17 +19,17 @@
    y la misma textura se pintan en todo el campo (uT = 1, con su opacidad uAT del deslizador del panel). La nube no pinta su disco encima
    (ya está todo pintado). Sin nube ni partículas no se pide repintado en reposo (solo durante el fundido). */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261241";
-import { state as appState } from "../../core/state.js?v=20261241";
-import { map } from "../../map/style.js?v=20261241";
-import { idleDriver } from "../idle.js?v=20261241";
-import { uniforms } from "../lighting.js?v=20261241";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261241";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261241";
-import { carbono } from "../../carbono/state.js?v=20261241";
-import { flujo } from "../../carbono/model.js?v=20261241";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261241";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261241";
+import { CARBONO } from "../../core/config.js?v=20261242";
+import { state as appState } from "../../core/state.js?v=20261242";
+import { map } from "../../map/style.js?v=20261242";
+import { idleDriver } from "../idle.js?v=20261242";
+import { uniforms } from "../lighting.js?v=20261242";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261242";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261242";
+import { carbono } from "../../carbono/state.js?v=20261242";
+import { flujo } from "../../carbono/model.js?v=20261242";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261242";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261242";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
