@@ -109,6 +109,10 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   cambia). En **Mapa** los vectores nacen en **todo el campo** según la tasa de cada ambiente (`CARBONO.mapa.vectores`: puntos parejos
   en pantalla proyectados al suelo, tamaño constante en pantalla) y la nube deja de largar vectores y copos: queda para leer la tasa
   (aro y rótulo). Sin copos de CO₂ en Mapa.
+  Ajuste del mismo día (dueño: "algo insuficientes" y "tironea"): más y más grandes (`intentosPorSeg` 900 → 1300, `radioPx` 40 → 50).
+  Tirones: `map.unproject` costaba ~0,2 ms por punto (≈ 20 por frame); ahora pantalla → suelo con la inversa de la matriz de la escena
+  contra un plano a la altura media del campo, y los buffers de instancias se compactan sin arrays nuevos y se suben solo al cambiar
+  (y solo el tramo usado). SwiftShader con 10× intentos: ~270 → ~18 ms de CPU por frame del sistema (`stats().carbonoContinuo.cpuMs`).
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

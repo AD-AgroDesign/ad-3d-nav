@@ -20,17 +20,17 @@
    larga vectores ni copos ni pinta su disco: queda para leer la tasa (aro y rótulo de carbono.js). En la UI, el modo "continuo" se
    llama "Nube" y el de bolitas está oculto. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261243";
-import { state as appState } from "../../core/state.js?v=20261243";
-import { map } from "../../map/style.js?v=20261243";
-import { idleDriver } from "../idle.js?v=20261243";
-import { uniforms } from "../lighting.js?v=20261243";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261243";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261243";
-import { carbono } from "../../carbono/state.js?v=20261243";
-import { flujo } from "../../carbono/model.js?v=20261243";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261243";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261243";
+import { CARBONO } from "../../core/config.js?v=20261244";
+import { state as appState } from "../../core/state.js?v=20261244";
+import { map } from "../../map/style.js?v=20261244";
+import { idleDriver } from "../idle.js?v=20261244";
+import { uniforms } from "../lighting.js?v=20261244";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261244";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261244";
+import { carbono } from "../../carbono/state.js?v=20261244";
+import { flujo } from "../../carbono/model.js?v=20261244";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261244";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261244";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -274,6 +274,7 @@ function nacerVector(x, z, r, R, now, ctx) {
   const ak = Math.abs(k), H = (VC.alto[0] + (VC.alto[1] - VC.alto[0]) * ak) * R, L = (VC.largo[0] + (VC.largo[1] - VC.largo[0]) * ak) * R;
   const sp = (VC.vel[0] + (VC.vel[1] - VC.vel[0]) * ak) * R;
   vivos.v.push({ x, y: hS(ctx, x, z), z, k, t0: now, ph: rnd() * TAU, s: normal(CC, r), R, fin: now + 1000 * (H + L) / sp });
+  vivos.nuevosV = true;
 }
 
 /* Metros por píxel de pantalla en un punto de la escena (misma cuenta que el radio de la nube en carbono.js). */
@@ -287,14 +288,33 @@ function mPerPx(x, y, z) {
    visible tiene la misma densidad de cerca y de lejos, y al acercarse la vista se llena igual), proyectados al suelo; cada intento
    prospera con model.flujo de la tasa del ambiente del punto. El tamaño del vector sigue a la distancia (CARBONO.mapa.vectores.radioPx):
    se ven del mismo tamaño en pantalla, como las flechas de la nube. Sin copos de CO₂. */
-let accCampo = 0;
-function nacerCampo(d, dt, now) {
-  const M = CARBONO.mapa.vectores, g = d.g, T = d.T, ctx = d.ctx, cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight;
+let accCampo = 0, msMedio = 0, sueloY = 0, sueloG = null;   // sueloY: altura del plano de muestreo (la del centro de la grilla sueloG)
+const INV = new THREE.Matrix4(), P0 = new THREE.Vector4(), P1 = new THREE.Vector4();
+/* Pantalla → suelo con la inversa de la matriz de la escena del frame (un plano horizontal a la altura media del campo): map.unproject
+   costaba ~0,2 ms por punto y eran ~20 por frame (los tirones del modo mapa). El desvío por el relieve solo corre un poco la densidad:
+   el vector se dibuja igual sobre el suelo real. */
+function aSuelo(px, py, out) {
+  P0.set(px * 2 - 1, 1 - py * 2, 0, 1).applyMatrix4(INV); P1.set(px * 2 - 1, 1 - py * 2, 0.9, 1).applyMatrix4(INV);
+  if (!P0.w || !P1.w) return false;
+  const ax = P0.x / P0.w, ay = P0.y / P0.w, az = P0.z / P0.w, bx = P1.x / P1.w, by = P1.y / P1.w, bz = P1.z / P1.w;
+  const dy = by - ay;
+  if (Math.abs(dy) < 1e-9) return false;
+  const t = (sueloY - ay) / dy;
+  if (!(t > 0)) return false;   // rayo que no baja al suelo (horizonte, cielo)
+  out[0] = ax + (bx - ax) * t; out[1] = az + (bz - az) * t;
+  return true;
+}
+const XZ = [0, 0];
+function nacerCampo(d, dt, now, viewProj) {
+  const M = CARBONO.mapa.vectores, g = d.g, T = d.T, ctx = d.ctx;
   accCampo = Math.min(accCampo + M.intentosPorSeg * dt, M.intentosPorSeg * 0.2);
+  if (accCampo < 1) return;
+  if (sueloG !== g) { sueloG = g; sueloY = hS(ctx, g.x0 + g.W * g.c / 2, g.z0 + g.H * g.c / 2); }
+  INV.copy(viewProj).invert();
   while (accCampo >= 1 && vivos.v.length < VC.max) {
     accCampo--;
-    const ll = map.unproject([rnd() * W, H * (M.desdeArriba + rnd() * (1 - M.desdeArriba))]);
-    const [x, z] = ctx.toScene(ll.lng, ll.lat), r = T[clsAt(g, x, z)];
+    if (!aSuelo(rnd(), M.desdeArriba + rnd() * (1 - M.desdeArriba), XZ)) continue;
+    const x = XZ[0], z = XZ[1], r = T[clsAt(g, x, z)];
     if (!r || rnd() >= flujo(CARBONO, r)) continue;
     nacerVector(x, z, r, Math.max(M.radioMinM, M.radioPx * mPerPx(x, hS(ctx, x, z), z)), now, ctx);
   }
@@ -332,6 +352,7 @@ function nacer(nubes, d, dt, now) {
           r: (NC.copo[0] + rnd() * (NC.copo[1] - NC.copo[0])) * nb.R * (q ? 0.8 : 1), t0: now + q * 350, seed: rnd() * 100,
           vida: NC.vida[0] + rnd() * (NC.vida[1] - NC.vida[0]), dens: 0.6 + 0.4 * e,
           sub: NC.subida * nb.R, wx: NC.viento[0] * nb.R, wz: NC.viento[1] * nb.R });
+        vivos.nuevosC = true;
       }
     }
   });
@@ -339,16 +360,35 @@ function nacer(nubes, d, dt, now) {
 
 /* Compacta los vivos en los buffers de instancias (tiempos relativos a t0: floats chicos en la GPU). */
 function subir(now) {
-  vivos.v = vivos.v.filter(v => now < v.fin);
-  vivos.c = vivos.c.filter(c => now < c.t0 + c.vida * 1000);
-  const A = vec.geo.attributes.iA.array, B = vec.geo.attributes.iB.array;
-  vivos.v.forEach((v, n) => { A.set([v.x, v.y, v.z, v.k], n * 4); B.set([(v.t0 - t0) / 1000, v.ph, v.s, v.R], n * 4); });
-  vec.geo.instanceCount = vivos.v.length;
-  vec.geo.attributes.iA.needsUpdate = vec.geo.attributes.iB.needsUpdate = true;
-  const CA = cop.geo.attributes.iA.array, CB = cop.geo.attributes.iB.array, CCa = cop.geo.attributes.iC.array;
-  vivos.c.forEach((c, n) => { CA.set([c.x, c.y, c.z, c.r], n * 4); CB.set([(c.t0 - t0) / 1000, c.seed, c.vida, c.dens], n * 4); CCa.set([c.sub, c.wx, c.wz, 0], n * 4); });
-  cop.geo.instanceCount = vivos.c.length;
-  cop.geo.attributes.iA.needsUpdate = cop.geo.attributes.iB.needsUpdate = cop.geo.attributes.iC.needsUpdate = true;
+  // sin arrays nuevos por frame (el modo mapa mueve ~1000 vectores: filter + set([...]) por vector daban tirones de GC) y solo se sube
+  // a la GPU cuando nace o muere alguno, y solo el tramo usado
+  const vv = vivos.v; let n = 0;
+  for (let i = 0; i < vv.length; i++) if (now < vv[i].fin) vv[n++] = vv[i];
+  if (n !== vv.length || vivos.nuevosV) {
+    vv.length = n; vivos.nuevosV = false;
+    const aA = vec.geo.attributes.iA, aB = vec.geo.attributes.iB, A = aA.array, B = aB.array;
+    for (let i = 0, o = 0; i < n; i++, o += 4) {
+      const v = vv[i];
+      A[o] = v.x; A[o + 1] = v.y; A[o + 2] = v.z; A[o + 3] = v.k;
+      B[o] = (v.t0 - t0) / 1000; B[o + 1] = v.ph; B[o + 2] = v.s; B[o + 3] = v.R;
+    }
+    for (const a of [aA, aB]) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(4, n * 4)); a.needsUpdate = true; }
+    vec.geo.instanceCount = n;
+  }
+  const cc = vivos.c; let m = 0;
+  for (let i = 0; i < cc.length; i++) if (now < cc[i].t0 + cc[i].vida * 1000) cc[m++] = cc[i];
+  if (m !== cc.length || vivos.nuevosC) {
+    cc.length = m; vivos.nuevosC = false;
+    const aA = cop.geo.attributes.iA, aB = cop.geo.attributes.iB, aC = cop.geo.attributes.iC, A = aA.array, B = aB.array, C = aC.array;
+    for (let i = 0, o = 0; i < m; i++, o += 4) {
+      const c = cc[i];
+      A[o] = c.x; A[o + 1] = c.y; A[o + 2] = c.z; A[o + 3] = c.r;
+      B[o] = (c.t0 - t0) / 1000; B[o + 1] = c.seed; B[o + 2] = c.vida; B[o + 3] = c.dens;
+      C[o] = c.sub; C[o + 1] = c.wx; C[o + 2] = c.wz; C[o + 3] = 0;
+    }
+    for (const a of [aA, aB, aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(4, m * 4)); a.needsUpdate = true; }
+    cop.geo.instanceCount = m;
+  }
 }
 
 export default {
@@ -357,6 +397,7 @@ export default {
   onRenderer(renderer, scene) { scene0 = scene; },
 
   update(frame) {
+    const tq = performance.now();
     const now = frame.now, dt = Math.min(0.1, Math.max(0, now - (lastNow || now)) / 1000);
     lastNow = now;
     // modo mapa: suelo pintado y vectores en todo el campo; la nube solo lee la tasa (sin vectores ni copos propios; dueño 2026-12-15)
@@ -389,7 +430,7 @@ export default {
     const nubesSuelo = nubes.length > 0 && alpha > 0.01 && todo < 0.997;
     suelo.mesh.visible = nubesSuelo || todo > 0.003;
     if (want && !wantMapa) nacer(nubes, d, dt, now);
-    if (wantMapa) nacerCampo(d, dt, now); else accCampo = 0;
+    if (wantMapa) nacerCampo(d, dt, now, frame.viewProj); else accCampo = 0;
     subir(now);
     const tn = (now - t0) / 1000;
     vec.m.uniforms.uNow.value = cop.m.uniforms.uNow.value = tn;
@@ -398,8 +439,10 @@ export default {
     vec.m.uniforms.uPx.value.set(2 / (cv.width || 1), 2 / (cv.height || 1));
     vec.mesh.visible = vec.geo.instanceCount > 0 && alpha > 0.01;
     cop.mesh.visible = cop.geo.instanceCount > 0 && alpha > 0.01;
-    if (!want && alpha < 0.01) { vivos.v = []; vivos.c = []; acc.clear(); }   // al apagar (o volver a bolitas), no queda nada colgado
-    carbono.continuo = { vectores: vec.geo.instanceCount, copos: cop.geo.instanceCount, nubes: nubes.length, mapa: +todo.toFixed(3) };
+    if (!want && alpha < 0.01 && (vivos.v.length || vivos.c.length)) { vivos.v.length = 0; vivos.c.length = 0; vec.geo.instanceCount = cop.geo.instanceCount = 0; acc.clear(); }   // al apagar (o volver a bolitas), no queda nada colgado
+    const msq = performance.now() - tq;   // costo de CPU del sistema por frame (promedio móvil, para stats y QA)
+    msMedio = msMedio ? msMedio * 0.95 + msq * 0.05 : msq;
+    carbono.continuo = { vectores: vec.geo.instanceCount, copos: cop.geo.instanceCount, nubes: nubes.length, mapa: +todo.toFixed(3), cpuMs: +msMedio.toFixed(3) };
     // el mapa quieto no se anima: solo pide repintado mientras funde (las nubes y las partículas, siempre)
     idleDriver.request("carbono-continuo", nubesSuelo || todo !== tObj || vec.mesh.visible || cop.mesh.visible);
   },

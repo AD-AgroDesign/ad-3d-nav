@@ -869,8 +869,8 @@ export const CARBONO = {
     /* Vectores en todo el campo (dueño 2026-12-15): ya no los larga la nube. Mismo dibujo que los de la nube (CARBONO.continuo.vectores),
        con la escala R de cada vector tomada de la distancia a la cámara, para que se vean del mismo tamaño en pantalla. */
     vectores: {
-      intentosPorSeg: 900,     // intentos parejos en pantalla; cada uno prospera con model.flujo de la tasa del punto
-      radioPx: 40,             // px · escala R del vector en pantalla (la nube usa radioMinPx = 46)
+      intentosPorSeg: 1300,    // dueño 2026-12-15: más cantidad (antes 900) · intentos parejos en pantalla; cada uno prospera con model.flujo de la tasa del punto
+      radioPx: 50,             // dueño 2026-12-15: más grandes (antes 40) · px · escala R del vector en pantalla (la nube usa radioMinPx = 46)
       radioMinM: 14,           // m · de cerca no se achican por debajo de esto
       desdeArriba: 0.08        // fracción de la pantalla de arriba que no se muestrea (horizonte, cielo)
     },
