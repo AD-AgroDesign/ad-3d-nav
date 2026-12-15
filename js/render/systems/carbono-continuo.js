@@ -15,21 +15,21 @@
    paisaje (r = s, g = adentro), LINEAR. Draws: suelo 1 + vectores 1 + copos 1 (solo los que tienen algo). Relieve vivo: alturas con
    relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo.
 
-   Modo mapa (CARBONO.mapa, dueño 2026-12-14): la misma malla y la misma textura, pero pintadas en todo el campo (uT = 1, con su opacidad
-   uAT del deslizador del panel) y sin nacimientos de vectores ni copos. Las nubes no pintan el suelo en este modo (ya está todo pintado):
-   carbono.js sigue dibujando su aro y su lectura. Con el mapa quieto no se pide repintado en reposo (solo durante el fundido). */
+   Modo mapa (CARBONO.mapa, dueño 2026-12-14/15): igual al continuo (nube, vectores y copos), con la única diferencia de que la misma malla
+   y la misma textura se pintan en todo el campo (uT = 1, con su opacidad uAT del deslizador del panel). La nube no pinta su disco encima
+   (ya está todo pintado). Sin nube ni partículas no se pide repintado en reposo (solo durante el fundido). */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261239";
-import { state as appState } from "../../core/state.js?v=20261239";
-import { map } from "../../map/style.js?v=20261239";
-import { idleDriver } from "../idle.js?v=20261239";
-import { uniforms } from "../lighting.js?v=20261239";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261239";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261239";
-import { carbono } from "../../carbono/state.js?v=20261239";
-import { flujo } from "../../carbono/model.js?v=20261239";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261239";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261239";
+import { CARBONO } from "../../core/config.js?v=20261240";
+import { state as appState } from "../../core/state.js?v=20261240";
+import { map } from "../../map/style.js?v=20261240";
+import { idleDriver } from "../idle.js?v=20261240";
+import { uniforms } from "../lighting.js?v=20261240";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261240";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261240";
+import { carbono } from "../../carbono/state.js?v=20261240";
+import { flujo } from "../../carbono/model.js?v=20261240";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261240";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261240";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -329,9 +329,10 @@ export default {
   update(frame) {
     const now = frame.now, dt = Math.min(0.1, Math.max(0, now - (lastNow || now)) / 1000);
     lastNow = now;
-    const want = carbono.on && carbono.ready && carbono.modo === "continuo";
+    // el modo mapa es el continuo con el suelo ya pintado en todo el campo: misma nube, vectores y copos (dueño 2026-12-15)
     const wantMapa = carbono.on && carbono.ready && carbono.modo === "mapa";
-    if (!suelo && !want && !wantMapa) return;
+    const want = carbono.on && carbono.ready && (carbono.modo === "continuo" || wantMapa);
+    if (!suelo && !want) return;
     if (!scene0) return;
     if (!suelo) { suelo = nuevoSuelo(); vec = nuevosVectores(); cop = nuevosCopos(); t0 = now; }
     alpha += ((want ? 1 : 0) - alpha) * (1 - Math.exp(-dt / 0.3));
@@ -351,10 +352,11 @@ export default {
     suelo.m.uniforms.tD.value = S.tex; suelo.m.uniforms.uG.value = S.uG;
     const nubes = want ? carbonoNubes().slice(0, MAXN) : [];
     const C = suelo.m.uniforms.uC.value;
-    for (let i = 0; i < MAXN; i++) { const nb = nubes[i]; if (nb) C[i].set(nb.x, nb.z, nb.R, nb.a * alpha); else C[i].w = 0; }
+    // con el mapa, la nube no pinta su disco encima (el suelo ya está pintado): se desvanece con el fundido del modo
+    for (let i = 0; i < MAXN; i++) { const nb = nubes[i]; if (nb) C[i].set(nb.x, nb.z, nb.R, nb.a * alpha * (1 - todo)); else C[i].w = 0; }
     suelo.m.uniforms.uA.value = CC.opacidad;
     suelo.m.uniforms.uT.value = todo; suelo.m.uniforms.uAT.value = carbono.opacidad;
-    const nubesSuelo = nubes.length > 0 && alpha > 0.01;
+    const nubesSuelo = nubes.length > 0 && alpha > 0.01 && todo < 0.997;
     suelo.mesh.visible = nubesSuelo || todo > 0.003;
     if (want) nacer(nubes, d, dt, now);
     subir(now);

@@ -94,13 +94,13 @@ de la animación, tres anclas en el Multifuncional con maíz/soja/barbecho, pane
 
 ### Modo mapa (dueño, 2026-12-14)
 Tercer botón del conmutador "Bolitas | Continuo | Mapa", a la derecha de Continuo (sin la palabra "modo", como "Bandas | Continuo" de Impacto en la Producción; dueño 2026-12-14). Pinta **todo el campo** con el mismo suelo del modo
-continuo (misma textura, paleta y escala, misma leyenda), sin vectores ni copos: un mapa de calor de la tasa, como el "Continuo" de
-Impacto en la Producción. Cambiar los cultivos de los macroambientes recalcula la textura y el mapa cambia en vivo.
+continuo (misma textura, paleta y escala, misma leyenda): un mapa de calor de la tasa, como el "Continuo" de Impacto en la Producción.
+Por lo demás se comporta igual que el continuo: la nube con vectores y copos de CO₂ (dueño 2026-12-15: es la única diferencia). Cambiar los cultivos de los macroambientes recalcula la textura y el mapa cambia en vivo.
 - Al elegirlo aparece **"Opacidad del mapa"** (deslizador calcado de "Opacidad de la capa" de Impacto en la Producción; 75 % de arranque,
   10–100 %), independiente de la "Opacidad del diseño". Estado: `carbono.opacidad` / `setOpacidad` (`carbono/state.js`).
-- La nube sigue al mouse y se ancla igual que en los otros modos, pero solo con su aro y su lectura numérica (no pinta el suelo: ya está pintado).
+- La nube sigue al mouse y se ancla igual que en los otros modos, con sus vectores y copos; no pinta su disco de suelo (ya está pintado).
 - Render: `carbono-continuo.js` reutiliza la malla del suelo con `uT` (fundido del modo, `CARBONO.mapa.fundidoS`) y `uAT` (opacidad).
-  Con el mapa quieto no pide repintado en reposo. Draws: +1 sobre el modo bolitas.
+  Sin nube ni partículas no pide repintado en reposo. Draws: los mismos del continuo.
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

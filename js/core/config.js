@@ -861,8 +861,8 @@ export const CARBONO = {
     }
   },
   /* Modo mapa (pedido del dueño, 2026-12-14): el MISMO suelo pintado del modo continuo (textura, paleta y escala), pero sobre todo el
-     campo y sin vectores ni copos, como el "Continuo" de Impacto en la Producción. La nube sigue al mouse solo con su aro y su lectura
-     numérica. Opacidad propia con su deslizador (independiente de la "Opacidad del diseño"). */
+     campo, como el "Continuo" de Impacto en la Producción. Por lo demás es el continuo: la misma nube con vectores y copos (dueño
+     2026-12-15). Opacidad propia con su deslizador (independiente de la "Opacidad del diseño"). */
   mapa: {
     opacidad: { default: 0.75, min: 0.1, max: 1, step: 0.05 },
     fundidoS: 0.3              // s · constante del fundido al entrar y salir del modo

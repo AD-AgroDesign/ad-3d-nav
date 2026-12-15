@@ -15,8 +15,8 @@
      modo      "bolitas" | "continuo" | "mapa": cómo se dibuja (bolitas o suelo pintado + vectores + copos de CO₂ dentro de cada nube;
                "mapa": el suelo pintado sobre todo el campo, sin partículas)
      opacidad  del suelo pintado en el modo mapa (deslizador del panel) */
-import { emit } from "../core/events.js?v=20261239";
-import { CARBONO } from "../core/config.js?v=20261239";
+import { emit } from "../core/events.js?v=20261240";
+import { CARBONO } from "../core/config.js?v=20261240";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,

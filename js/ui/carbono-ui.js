@@ -6,18 +6,18 @@
    una anclada la mueve; clic sobre una anclada la quita. Táctil: un toque pone la nube, otro la mueve, tocar la nube la ancla.
    Excluyente con polinizadores (las dos nubes siguen al mouse): prender uno apaga el otro.
    Rótulos: lectura numérica junto a cada nube y, con su interruptor (apagado de arranque), un rótulo fijo por tipo de ambiente.
-   Modos: "bolitas" | "continuo" | "mapa". El modo mapa (dueño, 2026-12-14) pinta todo el campo con la escala del continuo y muestra su
-   deslizador de opacidad (mismo patrón que "Opacidad de la capa" de Impacto en la Producción); la nube sigue al mouse para leer. */
-import { CARBONO } from "../core/config.js?v=20261239";
-import { on } from "../core/events.js?v=20261239";
-import { state as appState } from "../core/state.js?v=20261239";
-import { map } from "../map/style.js?v=20261239";
-import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261239";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261239";
-import { colorCss, normal } from "../carbono/paleta.js?v=20261239";   // barra del modo continuo: la misma paleta que el shader
-import { cultivos } from "../cultivos/state.js?v=20261239";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261239";
-import { registrarPanel } from "./paneles-ui.js?v=20261239";
+   Modos: "bolitas" | "continuo" | "mapa". El modo mapa (dueño, 2026-12-14) es el continuo (misma nube, vectores y copos) con todo el campo
+   pintado con su escala, y muestra su deslizador de opacidad (mismo patrón que "Opacidad de la capa" de Impacto en la Producción). */
+import { CARBONO } from "../core/config.js?v=20261240";
+import { on } from "../core/events.js?v=20261240";
+import { state as appState } from "../core/state.js?v=20261240";
+import { map } from "../map/style.js?v=20261240";
+import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261240";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261240";
+import { colorCss, normal } from "../carbono/paleta.js?v=20261240";   // barra del modo continuo: la misma paleta que el shader
+import { cultivos } from "../cultivos/state.js?v=20261240";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261240";
+import { registrarPanel } from "./paneles-ui.js?v=20261240";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas son orientativas, de los primeros años, y las bolitas no " +
   "están a escala. El monte y las pasturas perennes atrapan carbono, sobre todo en el suelo; la agricultura continua lo pierde, y " +
@@ -28,7 +28,8 @@ const CLAVE_CONT = "Dentro de la nube, el suelo se pinta según lo que atrapa (v
   "se atrapa; los que suben = carbono que se pierde; más largos y más rápidos = más tasa. Sobre lo que pierde se juntan copos de CO₂ que " +
   "el viento se lleva cuando la nube se va.";
 const CLAVE_MAPA = "Todo el campo se pinta según lo que atrapa (verde) o pierde (rojo) cada ambiente, con la misma escala que " +
-  "Continuo. Cambiá los cultivos de los macroambientes y mirá cómo cambia el mapa. La nube sigue al mouse para leer la tasa.";
+  "Continuo; cambiá los cultivos de los macroambientes y mirá cómo cambia el mapa. Dentro de la nube, como en Continuo: vectores que " +
+  "bajan = carbono que se atrapa; los que suben = carbono que se pierde. Sobre lo que pierde se juntan copos de CO₂.";
 const UNI = "t CO₂e/ha·año";
 const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
