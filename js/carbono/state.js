@@ -14,14 +14,15 @@
      etiquetas { inicial: [{ cls, lngLat, principal }], multi: [...] } dónde van los rótulos de ambiente: principal = uno por tipo
                (siempre visible); los demás, uno por mancha del mismo ambiente (se ocultan si se pisan con otro)
      modo      "bolitas" | "continuo" | "mapa": cómo se dibuja (bolitas o suelo pintado + vectores + copos de CO₂ dentro de cada nube;
-               "mapa": el suelo pintado sobre todo el campo, sin partículas)
+               "mapa": suelo pintado y vectores en todo el campo). En la UI "continuo" se llama "Nube"; "bolitas" está oculto
+               (2026-12-15) y el modo de arranque es "continuo"
      opacidad  del suelo pintado en el modo mapa (deslizador del panel) */
-import { emit } from "../core/events.js?v=20261242";
-import { CARBONO } from "../core/config.js?v=20261242";
+import { emit } from "../core/events.js?v=20261243";
+import { CARBONO } from "../core/config.js?v=20261243";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,
-  ready: false, balance: null, ha: null, etiquetas: null, modo: "bolitas", opacidad: CARBONO.mapa.opacidad.default };
+  ready: false, balance: null, ha: null, etiquetas: null, modo: "continuo", opacidad: CARBONO.mapa.opacidad.default };
 
 const MODOS = ["bolitas", "continuo", "mapa"];
 export function setModo(m) {

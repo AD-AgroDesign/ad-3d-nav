@@ -15,21 +15,22 @@
    paisaje (r = s, g = adentro), LINEAR. Draws: suelo 1 + vectores 1 + copos 1 (solo los que tienen algo). Relieve vivo: alturas con
    relieve completo y a6Low en el VS. Reposo: idleDriver mientras haya nubes, vectores o copos. Costo cero hasta elegir el modo.
 
-   Modo mapa (CARBONO.mapa, dueño 2026-12-14/15): igual al continuo (nube, vectores y copos), con la única diferencia de que la misma malla
-   y la misma textura se pintan en todo el campo (uT = 1, con su opacidad uAT del deslizador del panel). La nube no pinta su disco encima
-   (ya está todo pintado). Sin nube ni partículas no se pide repintado en reposo (solo durante el fundido). */
+   Modo mapa (CARBONO.mapa, dueño 2026-12-14/15): la misma malla y la misma textura pintadas en todo el campo (uT = 1, con su opacidad
+   uAT del deslizador del panel), y los vectores naciendo en todo el campo según la tasa de cada ambiente (nacerCampo). La nube ya no
+   larga vectores ni copos ni pinta su disco: queda para leer la tasa (aro y rótulo de carbono.js). En la UI, el modo "continuo" se
+   llama "Nube" y el de bolitas está oculto. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261242";
-import { state as appState } from "../../core/state.js?v=20261242";
-import { map } from "../../map/style.js?v=20261242";
-import { idleDriver } from "../idle.js?v=20261242";
-import { uniforms } from "../lighting.js?v=20261242";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261242";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261242";
-import { carbono } from "../../carbono/state.js?v=20261242";
-import { flujo } from "../../carbono/model.js?v=20261242";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261242";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261242";
+import { CARBONO } from "../../core/config.js?v=20261243";
+import { state as appState } from "../../core/state.js?v=20261243";
+import { map } from "../../map/style.js?v=20261243";
+import { idleDriver } from "../idle.js?v=20261243";
+import { uniforms } from "../lighting.js?v=20261243";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261243";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261243";
+import { carbono } from "../../carbono/state.js?v=20261243";
+import { flujo } from "../../carbono/model.js?v=20261243";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261243";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261243";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -267,6 +268,38 @@ function clsAt(g, x, z) {
 }
 const enDisco = (nb, f = 1) => { const a = rnd() * TAU, r = Math.sqrt(rnd()) * nb.R * f; return [nb.x + Math.cos(a) * r, nb.z + Math.sin(a) * r]; };
 
+/* Un vector en (x, z) con tasa r y escala R (m): largo, altura y velocidad con la misma escala para los dos signos. */
+function nacerVector(x, z, r, R, now, ctx) {
+  const k = Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));
+  const ak = Math.abs(k), H = (VC.alto[0] + (VC.alto[1] - VC.alto[0]) * ak) * R, L = (VC.largo[0] + (VC.largo[1] - VC.largo[0]) * ak) * R;
+  const sp = (VC.vel[0] + (VC.vel[1] - VC.vel[0]) * ak) * R;
+  vivos.v.push({ x, y: hS(ctx, x, z), z, k, t0: now, ph: rnd() * TAU, s: normal(CC, r), R, fin: now + 1000 * (H + L) / sp });
+}
+
+/* Metros por píxel de pantalla en un punto de la escena (misma cuenta que el radio de la nube en carbono.js). */
+function mPerPx(x, y, z) {
+  const c = uniforms.uCamPos.value, dist = Math.hypot(c.x - x, c.y - y, c.z - z);
+  const fov = (map && map.transform && map.transform.fov ? map.transform.fov : 36.87) * Math.PI / 180;
+  return dist * 2 * Math.tan(fov / 2) / (map.getCanvas().clientHeight || 800);
+}
+
+/* Modo mapa (dueño 2026-12-15): los vectores nacen en todo el campo, no en la nube. Puntos al azar parejos EN PANTALLA (así el campo
+   visible tiene la misma densidad de cerca y de lejos, y al acercarse la vista se llena igual), proyectados al suelo; cada intento
+   prospera con model.flujo de la tasa del ambiente del punto. El tamaño del vector sigue a la distancia (CARBONO.mapa.vectores.radioPx):
+   se ven del mismo tamaño en pantalla, como las flechas de la nube. Sin copos de CO₂. */
+let accCampo = 0;
+function nacerCampo(d, dt, now) {
+  const M = CARBONO.mapa.vectores, g = d.g, T = d.T, ctx = d.ctx, cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight;
+  accCampo = Math.min(accCampo + M.intentosPorSeg * dt, M.intentosPorSeg * 0.2);
+  while (accCampo >= 1 && vivos.v.length < VC.max) {
+    accCampo--;
+    const ll = map.unproject([rnd() * W, H * (M.desdeArriba + rnd() * (1 - M.desdeArriba))]);
+    const [x, z] = ctx.toScene(ll.lng, ll.lat), r = T[clsAt(g, x, z)];
+    if (!r || rnd() >= flujo(CARBONO, r)) continue;
+    nacerVector(x, z, r, Math.max(M.radioMinM, M.radioPx * mPerPx(x, hS(ctx, x, z), z)), now, ctx);
+  }
+}
+
 function nacer(nubes, d, dt, now) {
   const g = d.g, T = d.T, ctx = d.ctx;
   nubes.forEach((nb, i) => {
@@ -279,10 +312,7 @@ function nacer(nubes, d, dt, now) {
       A.v--;
       const [x, z] = enDisco(nb), r = T[clsAt(g, x, z)];
       if (!r || rnd() >= flujo(CARBONO, r)) continue;
-      const k = Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));   // largo, altura y velocidad: misma escala para los dos signos
-      const ak = Math.abs(k), H = (VC.alto[0] + (VC.alto[1] - VC.alto[0]) * ak) * nb.R, L = (VC.largo[0] + (VC.largo[1] - VC.largo[0]) * ak) * nb.R;
-      const sp = (VC.vel[0] + (VC.vel[1] - VC.vel[0]) * ak) * nb.R;
-      vivos.v.push({ x, y: hS(ctx, x, z), z, k, t0: now, ph: rnd() * TAU, s: normal(CC, r), R: nb.R, fin: now + 1000 * (H + L) / sp });
+      nacerVector(x, z, r, nb.R, now, ctx);
     }
     // copos: solo sobre lo que pierde, hasta llenar la nube
     A.c = Math.min(A.c + NC.intentosPorSeg * dt, 4);
@@ -329,7 +359,7 @@ export default {
   update(frame) {
     const now = frame.now, dt = Math.min(0.1, Math.max(0, now - (lastNow || now)) / 1000);
     lastNow = now;
-    // el modo mapa es el continuo con el suelo ya pintado en todo el campo: misma nube, vectores y copos (dueño 2026-12-15)
+    // modo mapa: suelo pintado y vectores en todo el campo; la nube solo lee la tasa (sin vectores ni copos propios; dueño 2026-12-15)
     const wantMapa = carbono.on && carbono.ready && carbono.modo === "mapa";
     const want = carbono.on && carbono.ready && (carbono.modo === "continuo" || wantMapa);
     if (!suelo && !want) return;
@@ -358,7 +388,8 @@ export default {
     suelo.m.uniforms.uT.value = todo; suelo.m.uniforms.uAT.value = carbono.opacidad;
     const nubesSuelo = nubes.length > 0 && alpha > 0.01 && todo < 0.997;
     suelo.mesh.visible = nubesSuelo || todo > 0.003;
-    if (want) nacer(nubes, d, dt, now);
+    if (want && !wantMapa) nacer(nubes, d, dt, now);
+    if (wantMapa) nacerCampo(d, dt, now); else accCampo = 0;
     subir(now);
     const tn = (now - t0) / 1000;
     vec.m.uniforms.uNow.value = cop.m.uniforms.uNow.value = tn;
@@ -367,7 +398,7 @@ export default {
     vec.m.uniforms.uPx.value.set(2 / (cv.width || 1), 2 / (cv.height || 1));
     vec.mesh.visible = vec.geo.instanceCount > 0 && alpha > 0.01;
     cop.mesh.visible = cop.geo.instanceCount > 0 && alpha > 0.01;
-    if (!want && alpha < 0.01) { vivos.v = []; vivos.c = []; acc.clear(); }   // al volver a bolitas o apagar, no queda nada colgado
+    if (!want && alpha < 0.01) { vivos.v = []; vivos.c = []; acc.clear(); }   // al apagar (o volver a bolitas), no queda nada colgado
     carbono.continuo = { vectores: vec.geo.instanceCount, copos: cop.geo.instanceCount, nubes: nubes.length, mapa: +todo.toFixed(3) };
     // el mapa quieto no se anima: solo pide repintado mientras funde (las nubes y las partículas, siempre)
     idleDriver.request("carbono-continuo", nubesSuelo || todo !== tObj || vec.mesh.visible || cop.mesh.visible);

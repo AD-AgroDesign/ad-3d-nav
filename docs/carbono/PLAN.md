@@ -104,6 +104,11 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
 - "Rótulos de ambientes" en Mapa (dueño 2026-12-15): además del principal de cada ambiente, uno por mancha o franja del mismo ambiente
   (`CARBONO.mapa.rotulos`, método de los rótulos de bandas de Impacto en la Producción); los extra que se pisan con otro no se muestran.
   Después el dueño los pidió también en Bolitas y Continuo: rige en los tres modos. Campo sintético, Multifuncional: 9 → 35 rótulos (grilla +~60 ms al prender).
+- **Cambio del 2026-12-15 (pedido del equipo):** Bolitas queda **oculto** en la UI (no se borró: botón con `hidden` en
+  `ui/carbono-ui.js`; el modo de arranque pasa a ser "continuo"). El modo "continuo" se llama **"Nube"** en la UI (el id interno no
+  cambia). En **Mapa** los vectores nacen en **todo el campo** según la tasa de cada ambiente (`CARBONO.mapa.vectores`: puntos parejos
+  en pantalla proyectados al suelo, tamaño constante en pantalla) y la nube deja de largar vectores y copos: queda para leer la tasa
+  (aro y rótulo). Sin copos de CO₂ en Mapa.
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

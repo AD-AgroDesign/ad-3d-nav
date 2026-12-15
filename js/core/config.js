@@ -866,6 +866,14 @@ export const CARBONO = {
   mapa: {
     opacidad: { default: 0.75, min: 0.1, max: 1, step: 0.05 },
     fundidoS: 0.3,             // s · constante del fundido al entrar y salir del modo
+    /* Vectores en todo el campo (dueño 2026-12-15): ya no los larga la nube. Mismo dibujo que los de la nube (CARBONO.continuo.vectores),
+       con la escala R de cada vector tomada de la distancia a la cámara, para que se vean del mismo tamaño en pantalla. */
+    vectores: {
+      intentosPorSeg: 900,     // intentos parejos en pantalla; cada uno prospera con model.flujo de la tasa del punto
+      radioPx: 40,             // px · escala R del vector en pantalla (la nube usa radioMinPx = 46)
+      radioMinM: 14,           // m · de cerca no se achican por debajo de esto
+      desdeArriba: 0.08        // fracción de la pantalla de arriba que no se muestrea (horizonte, cielo)
+    },
     /* "Rótulos de ambientes" (dueño 2026-12-15; nacieron en Mapa y después pasaron a los tres modos): además del rótulo principal de cada ambiente, uno en cada mancha o franja del
        mismo ambiente (mismo método que los rótulos de bandas de Impacto en la Producción, render/systems/biodiv.js): en cada bloque de
        bloqueM m la celda más adentro del ambiente; se toman de la más holgada a la más justa las que tengan al menos minR m de holgura

@@ -6,18 +6,18 @@
    una anclada la mueve; clic sobre una anclada la quita. Táctil: un toque pone la nube, otro la mueve, tocar la nube la ancla.
    Excluyente con polinizadores (las dos nubes siguen al mouse): prender uno apaga el otro.
    Rótulos: lectura numérica junto a cada nube y, con su interruptor (apagado de arranque), un rótulo fijo por tipo de ambiente.
-   Modos: "bolitas" | "continuo" | "mapa". El modo mapa (dueño, 2026-12-14) es el continuo (misma nube, vectores y copos) con todo el campo
+   Modos: "bolitas" (oculto desde 2026-12-15) | "continuo" (en la UI, "Nube") | "mapa". El modo mapa (dueño, 2026-12-14) es el continuo (misma nube, vectores y copos) con todo el campo
    pintado con su escala, y muestra su deslizador de opacidad (mismo patrón que "Opacidad de la capa" de Impacto en la Producción). */
-import { CARBONO } from "../core/config.js?v=20261242";
-import { on } from "../core/events.js?v=20261242";
-import { state as appState } from "../core/state.js?v=20261242";
-import { map } from "../map/style.js?v=20261242";
-import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261242";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261242";
-import { colorCss, normal } from "../carbono/paleta.js?v=20261242";   // barra del modo continuo: la misma paleta que el shader
-import { cultivos } from "../cultivos/state.js?v=20261242";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261242";
-import { registrarPanel } from "./paneles-ui.js?v=20261242";
+import { CARBONO } from "../core/config.js?v=20261243";
+import { on } from "../core/events.js?v=20261243";
+import { state as appState } from "../core/state.js?v=20261243";
+import { map } from "../map/style.js?v=20261243";
+import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261243";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261243";
+import { colorCss, normal } from "../carbono/paleta.js?v=20261243";   // barra del modo continuo: la misma paleta que el shader
+import { cultivos } from "../cultivos/state.js?v=20261243";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261243";
+import { registrarPanel } from "./paneles-ui.js?v=20261243";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas son orientativas, de los primeros años, y las bolitas no " +
   "están a escala. El monte y las pasturas perennes atrapan carbono, sobre todo en el suelo; la agricultura continua lo pierde, y " +
@@ -28,8 +28,8 @@ const CLAVE_CONT = "Dentro de la nube, el suelo se pinta según lo que atrapa (v
   "se atrapa; los que suben = carbono que se pierde; más largos y más rápidos = más tasa. Sobre lo que pierde se juntan copos de CO₂ que " +
   "el viento se lleva cuando la nube se va.";
 const CLAVE_MAPA = "Todo el campo se pinta según lo que atrapa (verde) o pierde (rojo) cada ambiente, con la misma escala que " +
-  "Continuo; cambiá los cultivos de los macroambientes y mirá cómo cambia el mapa. Dentro de la nube, como en Continuo: vectores que " +
-  "bajan = carbono que se atrapa; los que suben = carbono que se pierde. Sobre lo que pierde se juntan copos de CO₂.";
+  "Nube, y en todo el campo nacen vectores: los que bajan = carbono que se atrapa; los que suben = carbono que se pierde; más largos y " +
+  "más rápidos = más tasa. Cambiá los cultivos de los macroambientes y mirá cómo cambia. La nube sigue al mouse para leer la tasa.";
 const UNI = "t CO₂e/ha·año";
 const SVG = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
@@ -76,8 +76,9 @@ function armar() {
     '<div id="carbono-cuerpo" hidden>' +
     '  <p id="carbono-estado" role="status" hidden></p>' +
     '  <div id="carbono-seg" role="group" aria-label="Forma de mostrar el carbono">' +
-    '    <button type="button" class="carbono-modo" data-modo="bolitas">Bolitas</button>' +
-    '    <button type="button" class="carbono-modo" data-modo="continuo">Continuo</button>' +
+    // Bolitas: oculto por pedido del equipo (dueño 2026-12-15), no eliminado; se recupera quitando `hidden`
+    '    <button type="button" class="carbono-modo" data-modo="bolitas" hidden>Bolitas</button>' +
+    '    <button type="button" class="carbono-modo" data-modo="continuo">Nube</button>' +
     '    <button type="button" class="carbono-modo" data-modo="mapa">Mapa</button>' +
     '  </div>' +
     '  <div id="carbono-opacidad" hidden><h3>Opacidad del mapa</h3><div class="opacity-row">' +
