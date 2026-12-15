@@ -8,16 +8,16 @@
    Rótulos: lectura numérica junto a cada nube y, con su interruptor (apagado de arranque), un rótulo fijo por tipo de ambiente.
    Modos: "bolitas" | "continuo" | "mapa". El modo mapa (dueño, 2026-12-14) es el continuo (misma nube, vectores y copos) con todo el campo
    pintado con su escala, y muestra su deslizador de opacidad (mismo patrón que "Opacidad de la capa" de Impacto en la Producción). */
-import { CARBONO } from "../core/config.js?v=20261240";
-import { on } from "../core/events.js?v=20261240";
-import { state as appState } from "../core/state.js?v=20261240";
-import { map } from "../map/style.js?v=20261240";
-import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261240";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261240";
-import { colorCss, normal } from "../carbono/paleta.js?v=20261240";   // barra del modo continuo: la misma paleta que el shader
-import { cultivos } from "../cultivos/state.js?v=20261240";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261240";
-import { registrarPanel } from "./paneles-ui.js?v=20261240";
+import { CARBONO } from "../core/config.js?v=20261241";
+import { on } from "../core/events.js?v=20261241";
+import { state as appState } from "../core/state.js?v=20261241";
+import { map } from "../map/style.js?v=20261241";
+import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261241";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261241";
+import { colorCss, normal } from "../carbono/paleta.js?v=20261241";   // barra del modo continuo: la misma paleta que el shader
+import { cultivos } from "../cultivos/state.js?v=20261241";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261241";
+import { registrarPanel } from "./paneles-ui.js?v=20261241";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas son orientativas, de los primeros años, y las bolitas no " +
   "están a escala. El monte y las pasturas perennes atrapan carbono, sobre todo en el suelo; la agricultura continua lo pierde, y " +
@@ -326,24 +326,29 @@ function rotulos() {
   }
   if (carbono.on && carbono.ambientes && carbono.etiquetas && carbono.etiquetas[key]) {
     const cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight;
-    for (const et of carbono.etiquetas[key]) {
+    const todos = carbono.modo === "mapa";   // en Mapa, un rótulo por mancha del ambiente; en los otros modos, uno por ambiente
+    carbono.etiquetas[key].forEach((et, idx) => {
+      if (!et.principal && !todos) return;
       const cul = cultivoDe(key, et.cls), r = tasaCO2(CARBONO, et.cls, cul);
-      if (Math.abs(r) < 1e-6) continue;
+      if (Math.abs(r) < 1e-6) return;
       const p = map.project(et.lngLat);
-      if (p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) continue;
-      const id = "amb-" + et.cls;
+      if (p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) return;
+      const id = et.principal ? "amb-" + et.cls : "amb-" + et.cls + "-" + idx;
       vivos.add(id);
       const el = rotulo(id, "carbono-amb");
       el.classList.toggle("em", r < 0);
       const n = nombre(CARBONO, et.cls, cul);
       texto(el, `${n[0].toUpperCase() + n.slice(1)} · <b>${fmtTasa(r)}</b>`);
-      // sin pisar a los rótulos ya puestos (dos corredores que se cruzan tienen su punto más adentro en el cruce)
+      // sin pisar a los rótulos ya puestos (dos corredores que se cruzan tienen su punto más adentro en el cruce); los extra del
+      // modo mapa no se corren: si se pisan con otro, no se muestran (en la vista de lejos quedan los principales)
       const w = el.offsetWidth, h = el.offsetHeight;
       let x = p.x - w / 2, y = p.y - h / 2;
-      for (let k = 0; k < 6 && puestos.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h + 2 && q.y < y + h + 2); k++) y += h + 3;
+      const pisa = () => puestos.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h + 2 && q.y < y + h + 2);
+      if (!et.principal && pisa()) { vivos.delete(id); return; }
+      for (let k = 0; k < 6 && pisa(); k++) y += h + 3;
       puestos.push({ x, y, w, h });
       el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    }
+    });
   }
   for (const [id, el] of labels) if (!vivos.has(id)) { el.remove(); labels.delete(id); }
 }

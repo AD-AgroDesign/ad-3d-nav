@@ -17,18 +17,18 @@
    Relieve vivo: altura con relieve completo (heightAtScene) y el vertex shader resta a6Low. Reposo: idleDriver mientras haya
    bolitas o aros (nunca un rAF propio). */
 import * as THREE from "three";
-import { CARBONO as CFG, CLASS_META } from "../../core/config.js?v=20261240";
-import { on } from "../../core/events.js?v=20261240";
-import { state as appState } from "../../core/state.js?v=20261240";
-import { map } from "../../map/style.js?v=20261240";
-import { idleDriver } from "../idle.js?v=20261240";
-import { uniforms } from "../lighting.js?v=20261240";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261240";
-import { dedupRing } from "./ground.js?v=20261240";
-import { fillPoly } from "../../biodiv/distance.js?v=20261240";
-import { flujo, girasol, puntoInterior, areaAnillo, tasaCO2, balance } from "../../carbono/model.js?v=20261240";
-import { carbono, setCarbonoReady } from "../../carbono/state.js?v=20261240";
-import { cultivos } from "../../cultivos/state.js?v=20261240";
+import { CARBONO as CFG, CLASS_META } from "../../core/config.js?v=20261241";
+import { on } from "../../core/events.js?v=20261241";
+import { state as appState } from "../../core/state.js?v=20261241";
+import { map } from "../../map/style.js?v=20261241";
+import { idleDriver } from "../idle.js?v=20261241";
+import { uniforms } from "../lighting.js?v=20261241";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261241";
+import { dedupRing } from "./ground.js?v=20261241";
+import { fillPoly } from "../../biodiv/distance.js?v=20261241";
+import { flujo, girasol, puntoInterior, areaAnillo, tasaCO2, balance } from "../../carbono/model.js?v=20261241";
+import { carbono, setCarbonoReady } from "../../carbono/state.js?v=20261241";
+import { cultivos } from "../../cultivos/state.js?v=20261241";
 
 const TAU = Math.PI * 2;
 const CLS = Object.keys(CLASS_META);            // índice de ambiente = posición + 1 (0 = afuera del establecimiento)
@@ -81,14 +81,44 @@ function buildGrids() {
     // rótulo de cada tipo de ambiente: en su polígono más grande, en el punto más adentro
     const mayor = {};
     for (const p of polys) { const a = Math.abs(areaAnillo(p.rings[0])); if (!mayor[p.k] || a > mayor[p.k].a) mayor[p.k] = { a, rings: p.rings }; }
-    carbono.etiquetas[key] = Object.entries(mayor).map(([k, m]) => {
-      const [x, z] = puntoInterior(m.rings);
-      return { cls: CLS[k - 1], lngLat: ctx0.toLngLat(x, z) };
-    });
+    const prin = Object.entries(mayor).map(([k, m]) => { const [x, z] = puntoInterior(m.rings); return { k: +k, x, z }; });
+    carbono.etiquetas[key] = prin.map(p => ({ cls: CLS[p.k - 1], lngLat: ctx0.toLngLat(p.x, p.z), principal: true }))
+      .concat(etiquetasExtra(GRID[key], prin).map(o => ({ cls: CLS[o.k - 1], lngLat: ctx0.toLngLat(o.x, o.z), principal: false })));
   }
   carbono.ms = Math.round(performance.now() - t0);
   carbono.query = ll => { if (!ll) return null; const [x, z] = ctx0.toScene(ll[0], ll[1]); const k = clsAt(appState.scenario, x, z); return { inside: k > 0, cls: k ? CLS[k - 1] : null }; };
   tasas();
+}
+
+/* Rótulos extra de cada ambiente para el modo mapa (CARBONO.mapa.rotulos; mismo método que etiquetasBandas de biodiv.js): un
+   ambiente repetido en muchas manchas (un macroambiente con el mismo cultivo, un corredor largo) lleva un rótulo en cada una. Distancia
+   de chaflán (3-4) al borde del ambiente en la grilla de clases, la mejor celda por bloque y ambiente, y de la más holgada a la más justa
+   las que queden lejos de otro rótulo del mismo ambiente (incluido el principal). */
+function etiquetasExtra(g, prin) {
+  const R = CFG.mapa.rotulos, { W, H, c, x0, z0, cls } = g, NK = CLS.length + 1;
+  const d = new Float32Array(W * H);
+  for (let k = 0; k < d.length; k++) d[k] = cls[k] ? 1e9 : 0;
+  const at = (i, j, b) => (i < 0 || j < 0 || i >= W || j >= H || cls[j * W + i] !== b) ? 0 : d[j * W + i];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i, b = cls[k]; if (!b) continue;
+    d[k] = Math.min(d[k], at(i - 1, j, b) + 3, at(i, j - 1, b) + 3, at(i - 1, j - 1, b) + 4, at(i + 1, j - 1, b) + 4);
+  }
+  const B = Math.max(4, Math.round(R.bloqueM / c)), bw = Math.ceil(W / B), cand = new Map();   // (bloque, ambiente) → mejor celda
+  for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) {
+    const k = j * W + i, b = cls[k]; if (!b) continue;
+    d[k] = Math.min(d[k], at(i + 1, j, b) + 3, at(i, j + 1, b) + 3, at(i + 1, j + 1, b) + 4, at(i - 1, j + 1, b) + 4);
+    const id = (Math.floor(j / B) * bw + Math.floor(i / B)) * NK + b, m = cand.get(id);
+    if (!m || d[k] > m.d) cand.set(id, { k: b, d: d[k], i, j });
+  }
+  const minD = R.minR / c * 3, sep2 = R.sepM * R.sepM, out = [], usados = prin.slice(), porK = {};
+  for (const q of [...cand.values()].filter(q => q.d >= minD).sort((p, q) => q.d - p.d)) {
+    if ((porK[q.k] || 0) >= R.max) continue;
+    const x = x0 + (q.i + 0.5) * c, z = z0 + (q.j + 0.5) * c;
+    if (usados.some(o => o.k === q.k && (o.x - x) ** 2 + (o.z - z) ** 2 < sep2)) continue;
+    porK[q.k] = (porK[q.k] || 0) + 1;
+    const o = { k: q.k, x, z }; usados.push(o); out.push(o);
+  }
+  return out;
 }
 
 /* Tasas por ambiente y balance del campo (los cultivos solo cuentan en el Multifuncional: ahí están los macroambientes). */

@@ -8,17 +8,17 @@
    La grilla la dibuja render/systems/token.js; claves, conteos y datos de demostración: token/grid.js.
    Con la tokenización prendida (state.tokenMode) el clic sobre un parche o corredor abre la ficha de la cuadrícula en vez de
    la de la unidad (marca e.tkCell, que map/interact.js respeta); fuera de ellos sigue la ficha de siempre. Apagada no hay oyentes de mousemove ni costo de render. */
-import { CLASS_META, TOKEN } from "../core/config.js?v=20261240";
-import { emit, on } from "../core/events.js?v=20261240";
-import { state } from "../core/state.js?v=20261240";
-import { map } from "../map/style.js?v=20261240";
-import { host } from "../render/host.js?v=20261240";
-import token from "../render/systems/token.js?v=20261240";
-import { capturaCelda, demoCell } from "../token/grid.js?v=20261240";
-import { setScenario } from "../map/scenario.js?v=20261240";
-import { carbono, setCarbono } from "../carbono/state.js?v=20261240";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261240";
-import { registrarPanel } from "./paneles-ui.js?v=20261240";
+import { CLASS_META, TOKEN } from "../core/config.js?v=20261241";
+import { emit, on } from "../core/events.js?v=20261241";
+import { state } from "../core/state.js?v=20261241";
+import { map } from "../map/style.js?v=20261241";
+import { host } from "../render/host.js?v=20261241";
+import token from "../render/systems/token.js?v=20261241";
+import { capturaCelda, demoCell } from "../token/grid.js?v=20261241";
+import { setScenario } from "../map/scenario.js?v=20261241";
+import { carbono, setCarbono } from "../carbono/state.js?v=20261241";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261241";
+import { registrarPanel } from "./paneles-ui.js?v=20261241";
 
 const nf = (v, d = 0) => v.toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d });
 const btn = document.getElementById("btn-token");

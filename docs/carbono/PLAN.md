@@ -101,6 +101,9 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
 - La nube sigue al mouse y se ancla igual que en los otros modos, con sus vectores y copos; no pinta su disco de suelo (ya está pintado).
 - Render: `carbono-continuo.js` reutiliza la malla del suelo con `uT` (fundido del modo, `CARBONO.mapa.fundidoS`) y `uAT` (opacidad).
   Sin nube ni partículas no pide repintado en reposo. Draws: los mismos del continuo.
+- "Rótulos de ambientes" en Mapa (dueño 2026-12-15): además del principal de cada ambiente, uno por mancha o franja del mismo ambiente
+  (`CARBONO.mapa.rotulos`, método de los rótulos de bandas de Impacto en la Producción); los extra que se pisan con otro no se muestran.
+  En Bolitas y Continuo sigue uno por ambiente. Campo sintético, Multifuncional: 9 → 35 rótulos (grilla +~60 ms al prender).
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 
