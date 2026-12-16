@@ -847,7 +847,7 @@ export const CARBONO = {
          en staging se prueban en vivo con ?flechas=N (sin recargar el resto: el shader lee el estilo en cada frame).
            cuerpo/borde: [atrapa, pierde] en sRGB 0..1 (null = color de la paleta como hasta ahora) · cabeza: color de la punta
            anchoK: × ancho · bordePx: filo de contraste · cola: exponente del desvanecido de la cola (menos = cola más visible) */
-      estilo: 0,
+      estilo: 12,              // dueño 2026-12-16: "Delicadas: verde y ámbar" (antes 0, la actual con colores de la paleta)
       estilos: [
         { nombre: "Actual",               cuerpo: null, borde: null, cabeza: null, anchoK: 1, bordePx: 0.8, cola: 1.1, alfaBorde: 0.6 },
         { nombre: "Claras con contorno",  cuerpo: [[0.93, 1.0, 0.88], [1.0, 0.94, 0.84]], borde: [[0.04, 0.17, 0.08], [0.24, 0.07, 0.03]],

@@ -116,7 +116,7 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
 - **Contraste de las flechitas (dueño, 2026-12-16):** con la paleta del suelo, a veces se pierden contra el suelo del mismo color.
   Propuestas en `CARBONO.continuo.vectores.estilos` (0 Actual, 1 Claras con contorno, 2 Oscuras con halo, 3 Blancas y humo: colores
   fijos que no dependen del suelo, más anchas, filo de contraste y cola más visible). Se prueban en staging con `?flechas=N`. Hoja:
-  `docs/carbono/bocetos/c4_flechas_estilos.jpg` (`node dev/qa/carbono_flechas.mjs`). De arranque sigue la 0 hasta que el dueño elija.
+  `docs/carbono/bocetos/c4_flechas_estilos.jpg` (`node dev/qa/carbono_flechas.mjs`). De arranque: la 12 (ver abajo).
   Segunda tanda (dueño: "más cerca de la 2", pero con un color para atrapa y otro para pierde): 4 Verde oscuro y bordó, 5 Verde y
   bordó con halo teñido (menta / rosado), 6 Verde intenso y carmín; hoja `c4_flechas_estilos_2.jpg` (también sobre suelo rojo de barbecho).
   Tercera tanda, sobre la 5, para que la emisión se lea también sobre el rojo del barbecho (el filo ahora puede ser distinto para
@@ -126,6 +126,7 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   la flechita actual): la hoja 3 y lo que se vio en staging con 5 y 7–9 tenían el desvanecido de antes y el halo más tenue. Corregido.
   Cuarta tanda (dueño: más finas, más largas, con el desvanecido de antes y halos apenas visibles; emisión amarilla o naranja con halo
   apenas más oscuro; `largoK` alarga la cola): 10 Delicadas verde y bordó, 11 verde y amarillo, 12 verde y ámbar; hoja `c4_flechas_estilos_4.jpg`.
+  **Elegida por el dueño (2026-12-16): la 12, "Delicadas: verde y ámbar"**, de arranque en Nube y en Mapa. Las demás siguen con `?flechas=N`.
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

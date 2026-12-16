@@ -7,8 +7,8 @@
    Todo lo "de negocio" de este módulo (estado, custodio, carbono, biodiversidad, valor) es DE DEMOSTRACIÓN: sale de un
    hash determinista de la clave, para que la misma cuadrícula muestre siempre lo mismo (y el shader pinte el mismo
    estado que el popup: la función de hash está escrita igual en GLSL, ver GLSL_TOKEN_HASH). */
-import { CARBONO, TOKEN } from "../core/config.js?v=20261248";
-import { tasaCO2 } from "../carbono/model.js?v=20261248";
+import { CARBONO, TOKEN } from "../core/config.js?v=20261249";
+import { tasaCO2 } from "../carbono/model.js?v=20261249";
 
 /* ---------- UTM (WGS84) ----------
    Proyección directa de Snyder (USGS PP 1395, §8): error < 1 mm dentro de la zona. Sin las excepciones de Noruega y
