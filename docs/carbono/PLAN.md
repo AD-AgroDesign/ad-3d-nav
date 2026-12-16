@@ -127,6 +127,9 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   Cuarta tanda (dueño: más finas, más largas, con el desvanecido de antes y halos apenas visibles; emisión amarilla o naranja con halo
   apenas más oscuro; `largoK` alarga la cola): 10 Delicadas verde y bordó, 11 verde y amarillo, 12 verde y ámbar; hoja `c4_flechas_estilos_4.jpg`.
   **Elegida por el dueño (2026-12-16): la 12, "Delicadas: verde y ámbar"**, de arranque en Nube y en Mapa. Las demás siguen con `?flechas=N`.
+  En Nube se mantiene la densidad de antes (dueño): la cola más larga hace vivir más a cada vector, y se compensa la probabilidad de nacer
+  con la vida relativa (`densidadNube`). Arreglo: en Mapa, con el relieve apagado (a mano o por fluidez) las flechitas nacían fuera de
+  cuadro: el plano de muestreo y la escala usaban la altura del relieve completo; ahora restan `lowAt` (relieve vivo).
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

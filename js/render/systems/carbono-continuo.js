@@ -20,17 +20,17 @@
    larga vectores ni copos ni pinta su disco: queda para leer la tasa (aro y rótulo de carbono.js). En la UI, el modo "continuo" se
    llama "Nube" y el de bolitas está oculto. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261249";
-import { state as appState } from "../../core/state.js?v=20261249";
-import { map } from "../../map/style.js?v=20261249";
-import { idleDriver } from "../idle.js?v=20261249";
-import { uniforms } from "../lighting.js?v=20261249";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261249";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261249";
-import { carbono } from "../../carbono/state.js?v=20261249";
-import { flujo } from "../../carbono/model.js?v=20261249";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261249";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261249";
+import { CARBONO } from "../../core/config.js?v=20261250";
+import { state as appState } from "../../core/state.js?v=20261250";
+import { map } from "../../map/style.js?v=20261250";
+import { idleDriver } from "../idle.js?v=20261250";
+import { uniforms } from "../lighting.js?v=20261250";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261250";
+import { GLSL_DECL, lowAt, terrain, withReliefU } from "../../terrain/terrain.js?v=20261250";
+import { carbono } from "../../carbono/state.js?v=20261250";
+import { flujo } from "../../carbono/model.js?v=20261250";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261250";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261250";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -294,6 +294,16 @@ function clsAt(g, x, z) {
 }
 const enDisco = (nb, f = 1) => { const a = rnd() * TAU, r = Math.sqrt(rnd()) * nb.R * f; return [nb.x + Math.cos(a) * r, nb.z + Math.sin(a) * r]; };
 
+/* Nube (dueño 2026-12-16): la cola más larga del estilo (largoK) hace vivir más a cada vector y, con los mismos nacimientos, habría
+   más vectores a la vez. Se compensa la probabilidad de nacer con la vida relativa: misma cantidad en pantalla que antes del estilo. */
+function densidadNube(r) {
+  const lk = (VC.estilos[VC.estilo | 0] || {}).largoK || 1;
+  if (lk === 1) return 1;
+  const ak = Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));
+  const H = VC.alto[0] + (VC.alto[1] - VC.alto[0]) * ak, L = VC.largo[0] + (VC.largo[1] - VC.largo[0]) * ak;
+  return (H + L) / (H + L * lk);
+}
+
 /* Un vector en (x, z) con tasa r y escala R (m): largo, altura y velocidad con la misma escala para los dos signos. */
 function nacerVector(x, z, r, R, now, ctx) {
   const k = Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));
@@ -320,13 +330,14 @@ const INV = new THREE.Matrix4(), P0 = new THREE.Vector4(), P1 = new THREE.Vector
 /* Pantalla → suelo con la inversa de la matriz de la escena del frame (un plano horizontal a la altura media del campo): map.unproject
    costaba ~0,2 ms por punto y eran ~20 por frame (los tirones del modo mapa). El desvío por el relieve solo corre un poco la densidad:
    el vector se dibuja igual sobre el suelo real. */
+let yPlano = 0;
 function aSuelo(px, py, out) {
   P0.set(px * 2 - 1, 1 - py * 2, 0, 1).applyMatrix4(INV); P1.set(px * 2 - 1, 1 - py * 2, 0.9, 1).applyMatrix4(INV);
   if (!P0.w || !P1.w) return false;
   const ax = P0.x / P0.w, ay = P0.y / P0.w, az = P0.z / P0.w, bx = P1.x / P1.w, by = P1.y / P1.w, bz = P1.z / P1.w;
   const dy = by - ay;
   if (Math.abs(dy) < 1e-9) return false;
-  const t = (sueloY - ay) / dy;
+  const t = (yPlano - ay) / dy;
   if (!(t > 0)) return false;   // rayo que no baja al suelo (horizonte, cielo)
   out[0] = ax + (bx - ax) * t; out[1] = az + (bz - az) * t;
   return true;
@@ -336,14 +347,18 @@ function nacerCampo(d, dt, now, viewProj) {
   const M = CARBONO.mapa.vectores, g = d.g, T = d.T, ctx = d.ctx;
   accCampo = Math.min(accCampo + M.intentosPorSeg * dt, M.intentosPorSeg * 0.2);
   if (accCampo < 1) return;
-  if (sueloG !== g) { sueloG = g; sueloY = hS(ctx, g.x0 + g.W * g.c / 2, g.z0 + g.H * g.c / 2); }
+  // con el relieve vivo (k): lo horneado menos lo que el suelo está bajado. Sin esto, al apagarse el relieve (a mano o por fluidez)
+  // el plano quedaba a la altura del relieve completo, cientos de metros arriba del suelo plano, y las flechitas nacían fuera de cuadro
+  const cx = g.x0 + g.W * g.c / 2, cz = g.z0 + g.H * g.c / 2;
+  if (sueloG !== g) { sueloG = g; sueloY = hS(ctx, cx, cz); }
+  yPlano = sueloY - lowAt(cx, cz);
   INV.copy(viewProj).invert();
   while (accCampo >= 1 && vivos.v.length < VC.max) {
     accCampo--;
     if (!aSuelo(rnd(), M.desdeArriba + rnd() * (1 - M.desdeArriba), XZ)) continue;
     const x = XZ[0], z = XZ[1], r = T[clsAt(g, x, z)];
     if (!r || rnd() >= flujo(CARBONO, r)) continue;
-    nacerVector(x, z, r, Math.max(M.radioMinM, M.radioPx * mPerPx(x, hS(ctx, x, z), z)), now, ctx);
+    nacerVector(x, z, r, Math.max(M.radioMinM, M.radioPx * mPerPx(x, hS(ctx, x, z) - lowAt(x, z), z)), now, ctx);
   }
 }
 
@@ -358,7 +373,7 @@ function nacer(nubes, d, dt, now) {
     while (A.v >= 1 && vivos.v.length < VC.max) {
       A.v--;
       const [x, z] = enDisco(nb), r = T[clsAt(g, x, z)];
-      if (!r || rnd() >= flujo(CARBONO, r)) continue;
+      if (!r || rnd() >= flujo(CARBONO, r) * densidadNube(r)) continue;
       nacerVector(x, z, r, nb.R, now, ctx);
     }
     // copos: solo sobre lo que pierde, hasta llenar la nube
