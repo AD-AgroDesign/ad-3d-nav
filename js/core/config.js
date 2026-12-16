@@ -862,7 +862,14 @@ export const CARBONO = {
         { nombre: "Verde y bordó, halo teñido", cuerpo: [[0.06, 0.40, 0.16], [0.50, 0.05, 0.10]], borde: [[0.86, 1.0, 0.82], [1.0, 0.86, 0.84]],
           cabeza: [[0.02, 0.24, 0.08], [0.32, 0.02, 0.05]], anchoK: 1.6, bordePx: 1.5, cola: 0.7, alfaBorde: 0.95 },
         { nombre: "Verde intenso y carmín", cuerpo: [[0.10, 0.52, 0.20], [0.62, 0.07, 0.13]], borde: [[1.0, 1.0, 0.96], [1.0, 1.0, 0.96]],
-          cabeza: [[0.05, 0.32, 0.11], [0.40, 0.03, 0.07]], anchoK: 1.6, bordePx: 1.3, cola: 0.7, alfaBorde: 0.95 }
+          cabeza: [[0.05, 0.32, 0.11], [0.40, 0.03, 0.07]], anchoK: 1.6, bordePx: 1.3, cola: 0.7, alfaBorde: 0.95 },
+        // tercera tanda (2026-12-16): sobre la 5, para que la emisión se lea también sobre el rojo del barbecho
+        { nombre: "Bordó con halo grueso", cuerpo: [[0.06, 0.40, 0.16], [0.50, 0.05, 0.10]], borde: [[0.86, 1.0, 0.82], [1.0, 0.86, 0.84]],
+          cabeza: [[0.02, 0.24, 0.08], [0.32, 0.02, 0.05]], anchoK: 1.6, bordePx: [1.5, 2.3], cola: 0.7, alfaBorde: 0.97 },
+        { nombre: "Vino con halo rosado", cuerpo: [[0.06, 0.40, 0.16], [0.28, 0.02, 0.06]], borde: [[0.86, 1.0, 0.82], [1.0, 0.80, 0.80]],
+          cabeza: [[0.02, 0.24, 0.08], [0.16, 0.0, 0.03]], anchoK: 1.6, bordePx: [1.5, 2.0], cola: 0.7, alfaBorde: 0.97 },
+        { nombre: "Bordó con halo crema", cuerpo: [[0.06, 0.40, 0.16], [0.42, 0.03, 0.08]], borde: [[0.86, 1.0, 0.82], [1.0, 0.95, 0.78]],
+          cabeza: [[0.02, 0.24, 0.08], [0.26, 0.01, 0.04]], anchoK: 1.6, bordePx: [1.5, 2.3], cola: 0.7, alfaBorde: 0.97 }
       ]
     },
     nube: {

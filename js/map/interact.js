@@ -1,10 +1,10 @@
-import { CLASS_META } from "../core/config.js?v=20261246";
-import { pointInPolygon } from "../core/geo.js?v=20261246";
-import { state } from "../core/state.js?v=20261246";
-import { map } from "./style.js?v=20261246";
-import { poliniz } from "../poliniz/state.js?v=20261246";
-import { carbono } from "../carbono/state.js?v=20261246";
-import { fmtHa } from "../ui/panel.js?v=20261246";
+import { CLASS_META } from "../core/config.js?v=20261247";
+import { pointInPolygon } from "../core/geo.js?v=20261247";
+import { state } from "../core/state.js?v=20261247";
+import { map } from "./style.js?v=20261247";
+import { poliniz } from "../poliniz/state.js?v=20261247";
+import { carbono } from "../carbono/state.js?v=20261247";
+import { fmtHa } from "../ui/panel.js?v=20261247";
 
 /* ---------- Interactividad ---------- */
 export function setupInteractivity() {

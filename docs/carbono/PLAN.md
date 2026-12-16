@@ -119,6 +119,9 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   `docs/carbono/bocetos/c4_flechas_estilos.jpg` (`node dev/qa/carbono_flechas.mjs`). De arranque sigue la 0 hasta que el dueño elija.
   Segunda tanda (dueño: "más cerca de la 2", pero con un color para atrapa y otro para pierde): 4 Verde oscuro y bordó, 5 Verde y
   bordó con halo teñido (menta / rosado), 6 Verde intenso y carmín; hoja `c4_flechas_estilos_2.jpg` (también sobre suelo rojo de barbecho).
+  Tercera tanda, sobre la 5, para que la emisión se lea también sobre el rojo del barbecho (el filo ahora puede ser distinto para
+  atrapa y pierde: `bordePx: [atrapa, pierde]`): 7 Bordó con halo grueso, 8 Vino con halo rosado, 9 Bordó con halo crema; hoja
+  `c4_flechas_estilos_3.jpg` (con un detalle del rojo a tamaño real).
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

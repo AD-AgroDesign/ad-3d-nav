@@ -20,17 +20,17 @@
    larga vectores ni copos ni pinta su disco: queda para leer la tasa (aro y rótulo de carbono.js). En la UI, el modo "continuo" se
    llama "Nube" y el de bolitas está oculto. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261246";
-import { state as appState } from "../../core/state.js?v=20261246";
-import { map } from "../../map/style.js?v=20261246";
-import { idleDriver } from "../idle.js?v=20261246";
-import { uniforms } from "../lighting.js?v=20261246";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261246";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261246";
-import { carbono } from "../../carbono/state.js?v=20261246";
-import { flujo } from "../../carbono/model.js?v=20261246";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261246";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261246";
+import { CARBONO } from "../../core/config.js?v=20261247";
+import { state as appState } from "../../core/state.js?v=20261247";
+import { map } from "../../map/style.js?v=20261247";
+import { idleDriver } from "../idle.js?v=20261247";
+import { uniforms } from "../lighting.js?v=20261247";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261247";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261247";
+import { carbono } from "../../carbono/state.js?v=20261247";
+import { flujo } from "../../carbono/model.js?v=20261247";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261247";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261247";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -158,7 +158,7 @@ function aplicarEstilo(u) {
   if (n === estiloPuesto) return;
   const e = VC.estilos[n] || VC.estilos[0];
   estiloPuesto = n;
-  u.uAnchoK.value = e.anchoK; u.uBordePx.value = e.bordePx; u.uCola.value = e.cola; u.uAlfaBorde.value = e.alfaBorde;
+  u.uAnchoK.value = e.anchoK; u.uBordePx.value.set(...[].concat(e.bordePx, e.bordePx).slice(0, 2));   // número, o [atrapa, pierde] u.uCola.value = e.cola; u.uAlfaBorde.value = e.alfaBorde;
   u.uFijo.value = e.cuerpo ? 1 : 0;
   if (e.cuerpo) {
     u.uCuerpoC.value.fromArray(e.cuerpo[0]); u.uCuerpoE.value.fromArray(e.cuerpo[1]);
@@ -178,7 +178,7 @@ function nuevosVectores() {
   const m = new THREE.ShaderMaterial({
     vertexShader: RELIEF() +
       "attribute vec4 iA;\nattribute vec4 iB;\n" +   // iA = (x, suelo, z, k = ±√(|tasa|/ref)) · iB = (t0, fase, s del color, R)
-      "uniform float uNow;\nuniform vec2 uPx;\nuniform float uAnchoK;\nuniform float uBordePx;\nuniform float uCola;\n" +
+      "uniform float uNow;\nuniform vec2 uPx;\nuniform float uAnchoK;\nuniform vec2 uBordePx;\nuniform float uCola;\nvarying float vBorde;\n" +
       "varying float vT;\nvarying float vA;\nvarying float vSide;\nvarying float vS;\nvarying float vHalf;\nvarying vec3 vWp;\n" +
       "const int NP = " + NP + ";\n" +
       "vec3 camino(float d, float H, float k, float ph, float R) {\n" +   // punto a d m del suelo en una columna de alto H
@@ -201,18 +201,18 @@ function nuevosVectores() {
       "  float env = smoothstep(0.0, 0.12 * H, s) * (1.0 - smoothstep(0.82 * H, H, s));\n" +
       "  vec2 dd = (CB.xy / CB.w - CA.xy / CA.w) / uPx;\n  float len = length(dd);\n" +
       "  vec2 nn = len > 1e-4 ? vec2(-dd.y, dd.x) / len : vec2(1.0, 0.0);\n" +
-      "  float hw = 0.5 * mix(" + glf(VC.anchoPx[0]) + ", " + glf(VC.anchoPx[1]) + ", ak) * uAnchoK + uBordePx;\n" +   // + filo de contraste
+      "  float hw = 0.5 * mix(" + glf(VC.anchoPx[0]) + ", " + glf(VC.anchoPx[1]) + ", ak) * uAnchoK + (k > 0.0 ? uBordePx.x : uBordePx.y);\n  vBorde = k > 0.0 ? uBordePx.x : uBordePx.y;\n" +   // + filo de contraste
       "  gl_Position = C;\n  gl_Position.xy += nn * side * hw * uPx * C.w;\n" +
       "  if (C.w < 0.01 || vis <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n" +
       "  vT = tj;\n  vA = vis * env * pow(1.0 - tj, uCola);\n  vSide = side;\n  vS = iB.z;\n  vHalf = hw;\n  vWp = P;\n}\n",
     fragmentShader: "precision highp float;\n" +
       "varying float vT;\nvarying float vA;\nvarying float vSide;\nvarying float vS;\nvarying float vHalf;\nvarying vec3 vWp;\n" +
-      "uniform float uA;\nuniform vec3 uCamPos;\nuniform float uBordePx;\nuniform float uAlfaBorde;\nuniform float uFijo;\n" +
+      "uniform float uA;\nuniform vec3 uCamPos;\nvarying float vBorde;\nuniform float uAlfaBorde;\nuniform float uFijo;\n" +
       "uniform vec3 uCuerpoC;\nuniform vec3 uCuerpoE;\nuniform vec3 uBordeC;\nuniform vec3 uBordeE;\nuniform vec3 uCabezaC;\nuniform vec3 uCabezaE;\n" +
       GLSL_FOG_UNIFORMS + GLSL_ADFOG + GLSL_PALETA +
       "void main() {\n" +
       "  float dpx = abs(vSide) * vHalf;\n" +
-      "  float core = clamp(vHalf - uBordePx + 0.5 - dpx, 0.0, 1.0), edge = clamp(vHalf + 0.5 - dpx, 0.0, 1.0);\n" +
+      "  float core = clamp(vHalf - vBorde + 0.5 - dpx, 0.0, 1.0), edge = clamp(vHalf + 0.5 - dpx, 0.0, 1.0);\n" +
       "  vec3 pc = paleta(vS);\n" +
       // los que suben: naranja encendido hacia el rojo (más claro que el suelo rojo, para que se lean); los que bajan: verde claro
       "  vec3 lt = vS < 0.0 ? mix(pc, vec3(1.0, 0.55, 0.22), 0.55) : mix(pc, vec3(0.80, 1.0, 0.62), 0.35);\n" +
@@ -227,7 +227,7 @@ function nuevosVectores() {
       "  if (a < 0.004) discard;\n" +
       "  gl_FragColor = vec4(mix(col, uFogColor, adFog(length(uCamPos - vWp))), a);\n}\n",
     uniforms: { ...reliefU(), ...FOG, uCamPos: uniforms.uCamPos, uNow: { value: 0 }, uPx: { value: new THREE.Vector2(0.002, 0.002) }, uA: { value: 1 },
-      uAnchoK: { value: 1 }, uBordePx: { value: 0.8 }, uCola: { value: 1.1 }, uAlfaBorde: { value: 0.6 }, uFijo: { value: 0 },
+      uAnchoK: { value: 1 }, uBordePx: { value: new THREE.Vector2(0.8, 0.8) }, uCola: { value: 1.1 }, uAlfaBorde: { value: 0.6 }, uFijo: { value: 0 },
       uCuerpoC: { value: new THREE.Vector3() }, uCuerpoE: { value: new THREE.Vector3() }, uBordeC: { value: new THREE.Vector3() },
       uBordeE: { value: new THREE.Vector3() }, uCabezaC: { value: new THREE.Vector3() }, uCabezaE: { value: new THREE.Vector3() } }
   });
