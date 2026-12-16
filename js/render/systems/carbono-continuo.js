@@ -20,17 +20,17 @@
    larga vectores ni copos ni pinta su disco: queda para leer la tasa (aro y rótulo de carbono.js). En la UI, el modo "continuo" se
    llama "Nube" y el de bolitas está oculto. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261247";
-import { state as appState } from "../../core/state.js?v=20261247";
-import { map } from "../../map/style.js?v=20261247";
-import { idleDriver } from "../idle.js?v=20261247";
-import { uniforms } from "../lighting.js?v=20261247";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261247";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261247";
-import { carbono } from "../../carbono/state.js?v=20261247";
-import { flujo } from "../../carbono/model.js?v=20261247";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261247";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261247";
+import { CARBONO } from "../../core/config.js?v=20261248";
+import { state as appState } from "../../core/state.js?v=20261248";
+import { map } from "../../map/style.js?v=20261248";
+import { idleDriver } from "../idle.js?v=20261248";
+import { uniforms } from "../lighting.js?v=20261248";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261248";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261248";
+import { carbono } from "../../carbono/state.js?v=20261248";
+import { flujo } from "../../carbono/model.js?v=20261248";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261248";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261248";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
@@ -158,7 +158,8 @@ function aplicarEstilo(u) {
   if (n === estiloPuesto) return;
   const e = VC.estilos[n] || VC.estilos[0];
   estiloPuesto = n;
-  u.uAnchoK.value = e.anchoK; u.uBordePx.value.set(...[].concat(e.bordePx, e.bordePx).slice(0, 2));   // número, o [atrapa, pierde] u.uCola.value = e.cola; u.uAlfaBorde.value = e.alfaBorde;
+  u.uAnchoK.value = e.anchoK; u.uCola.value = e.cola; u.uAlfaBorde.value = e.alfaBorde; u.uLargoK.value = e.largoK || 1;
+  u.uBordePx.value.set(...[].concat(e.bordePx, e.bordePx).slice(0, 2));   // número, o [atrapa, pierde]
   u.uFijo.value = e.cuerpo ? 1 : 0;
   if (e.cuerpo) {
     u.uCuerpoC.value.fromArray(e.cuerpo[0]); u.uCuerpoE.value.fromArray(e.cuerpo[1]);
@@ -178,7 +179,7 @@ function nuevosVectores() {
   const m = new THREE.ShaderMaterial({
     vertexShader: RELIEF() +
       "attribute vec4 iA;\nattribute vec4 iB;\n" +   // iA = (x, suelo, z, k = ±√(|tasa|/ref)) · iB = (t0, fase, s del color, R)
-      "uniform float uNow;\nuniform vec2 uPx;\nuniform float uAnchoK;\nuniform vec2 uBordePx;\nuniform float uCola;\nvarying float vBorde;\n" +
+      "uniform float uNow;\nuniform vec2 uPx;\nuniform float uAnchoK;\nuniform float uLargoK;\nuniform vec2 uBordePx;\nuniform float uCola;\nvarying float vBorde;\n" +
       "varying float vT;\nvarying float vA;\nvarying float vSide;\nvarying float vS;\nvarying float vHalf;\nvarying vec3 vWp;\n" +
       "const int NP = " + NP + ";\n" +
       "vec3 camino(float d, float H, float k, float ph, float R) {\n" +   // punto a d m del suelo en una columna de alto H
@@ -188,7 +189,7 @@ function nuevosVectores() {
       "  #ifdef RELIEF\n  p.y -= a6Low(p.xz);\n  #endif\n  return p;\n}\n" +
       "void main() {\n" +
       "  float k = iA.w, ak = abs(k), R = iB.w;\n" +
-      "  float H = mix(" + glf(VC.alto[0]) + ", " + glf(VC.alto[1]) + ", ak) * R, L = mix(" + glf(VC.largo[0]) + ", " + glf(VC.largo[1]) + ", ak) * R;\n" +
+      "  float H = mix(" + glf(VC.alto[0]) + ", " + glf(VC.alto[1]) + ", ak) * R, L = mix(" + glf(VC.largo[0]) + ", " + glf(VC.largo[1]) + ", ak) * R * uLargoK;\n" +
       "  float sp = mix(" + glf(VC.vel[0]) + ", " + glf(VC.vel[1]) + ", ak) * R;\n" +
       "  float head = (uNow - iB.x) * sp;\n" +
       "  int j = gl_VertexID >> 1;\n  float side = float((gl_VertexID & 1) * 2 - 1);\n" +
@@ -227,7 +228,7 @@ function nuevosVectores() {
       "  if (a < 0.004) discard;\n" +
       "  gl_FragColor = vec4(mix(col, uFogColor, adFog(length(uCamPos - vWp))), a);\n}\n",
     uniforms: { ...reliefU(), ...FOG, uCamPos: uniforms.uCamPos, uNow: { value: 0 }, uPx: { value: new THREE.Vector2(0.002, 0.002) }, uA: { value: 1 },
-      uAnchoK: { value: 1 }, uBordePx: { value: new THREE.Vector2(0.8, 0.8) }, uCola: { value: 1.1 }, uAlfaBorde: { value: 0.6 }, uFijo: { value: 0 },
+      uAnchoK: { value: 1 }, uLargoK: { value: 1 }, uBordePx: { value: new THREE.Vector2(0.8, 0.8) }, uCola: { value: 1.1 }, uAlfaBorde: { value: 0.6 }, uFijo: { value: 0 },
       uCuerpoC: { value: new THREE.Vector3() }, uCuerpoE: { value: new THREE.Vector3() }, uBordeC: { value: new THREE.Vector3() },
       uBordeE: { value: new THREE.Vector3() }, uCabezaC: { value: new THREE.Vector3() }, uCabezaE: { value: new THREE.Vector3() } }
   });
@@ -298,7 +299,8 @@ function nacerVector(x, z, r, R, now, ctx) {
   const k = Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / CC.refCap));
   const ak = Math.abs(k), H = (VC.alto[0] + (VC.alto[1] - VC.alto[0]) * ak) * R, L = (VC.largo[0] + (VC.largo[1] - VC.largo[0]) * ak) * R;
   const sp = (VC.vel[0] + (VC.vel[1] - VC.vel[0]) * ak) * R;
-  vivos.v.push({ x, y: hS(ctx, x, z), z, k, t0: now, ph: rnd() * TAU, s: normal(CC, r), R, fin: now + 1000 * (H + L) / sp });
+  const lk = (VC.estilos[VC.estilo | 0] || {}).largoK || 1;   // el estilo puede alargar la cola: vive lo que tarda en salir entera
+  vivos.v.push({ x, y: hS(ctx, x, z), z, k, t0: now, ph: rnd() * TAU, s: normal(CC, r), R, fin: now + 1000 * (H + L * lk) / sp });
   vivos.nuevosV = true;
 }
 

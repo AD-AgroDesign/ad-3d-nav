@@ -869,7 +869,15 @@ export const CARBONO = {
         { nombre: "Vino con halo rosado", cuerpo: [[0.06, 0.40, 0.16], [0.28, 0.02, 0.06]], borde: [[0.86, 1.0, 0.82], [1.0, 0.80, 0.80]],
           cabeza: [[0.02, 0.24, 0.08], [0.16, 0.0, 0.03]], anchoK: 1.6, bordePx: [1.5, 2.0], cola: 0.7, alfaBorde: 0.97 },
         { nombre: "Bordó con halo crema", cuerpo: [[0.06, 0.40, 0.16], [0.42, 0.03, 0.08]], borde: [[0.86, 1.0, 0.82], [1.0, 0.95, 0.78]],
-          cabeza: [[0.02, 0.24, 0.08], [0.26, 0.01, 0.04]], anchoK: 1.6, bordePx: [1.5, 2.3], cola: 0.7, alfaBorde: 0.97 }
+          cabeza: [[0.02, 0.24, 0.08], [0.26, 0.01, 0.04]], anchoK: 1.6, bordePx: [1.5, 2.3], cola: 0.7, alfaBorde: 0.97 },
+        // cuarta tanda (2026-12-16, dueño: delicadas: más finas, más largas, con el desvanecido de antes y halos apenas visibles;
+        // emisión en amarillos o naranjas con un halo apenas más oscuro). largoK: × largo de la cola
+        { nombre: "Delicadas: verde y bordó", cuerpo: [[0.07, 0.36, 0.15], [0.45, 0.05, 0.09]], borde: [[0.97, 0.98, 0.9], [0.99, 0.93, 0.86]],
+          cabeza: [[0.03, 0.22, 0.08], [0.30, 0.02, 0.05]], anchoK: 1.1, bordePx: 0.9, cola: 1.1, alfaBorde: 0.6, largoK: 1.4 },
+        { nombre: "Delicadas: verde y amarillo", cuerpo: [[0.07, 0.36, 0.15], [1.0, 0.86, 0.22]], borde: [[0.97, 0.98, 0.9], [0.42, 0.28, 0.04]],
+          cabeza: [[0.03, 0.22, 0.08], [1.0, 0.97, 0.70]], anchoK: 1.1, bordePx: 0.9, cola: 1.1, alfaBorde: 0.6, largoK: 1.4 },
+        { nombre: "Delicadas: verde y ámbar", cuerpo: [[0.07, 0.36, 0.15], [1.0, 0.64, 0.14]], borde: [[0.97, 0.98, 0.9], [0.38, 0.17, 0.03]],
+          cabeza: [[0.03, 0.22, 0.08], [1.0, 0.88, 0.55]], anchoK: 1.1, bordePx: 0.9, cola: 1.1, alfaBorde: 0.6, largoK: 1.4 }
       ]
     },
     nube: {

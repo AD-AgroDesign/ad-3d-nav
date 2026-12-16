@@ -1,7 +1,7 @@
-import { featureCentroid } from "../core/geo.js?v=20261247";
-import { HOME_VIEW, state } from "../core/state.js?v=20261247";
-import { map } from "../map/style.js?v=20261247";
-import { RAZANTE_CAM, corridorCenterline, flyAlongPath, makeFlight } from "./flight.js?v=20261247";
+import { featureCentroid } from "../core/geo.js?v=20261248";
+import { HOME_VIEW, state } from "../core/state.js?v=20261248";
+import { map } from "../map/style.js?v=20261248";
+import { RAZANTE_CAM, corridorCenterline, flyAlongPath, makeFlight } from "./flight.js?v=20261248";
 
 /* ---------- Tour de dron (recorrido distinto en cada vuelo) ---------- */
 export function shuffled(arr) {

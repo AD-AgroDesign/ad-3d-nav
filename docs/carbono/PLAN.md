@@ -122,6 +122,10 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   Tercera tanda, sobre la 5, para que la emisión se lea también sobre el rojo del barbecho (el filo ahora puede ser distinto para
   atrapa y pierde: `bordePx: [atrapa, pierde]`): 7 Bordó con halo grueso, 8 Vino con halo rosado, 9 Bordó con halo crema; hoja
   `c4_flechas_estilos_3.jpg` (con un detalle del rojo a tamaño real).
+  Ojo: en la versión 20261247 un comentario mal puesto dejó sin aplicar `cola` y `alfaBorde` de cada estilo (quedaban 1,1 y 0,6, los de
+  la flechita actual): la hoja 3 y lo que se vio en staging con 5 y 7–9 tenían el desvanecido de antes y el halo más tenue. Corregido.
+  Cuarta tanda (dueño: más finas, más largas, con el desvanecido de antes y halos apenas visibles; emisión amarilla o naranja con halo
+  apenas más oscuro; `largoK` alarga la cola): 10 Delicadas verde y bordó, 11 verde y amarillo, 12 verde y ámbar; hoja `c4_flechas_estilos_4.jpg`.
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

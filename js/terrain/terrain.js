@@ -13,14 +13,14 @@
 
    Fuente y licencia: ver config.js (A6_TERRAIN) y handoffs/a6-terreno.md. */
 import * as THREE from "three";
-import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261247";
-import { emit, on } from "../core/events.js?v=20261247";
-import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261247";
-import { params, state } from "../core/state.js?v=20261247";
-import { quality, terrainEnabled } from "../core/quality.js?v=20261247";
-import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261247";
-import { loadHeightfield } from "./heightfield.js?v=20261247";
-import { cargarAltimetria } from "./altimetria.js?v=20261247";
+import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261248";
+import { emit, on } from "../core/events.js?v=20261248";
+import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261248";
+import { params, state } from "../core/state.js?v=20261248";
+import { quality, terrainEnabled } from "../core/quality.js?v=20261248";
+import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261248";
+import { loadHeightfield } from "./heightfield.js?v=20261248";
+import { cargarAltimetria } from "./altimetria.js?v=20261248";
 
 const DBG = params.has("debug") || params.has("qa");
 

@@ -1,6 +1,6 @@
-import { CLASS_META, CLASS_ORDER } from "../core/config.js?v=20261247";
-import { state } from "../core/state.js?v=20261247";
-import { natureHa } from "../map/data.js?v=20261247";
+import { CLASS_META, CLASS_ORDER } from "../core/config.js?v=20261248";
+import { state } from "../core/state.js?v=20261248";
+import { natureHa } from "../map/data.js?v=20261248";
 
 /* ---------- Panel ---------- */
 export function fmtHa(v) {
