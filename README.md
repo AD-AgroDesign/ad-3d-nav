@@ -39,6 +39,9 @@ Supabase Auth  →  profiles (rol, cliente_id)  →  campos [RLS]  →  bucket g
 - `js/render/` — host de render y sistemas (ver abajo); `lighting.js` (luz, niebla, modos de hora), `atmo.js` (cielo y color), `shaderlib.js`
 - `js/terrain/` — relieve (`terrain.js`, `heightfield.js`)
 - `js/tour/`, `js/ui/`, `js/debug/` — vuelo de dron, panel y controles, API de QA (`__nav3d`, solo con `?qa`/`?debug`)
+- `js/token/grid.js`, `js/render/systems/token.js`, `js/ui/token-ui.js` — tokenización de naturaleza (botón Ⓣ): grilla de 10 × 10 m sobre
+  parches y corredores alineada con MGRS (la clave de cada cuadrícula es su referencia MGRS a 10 m), sección del panel y ficha por
+  cuadrícula. Los datos de cada ficha son **de demostración** (salen de un hash de la clave); diales en `TOKEN` de `config.js`
 - `vendor/` — MapLibre GL 4.7.1, Three.js r170 (`three.module.js`, ES module), supabase-js 2.112.2 (sin CDN externos)
 - `data/<campo>/*.geojson` — copia local de los datos, fuera de git
 
@@ -100,6 +103,18 @@ tour ni cámara automáticos); `?debug` expone `__nav3d`, `__map` y `__state` si
 `?gpu=integrada|dedicada` (simula el tipo de GPU para el terreno según calidad), `?sombras=0|blobs`, `?surcos=0|1`,
 `?agua=off`, `?a4=off`, `?fauna=0`, `?hillshade=0|1`, `?aa=0`, `?tm=` y `?exp=` (tone mapping), y los diales `?a1=`, `?a2=`, `?a3=`, `?a5=` (JSON). `?rasante=v1|v2|v3` (altura de la cámara del rasante) vale con `?qa`/`?debug` o con `?local` en un host de desarrollo.
 `?local` carga los datos de `data/` en vez de Supabase y solo funciona en `localhost`, `127.0.0.1`, `[::1]` y `*.localhost`.
+
+## Simulador de escorrentía
+
+Bloque "Simulador de escorrentía" en su propio panel, que se abre con el botón de la gota con flecha de la barra superior (un panel a la vez: tabla ☰, simulador y ajustes se excluyen; con el simulador prendido y el panel cerrado, el botón lleva un puntito dorado). Calidad, hora del día y relieve viven ahora en el panel "Ajustes" (botón de controles deslizantes). El interruptor prende la vista **Agua natural**:
+dónde se junta el agua en el pico de una lluvia (por defecto 50 mm/h), calculada en el navegador sobre el modelo de terreno
+(DEM) del campo. Es **ilustrativo: no es un estudio hidrológico**, y la lámina de agua está exagerada a propósito para que se vea.
+Al prenderlo se prende también el relieve del terreno (lo necesita). Si el campo es llano o no hay modelo de terreno, el
+interruptor queda deshabilitado y el panel dice por qué. La vista **Velocidad** pinta la rapidez del agua con una paleta turbo en escala logarítmica (leyenda en m/s) y estelas más largas donde el agua va más rápido. El deslizador **Lluvia (mm/h)** (10–100, de a 5) recalcula al soltarlo. Mientras el simulador está prendido, una marca sobre el mapa recuerda que es ilustrativo.
+
+| Parámetro | Efecto |
+|---|---|
+| `?escorrentia=natural` o `?escorrentia=velocidad` | abre con el simulador prendido en esa vista y su panel abierto en escritorio (se aplica en cuanto el campo admite el simulador); el visor lo mantiene en la URL al prender o apagar |
 
 ## Publicación (caché)
 

@@ -13,7 +13,8 @@ export const state = {
   tour: { running: false, timer: null, raf: null, route: [], step: 0 },
   orbit: { running: false, raf: null },
   growth: { inicial: 1, multi: 0 },
-  anim: null
+  anim: null,
+  tokenMode: false     // tokenización de naturaleza prendida (ui/token-ui.js): grilla visible y ficha de cuadrícula al tocar un parche o corredor
 };
 
 export let HOME_VIEW = { center: [-63.7885, -33.865], zoom: 12.6, pitch: 58, bearing: 15 };

@@ -1,0 +1,19 @@
+[
+  {
+    "id": "demo_relieve",
+    "nombre": "Campo sintético (relieve)",
+    "cliente": "Demo",
+    "maxzoom": 17,
+    "pathInicial": "demo_relieve/inicial.geojson",
+    "pathMulti": "demo_relieve/multifuncional.geojson"
+  },
+  {
+    "id": "demo_llano",
+    "nombre": "Campo sintético (llanura con altimetría)",
+    "cliente": "Demo",
+    "maxzoom": 17,
+    "pathInicial": "demo_llano/inicial.geojson",
+    "pathMulti": "demo_llano/multifuncional.geojson",
+    "altimetria": "demo_llano/altimetria/manifest.json"
+  }
+]

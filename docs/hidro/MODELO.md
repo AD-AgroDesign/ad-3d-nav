@@ -55,6 +55,12 @@ El simulador se ofrece solo si el campo tiene relieve que el DEM pueda resolver:
 `terrain.stats.pendienteP95 > 2,5 %` (mismos umbrales que `A6_TERRAIN.auto`). En los campos llanos el resultado es ruido
 del DEM (verificado con las demos): el bloque aparece deshabilitado con el motivo.
 
+**Excepción, campos con altimetría precisa** (decisión del dueño, 2026-12-03; `docs/altimetria.md`): si el campo tiene cargado
+un DEM propio de alta resolución (`terrain.altimetria`, curvas cada 0,20 m), el simulador se ofrece aunque los umbrales den
+"llano" (`HIDRO.altimetria.habilita`). Con ese dato el resultado deja de ser ruido: sobre tres campos reales de llanura,
+perturbando el DEM con su error, el área de aporte se repite con correlación 0,65–0,72 (SRTM 0,45–0,50) y los cauces
+reaparecen a < 30 m en el 72–73 % (SRTM 32–38 %). El motor corre con los ajustes de llanura del §8.
+
 ## 5. Tolerancias del port (tests de F1)
 Sobre el campo sintético, JS vs Python, misma grilla:
 - `F` (relleno): |Δ| ≤ 1e-3 m en el 99,9 % de las celdas.
@@ -91,3 +97,30 @@ frena ≥ 16 %; en una confluencia cruzada por un corredor, 0,89 → 0,53 m/s; c
 - Estado estacionario: no hay tiempo, ni encharcamiento que se llena, ni infiltración de lo que llega de aguas arriba.
 - n y CN de tabla, a validar por un especialista. Todo es dial.
 - La comparación inicial vs multi es el mensaje robusto (mismo terreno, mismo método); los valores absolutos, no.
+
+## 8. Llanura con altimetría precisa (`HIDRO.altimetria`, solo si `terrain.altimetria`)
+Los campos con SRTM corren exactamente igual que antes (tests 4b: diales sin cambio y resultado idéntico).
+- **Piso de pendiente `sMin` = 0,001** (en vez de 0,004). El 0,4 % se calibró para SRTM; en llanura dejaba en el piso al
+  64–87 % de las celdas y la velocidad la decidía el piso, no el terreno. Con curvas cada 0,20 m la pendiente local tiene
+  ±0,04 % (mediana) a ±0,10 % (p90) de incertidumbre: 0,1 % es lo más bajo que el dato distingue (queda en el piso el 10–23 %).
+- **Encharcamiento** (`encharque`): las celdas donde el relleno supera al terreno en más de `hMinM` = 5 cm son depresiones
+  cerradas: ahí el agua se junta, no corre. `encharcar()` (runoff.js) pone la lámina = profundidad bajo la cota de desborde,
+  la velocidad del agua quieta (`vMs` = 0,005 m/s) y `prepararTerreno` anula la dirección (sin flowmap ni estelas rectas del
+  relleno). 5 cm es del orden del error del dato (3–6 cm contra las curvas); los charcos > 5 cm se repiten en el 76–97 % de su
+  superficie al perturbar el DEM. Estadístico nuevo: `encharcadoHa`, y `fuenteDem` ("srtm" | "altimetria"). El panel lo muestra como
+  "Agua encharcada en bajos" (un solo valor: es del terreno, igual en los dos paisajes), solo si `fuenteDem` es "altimetria".
+  Con SRTM no se usa: sus "pozos" son copas y ruido (lagunas falsas de 5–7 m).
+- **Borde neutral** (`bordeNeutral`): afuera del campo el único dato es el SRTM (escalones de 1 m, error 1,5–2,5 m), que no puede
+  afirmar un umbral de decímetros. Sin esta regla, en los campos de prueba el SRTM de afuera embalsaba charcos contra el límite
+  que el satélite no muestra (encharcado 120 / 159 / 20 ha). `rellenoBordeNeutral` (engine.js) hace un relleno **mixto**: adentro
+  del campo, el relleno sembrado también en la primera celda de afuera (`anilloExterior`; el agua que llega al límite sale a la
+  cota medida en el límite); afuera, el relleno de siempre, para que el agua de afuera siga entrando (sembrar el anillo en todo el
+  dominio lo volvía sumidero y cortaba ~800 ha de aporte). Resultado: 91 / 39 / 10 ha, solo lo que cierra la altimetría.
+  Efecto en el caudal: donde un bajo del borde rebalsaba hacia adentro porque el SRTM lo frenaba, ahora desagua por el límite
+  (en un campo de prueba, Q pico 83 → 43 m³/s). Costo: un relleno más y un ordenamiento (~+70–110 ms en el worker).
+- **Carga del terreno**: el motor baja el DEM de `demFuente()` (terrain.js), que con altimetría son las teselas parcheadas del
+  campo; el margen de cuenca de 1,5 km sigue siendo SRTM (suavizado si el manifest lo trae).
+- Límites: es un estado estacionario en el pico; el encharcamiento muestra **dónde** se junta el agua, no cuánto tarda en
+  llenarse ni si desborda. Lo que pasa afuera del campo (vaguadas que siguen, umbrales) depende del SRTM y no se afirma.
+- Campo sintético para verlo: `?fixture=demo_llano` (`dev/fixtures/gen_demo_llano.py`). Con `&altimetria=0` el mismo campo
+  da "llano" y el simulador queda deshabilitado.
