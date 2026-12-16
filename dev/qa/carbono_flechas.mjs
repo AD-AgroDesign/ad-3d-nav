@@ -4,7 +4,7 @@
 // SwiftShader va a ~1 cuadro por segundo: se multiplican los intentos para ver la densidad de una GPU a ~60 fps.
 import { parseArgs, launchHeadless, openViewer, mkdirp, path } from './lib.mjs';
 
-const a = parseArgs(process.argv.slice(2), { base: 'http://localhost:8080', query: 'fixture=demo_relieve', size: '1100x700', out: './out/carbono_flechas' });
+const a = parseArgs(process.argv.slice(2), { base: 'http://localhost:8080', query: 'fixture=demo_relieve', size: '1100x700', out: './out/carbono_flechas', estilos: '', escenas: '' });
 const [W, H] = a.size.split('x').map(Number);
 const out = mkdirp(a.out);
 const browser = await launchHeadless();
@@ -21,11 +21,13 @@ const n = await page.evaluate(async url => (await import(url)).CARBONO.continuo.
 const escenas = [
   ['verde', () => ({ center: P('zona1'), zoom: 17.2, pitch: 68, bearing: 25 }), { zona1: 'trigo', zona2: 'trigo', zona3: 'trigo' }],
   ['naranja', () => ({ center: P('zona2'), zoom: 17.2, pitch: 68, bearing: 25 }), { zona1: 'trigo', zona2: 'sin', zona3: 'trigo' }],
+  ['rojo', () => ({ center: P('zona2'), zoom: 17.2, pitch: 68, bearing: 25 }), { zona1: 'trigo', zona2: 'barbecho', zona3: 'trigo' }],
   ['monte', () => ({ center: P('parche-le'), zoom: 17.4, pitch: 66, bearing: 25 }), { zona1: 'trigo', zona2: 'trigo', zona3: 'trigo' }]
 ];
-for (const [nombre, vista, cult] of escenas) {
+const lista = a.estilos ? a.estilos.split(',').map(Number) : [...Array(n).keys()];   // --estilos 0,2,4,5,6 · --escenas verde,rojo
+for (const [nombre, vista, cult] of escenas.filter(e => !a.escenas || a.escenas.split(',').includes(e[0]))) {
   await page.evaluate(([v, c]) => { const N = window.__nav3d; N.cultivos.set(c); N.setView(v); }, [vista(), cult]);
-  for (let e = 0; e < n; e++) {
+  for (const e of lista) {
     await cfg('C.continuo.vectores.estilo = arg;', e);
     await page.waitForTimeout(9000);
     await page.screenshot({ path: path.join(out, `${nombre}-${e}.png`) });

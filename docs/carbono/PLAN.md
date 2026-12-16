@@ -117,6 +117,8 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   Propuestas en `CARBONO.continuo.vectores.estilos` (0 Actual, 1 Claras con contorno, 2 Oscuras con halo, 3 Blancas y humo: colores
   fijos que no dependen del suelo, más anchas, filo de contraste y cola más visible). Se prueban en staging con `?flechas=N`. Hoja:
   `docs/carbono/bocetos/c4_flechas_estilos.jpg` (`node dev/qa/carbono_flechas.mjs`). De arranque sigue la 0 hasta que el dueño elija.
+  Segunda tanda (dueño: "más cerca de la 2", pero con un color para atrapa y otro para pierde): 4 Verde oscuro y bordó, 5 Verde y
+  bordó con halo teñido (menta / rosado), 6 Verde intenso y carmín; hoja `c4_flechas_estilos_2.jpg` (también sobre suelo rojo de barbecho).
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

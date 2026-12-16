@@ -855,7 +855,14 @@ export const CARBONO = {
         { nombre: "Oscuras con halo",     cuerpo: [[0.05, 0.27, 0.12], [0.30, 0.09, 0.03]], borde: [[1.0, 0.98, 0.9], [1.0, 0.95, 0.86]],
           cabeza: [[0.02, 0.16, 0.06], [0.18, 0.05, 0.02]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.9 },
         { nombre: "Blancas y humo",       cuerpo: [[0.97, 1.0, 0.95], [0.24, 0.22, 0.21]], borde: [[0.04, 0.17, 0.08], [0.98, 0.95, 0.88]],
-          cabeza: [[1, 1, 1], [0.10, 0.09, 0.09]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.95 }
+          cabeza: [[1, 1, 1], [0.10, 0.09, 0.09]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.95 },
+        // 2026-12-16, segunda tanda (dueño: "más cerca de la 2", pero recuperando un color para atrapa y otro para pierde)
+        { nombre: "Verde oscuro y bordó",  cuerpo: [[0.07, 0.36, 0.15], [0.45, 0.05, 0.09]], borde: [[1.0, 0.98, 0.9], [1.0, 0.95, 0.88]],
+          cabeza: [[0.03, 0.22, 0.08], [0.30, 0.02, 0.05]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.9 },
+        { nombre: "Verde y bordó, halo teñido", cuerpo: [[0.06, 0.40, 0.16], [0.50, 0.05, 0.10]], borde: [[0.86, 1.0, 0.82], [1.0, 0.86, 0.84]],
+          cabeza: [[0.02, 0.24, 0.08], [0.32, 0.02, 0.05]], anchoK: 1.6, bordePx: 1.5, cola: 0.7, alfaBorde: 0.95 },
+        { nombre: "Verde intenso y carmín", cuerpo: [[0.10, 0.52, 0.20], [0.62, 0.07, 0.13]], borde: [[1.0, 1.0, 0.96], [1.0, 1.0, 0.96]],
+          cabeza: [[0.05, 0.32, 0.11], [0.40, 0.03, 0.07]], anchoK: 1.6, bordePx: 1.3, cola: 0.7, alfaBorde: 0.95 }
       ]
     },
     nube: {

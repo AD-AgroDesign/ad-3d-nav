@@ -20,17 +20,17 @@
    larga vectores ni copos ni pinta su disco: queda para leer la tasa (aro y rótulo de carbono.js). En la UI, el modo "continuo" se
    llama "Nube" y el de bolitas está oculto. */
 import * as THREE from "three";
-import { CARBONO } from "../../core/config.js?v=20261245";
-import { state as appState } from "../../core/state.js?v=20261245";
-import { map } from "../../map/style.js?v=20261245";
-import { idleDriver } from "../idle.js?v=20261245";
-import { uniforms } from "../lighting.js?v=20261245";
-import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261245";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261245";
-import { carbono } from "../../carbono/state.js?v=20261245";
-import { flujo } from "../../carbono/model.js?v=20261245";
-import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261245";
-import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261245";
+import { CARBONO } from "../../core/config.js?v=20261246";
+import { state as appState } from "../../core/state.js?v=20261246";
+import { map } from "../../map/style.js?v=20261246";
+import { idleDriver } from "../idle.js?v=20261246";
+import { uniforms } from "../lighting.js?v=20261246";
+import { GLSL_ADFOG, GLSL_FOG_UNIFORMS } from "../shaderlib.js?v=20261246";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261246";
+import { carbono } from "../../carbono/state.js?v=20261246";
+import { flujo } from "../../carbono/model.js?v=20261246";
+import { normal, GLSL_PALETA } from "../../carbono/paleta.js?v=20261246";
+import { carbonoDatos, carbonoNubes } from "./carbono.js?v=20261246";
 
 const CC = CARBONO.continuo, VC = CC.vectores, NC = CC.nube;
 const NP = 10;                     // puntos por vector (cinta en pantalla)
