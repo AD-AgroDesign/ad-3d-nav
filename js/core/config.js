@@ -834,7 +834,7 @@ export const CARBONO = {
     borde: 0.8,                // el color del suelo se desvanece desde borde·R hasta R
     lift: 0.4, liftDist: 0.002, liftDesdeM: 600,   // mismo criterio que el mapa de velocidad de escorrentía
     vectores: {
-      intentosPorSeg: 110,     // por nube; cada intento prospera con model.flujo (como las bolitas)
+      intentosPorSeg: 75,      // por nube (dueño 2026-12-16: menos que los 110 de antes, con la cola larga del estilo se veía cargada); cada intento prospera con model.flujo. Solo Nube: Mapa usa CARBONO.mapa.vectores
       max: 3000,               // tope de vectores vivos (todas las nubes)
       alto: [0.5, 1.2],        // × R · altura de la columna según |tasa| (mín, máx)
       largo: [0.22, 0.7],      // × R · largo del vector

@@ -8,16 +8,16 @@
    Rótulos: lectura numérica junto a cada nube y, con su interruptor (apagado de arranque), un rótulo fijo por tipo de ambiente.
    Modos: "bolitas" (oculto desde 2026-12-15) | "continuo" (en la UI, "Nube") | "mapa". El modo mapa (dueño, 2026-12-14) es el continuo (misma nube, vectores y copos) con todo el campo
    pintado con su escala, y muestra su deslizador de opacidad (mismo patrón que "Opacidad de la capa" de Impacto en la Producción). */
-import { CARBONO } from "../core/config.js?v=20261250";
-import { on } from "../core/events.js?v=20261250";
-import { state as appState } from "../core/state.js?v=20261250";
-import { map } from "../map/style.js?v=20261250";
-import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261250";
-import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261250";
-import { colorCss, normal } from "../carbono/paleta.js?v=20261250";   // barra del modo continuo: la misma paleta que el shader
-import { cultivos } from "../cultivos/state.js?v=20261250";
-import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261250";
-import { registrarPanel } from "./paneles-ui.js?v=20261250";
+import { CARBONO } from "../core/config.js?v=20261251";
+import { on } from "../core/events.js?v=20261251";
+import { state as appState } from "../core/state.js?v=20261251";
+import { map } from "../map/style.js?v=20261251";
+import { fmtTasa, nombre, tasaCO2 } from "../carbono/model.js?v=20261251";
+import { addAnchor, carbono, clearAnchors, moveAnchor, removeAnchor, setAmbientes, setCarbono, setCursor, setModo, setOpacidad, setRotulos } from "../carbono/state.js?v=20261251";
+import { colorCss, normal } from "../carbono/paleta.js?v=20261251";   // barra del modo continuo: la misma paleta que el shader
+import { cultivos } from "../cultivos/state.js?v=20261251";
+import { poliniz, setPoliniz } from "../poliniz/state.js?v=20261251";
+import { registrarPanel } from "./paneles-ui.js?v=20261251";
 
 const NOTA = "Simulación ilustrativa. No es un estudio de carbono: las tasas son orientativas, de los primeros años, y las bolitas no " +
   "están a escala. El monte y las pasturas perennes atrapan carbono, sobre todo en el suelo; la agricultura continua lo pierde, y " +

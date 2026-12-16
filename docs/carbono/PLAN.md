@@ -130,6 +130,7 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   En Nube se mantiene la densidad de antes (dueño): la cola más larga hace vivir más a cada vector, y se compensa la probabilidad de nacer
   con la vida relativa (`densidadNube`). Arreglo: en Mapa, con el relieve apagado (a mano o por fluidez) las flechitas nacían fuera de
   cuadro: el plano de muestreo y la escala usaban la altura del relieve completo; ahora restan `lowAt` (relieve vivo).
+  Después el dueño pidió menos flechitas en Nube (se veía cargada): `CARBONO.continuo.vectores.intentosPorSeg` 110 → 75 (−32 %). Mapa no cambia.
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 
