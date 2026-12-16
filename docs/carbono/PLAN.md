@@ -113,6 +113,10 @@ Por lo demás se comporta igual que el continuo: la nube con vectores y copos de
   Tirones: `map.unproject` costaba ~0,2 ms por punto (≈ 20 por frame); ahora pantalla → suelo con la inversa de la matriz de la escena
   contra un plano a la altura media del campo, y los buffers de instancias se compactan sin arrays nuevos y se suben solo al cambiar
   (y solo el tramo usado). SwiftShader con 10× intentos: ~270 → ~18 ms de CPU por frame del sistema (`stats().carbonoContinuo.cpuMs`).
+- **Contraste de las flechitas (dueño, 2026-12-16):** con la paleta del suelo, a veces se pierden contra el suelo del mismo color.
+  Propuestas en `CARBONO.continuo.vectores.estilos` (0 Actual, 1 Claras con contorno, 2 Oscuras con halo, 3 Blancas y humo: colores
+  fijos que no dependen del suelo, más anchas, filo de contraste y cola más visible). Se prueban en staging con `?flechas=N`. Hoja:
+  `docs/carbono/bocetos/c4_flechas_estilos.jpg` (`node dev/qa/carbono_flechas.mjs`). De arranque sigue la 0 hasta que el dueño elija.
 QA: `node dev/qa/carbono_mapa.mjs --out out/carbono_mapa` (antes = continuo con la nube, después = mapa, en los dos paisajes; maíz y
 barbecho en los macroambientes; opacidad 30 % y 100 %; panel en los tres modos y clic real en el botón y el deslizador).
 

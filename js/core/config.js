@@ -842,7 +842,21 @@ export const CARBONO = {
       anchoPx: [1.6, 3.2],
       alfa: 0.9,
       viento: [0.45, 0.2],     // × R · deriva arriba de la columna de los que suben
-      helice: 0.14             // × R · radio del remolino de los que bajan
+      helice: 0.14,            // × R · radio del remolino de los que bajan
+      /* Estilo de las flechitas (dueño 2026-12-16: a veces se pierden contra el suelo pintado del mismo color). Propuestas para comparar;
+         en staging se prueban en vivo con ?flechas=N (sin recargar el resto: el shader lee el estilo en cada frame).
+           cuerpo/borde: [atrapa, pierde] en sRGB 0..1 (null = color de la paleta como hasta ahora) · cabeza: color de la punta
+           anchoK: × ancho · bordePx: filo de contraste · cola: exponente del desvanecido de la cola (menos = cola más visible) */
+      estilo: 0,
+      estilos: [
+        { nombre: "Actual",               cuerpo: null, borde: null, cabeza: null, anchoK: 1, bordePx: 0.8, cola: 1.1, alfaBorde: 0.6 },
+        { nombre: "Claras con contorno",  cuerpo: [[0.93, 1.0, 0.88], [1.0, 0.94, 0.84]], borde: [[0.04, 0.17, 0.08], [0.24, 0.07, 0.03]],
+          cabeza: [[1, 1, 1], [1, 1, 1]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.95 },
+        { nombre: "Oscuras con halo",     cuerpo: [[0.05, 0.27, 0.12], [0.30, 0.09, 0.03]], borde: [[1.0, 0.98, 0.9], [1.0, 0.95, 0.86]],
+          cabeza: [[0.02, 0.16, 0.06], [0.18, 0.05, 0.02]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.9 },
+        { nombre: "Blancas y humo",       cuerpo: [[0.97, 1.0, 0.95], [0.24, 0.22, 0.21]], borde: [[0.04, 0.17, 0.08], [0.98, 0.95, 0.88]],
+          cabeza: [[1, 1, 1], [0.10, 0.09, 0.09]], anchoK: 1.45, bordePx: 1.2, cola: 0.7, alfaBorde: 0.95 }
+      ]
     },
     nube: {
       intentosPorSeg: 7,       // por nube (dueño 2026-12-10: se queda en 7 aunque la vida sea corta: la nube quieta, más liviana); prospera con (pérdida / refEm)^0,5 y nace un cúmulo de 1 a `porCumulo` copos
@@ -881,6 +895,10 @@ export const CARBONO = {
     rotulos: { bloqueM: 300, minR: 18, sepM: 500, max: 10 }
   }
 };
+{   // ?flechas=N: estilo de las flechitas del carbono (propuestas del 2026-12-16, para probar en staging)
+  const q = new URLSearchParams(location.search), n = +q.get("flechas");
+  if (q.has("flechas") && n >= 0 && n < CARBONO.continuo.vectores.estilos.length) CARBONO.continuo.vectores.estilo = n | 0;
+}
 /* === CARBONO: fin === */
 
 /* === TOKEN: inicio === */
