@@ -8,7 +8,7 @@
    grupo (opcional): se muestra UN solo rótulo por grupo, el primero de la lista que entre entero en la pantalla sin pisar a otro ni quedar
    tapado por la barra o el panel abierto. Los siguientes son lugares alternativos para cuando el principal no se ve.
    ladoM + minPx (opcionales): lado en metros de lo rotulado; si en pantalla mide menos de minPx, no lleva rótulo (hasta acercarse). */
-import { map } from "../map/style.js?v=20261254";
+import { map } from "../map/style.js?v=20261255";
 
 const capas = [];   // todas las capas: cada una esquiva lo que pusieron las anteriores en el mismo cuadro
 

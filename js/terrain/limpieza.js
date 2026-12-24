@@ -11,7 +11,7 @@
  * Criterio (limpiarPicos): un píxel es falso si se aparta de la mediana de 24 vecinos (radios 2, 4 y 6) más que
  * max(minM, k · desvío mediano de esos vecinos). En la llanura ese desvío es de 1 a 3 m y el pico salta; en la montaña es de decenas o
  * cientos de metros y las cumbres reales quedan. Medido contra z13 en cinco zonas: ver docs/altimetria.md. */
-import { decodePngRGB } from "./heightfield.js?v=20261254";
+import { decodePngRGB } from "./heightfield.js?v=20261255";
 
 const TS = 256;
 export const LIMPIEZA = { minM: 45, minVecinoM: 12, k: 6, pasadas: 3, maxSospechosos: 0.06 };

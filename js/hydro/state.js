@@ -14,13 +14,13 @@
              error     "" o el mensaje del último fallo
              opacity   opacidad visual de las capas del simulador (HIDRO.vis.opacidad; no calcula nada)
    Evento "runoff" (core/events.js): payload = getState() + { cambio: "mode"|"rain"|"availability"|"computing"|"result"|"error"|"opacity" }. */
-import { HIDRO } from "../core/config.js?v=20261254";
-import { state as appState } from "../core/state.js?v=20261254";
-import { emit } from "../core/events.js?v=20261254";
-import { terrain, demFuente } from "../terrain/terrain.js?v=20261254";
-import { cargarEntradaGrilla } from "./load.js?v=20261254";
-import { sceneToCell } from "./grid.js?v=20261254";
-import { paramsMotor } from "./params.js?v=20261254";
+import { HIDRO } from "../core/config.js?v=20261255";
+import { state as appState } from "../core/state.js?v=20261255";
+import { emit } from "../core/events.js?v=20261255";
+import { terrain, demFuente } from "../terrain/terrain.js?v=20261255";
+import { cargarEntradaGrilla } from "./load.js?v=20261255";
+import { sceneToCell } from "./grid.js?v=20261255";
+import { paramsMotor } from "./params.js?v=20261255";
 
 export { paramsMotor };
 
@@ -122,7 +122,7 @@ const featuresDe = key => appState.data[key].features.filter(f => f.geometry)
   .map(f => ({ cls: f.properties._cls, type: f.geometry.type, coordinates: f.geometry.coordinates }));
 
 function crearWorker() {
-  worker = new Worker(new URL("./worker.js?v=20261254", import.meta.url), { type: "module" });
+  worker = new Worker(new URL("./worker.js?v=20261255", import.meta.url), { type: "module" });
   worker.onmessage = (ev) => {
     const m = ev.data, p = pendientes.get(m.id);
     if (!p) return;

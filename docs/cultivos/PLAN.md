@@ -122,5 +122,6 @@ y con los de carbono; si dos capas chocan, manda la del panel abierto.
   adelante. Ahora lleva rótulo cada fragmento desde 0,5 ha.
 - **Uno solo por fragmento (dueño, 2026-12-24, versión 20261254):** repetirlo cada 400 m cargaba la vista de lejos. Se muestra uno; al
   acercarse, si ese punto sale de la pantalla o queda tapado por el panel, el rótulo pasa a un lugar alternativo a la vista. Los fragmentos que en
-  pantalla miden menos de 70 px no llevan rótulo hasta acercarse. Diales:
+  pantalla miden menos de 70 px no llevan rótulo hasta acercarse, salvo el mayor de cada macroambiente (versión 20261255: en la vista
+  inicial del celular no quedaba ninguno). Diales:
   `CULTIVOS.rotulos`. Hoja: `entrega/hoja_rotulos_antes_despues.jpg` (izquierda, repetidos; derecha, uno por fragmento); QA `dev/qa/cultivos_rotulos.mjs`.

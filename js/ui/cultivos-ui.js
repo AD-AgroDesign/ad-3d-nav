@@ -7,14 +7,14 @@
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Rótulos de cultivos": nombre del cultivo sobre cada lote (ui/rotulos-mapa.js), apagado al arrancar.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261254";
-import { on } from "../core/events.js?v=20261254";
-import { state } from "../core/state.js?v=20261254";
-import { setScenario } from "../map/scenario.js?v=20261254";
-import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261254";
-import { map } from "../map/style.js?v=20261254";
-import { capaRotulos } from "./rotulos-mapa.js?v=20261254";
-import { registrarPanel } from "./paneles-ui.js?v=20261254";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261255";
+import { on } from "../core/events.js?v=20261255";
+import { state } from "../core/state.js?v=20261255";
+import { setScenario } from "../map/scenario.js?v=20261255";
+import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261255";
+import { map } from "../map/style.js?v=20261255";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261255";
+import { registrarPanel } from "./paneles-ui.js?v=20261255";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
   "con la escorrentía prendida bajan al suelo. CS = cultivo de servicio: se siembra en el invierno, en lugar del barbecho, y su rastrojo " +
@@ -126,7 +126,8 @@ function rotulos() {
     for (const principal of [true, false]) for (let i = 0; i < n; i++) for (const z of zs) {
       const et = z.etiquetas[i]; if (!et || et.principal !== principal) continue;
       const t = CULTIVOS.tipos[cultivos.asignado[z.cls]];
-      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, grupo: z.cls + "-" + et.frag, ladoM: Math.sqrt(et.ha * 10000), minPx: CULTIVOS.rotulos.minPx, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
+      // el fragmento mayor de cada macroambiente (frag 0) no tiene mínimo: de lejos, y en el celular, cada cultivo conserva un rótulo
+      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, grupo: z.cls + "-" + et.frag, ladoM: Math.sqrt(et.ha * 10000), minPx: et.frag ? CULTIVOS.rotulos.minPx : 0, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
     }
   }
   capa.poner(items);

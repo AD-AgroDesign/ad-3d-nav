@@ -13,7 +13,7 @@
  * Las teselas viven al lado del manifest (<carpeta>/<z>/<x>/<y>.png) y se piden con URL firmada, como los GeoJSON.
  * Si algo falla, el campo sigue con el SRTM (nunca deja al usuario sin relieve). `?altimetria=0` la apaga (comparar antes/después).
  */
-import { limpiarTesela } from "./limpieza.js?v=20261254";
+import { limpiarTesela } from "./limpieza.js?v=20261255";
 
 const PROTO = "adalt";
 let _activa = null;   // { man, urls: Map("z/x/y" → URL firmada), dir, firmadas: ms, fallback }
