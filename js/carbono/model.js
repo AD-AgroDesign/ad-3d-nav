@@ -12,7 +12,7 @@
 const ZONAS = ["zona1", "zona2", "zona3"];
 export const esZona = cls => ZONAS.includes(cls);
 
-/* Tasa en t C/ha/año. `cultivo`: "soja" | "maiz" | "trigo" | "girasol" | null (solo cuenta en los macroambientes). */
+/* Tasa en t C/ha/año. `cultivo`: "soja" | "csSoja" | "maiz" | "csMaiz" | "trigo" | "girasol" | null (solo cuenta en los macroambientes). */
 export function tasaC(cfg, cls, cultivo) {
   if (esZona(cls)) {
     const base = cfg.cultivos[cultivo && cfg.cultivos[cultivo] !== undefined ? cultivo : "sin"];

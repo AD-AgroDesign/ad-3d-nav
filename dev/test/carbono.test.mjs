@@ -27,6 +27,14 @@ t("macroambientes: el cultivo cambia el signo y la lluvia multiplica", () => {
   assert.ok(tasaC(CFG, "zona2", "barbecho") < tasaC(CFG, "zona2", null), "el barbecho pierde más que la agricultura continua");
 });
 
+t("cultivo de servicio: suma lo mismo a soja y maíz, y queda por debajo de la pastura perenne", () => {
+  const d = (cs, b) => tasaC(CFG, "zona2", cs) - tasaC(CFG, "zona2", b);
+  assert.ok(Math.abs(d("csSoja", "soja") - 0.3) < 1e-9 && Math.abs(d("csMaiz", "maiz") - 0.3) < 1e-9);
+  assert.ok(tasaC(CFG, "zona2", "csSoja") > 0, "la soja pasa de perder a atrapar");
+  assert.ok(tasaC(CFG, "zona1", "csMaiz") < tasaC(CFG, "corr-herb"));
+  assert.equal(nombre(CFG, "zona1", "csMaiz"), "macroambiente con CS + maíz");
+});
+
 t("flujo: pleno con la referencia, 0 sin intercambio, monótono", () => {
   assert.equal(flujo(CFG, CFG.refCO2), 1);
   assert.equal(flujo(CFG, 0), 0);

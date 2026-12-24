@@ -7,20 +7,21 @@
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Rótulos de cultivos": nombre del cultivo sobre cada lote (ui/rotulos-mapa.js), apagado al arrancar.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261251";
-import { on } from "../core/events.js?v=20261251";
-import { state } from "../core/state.js?v=20261251";
-import { setScenario } from "../map/scenario.js?v=20261251";
-import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261251";
-import { map } from "../map/style.js?v=20261251";
-import { capaRotulos } from "./rotulos-mapa.js?v=20261251";
-import { registrarPanel } from "./paneles-ui.js?v=20261251";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261252";
+import { on } from "../core/events.js?v=20261252";
+import { state } from "../core/state.js?v=20261252";
+import { setScenario } from "../map/scenario.js?v=20261252";
+import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261252";
+import { map } from "../map/style.js?v=20261252";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261252";
+import { registrarPanel } from "./paneles-ui.js?v=20261252";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
-  "con la escorrentía prendida bajan al suelo.";
+  "con la escorrentía prendida bajan al suelo. CS = cultivo de servicio: se siembra en el invierno, en lugar del barbecho, y su rastrojo " +
+  "cubre el suelo del cultivo que sigue. Mirá el efecto en el simulador de carbono.";
 const AVISO = "Se cambió al Paisaje Multifuncional.";   // corto: una línea, para no estirar el panel
 const SIN = { v: "", label: "Sin cultivo", color: null };
-const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];
+const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend, sub: !!CULTIVOS.tipos[k].base }))];
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
 
 let panel, btn, lista, vacio, quitar, aviso, rotSw, capa, armadas = "";
@@ -45,6 +46,7 @@ function desplegable(zona, nombre) {
   const menu = document.createElement("ul"); menu.className = "cu-menu"; menu.setAttribute("role", "listbox");
   for (const o of OPCIONES) {
     const li = document.createElement("li"); li.dataset.v = o.v; li.setAttribute("role", "option");
+    if (o.sub) li.className = "cu-sub";   // CS + cultivo: variante del cultivo de arriba, con sangría
     const dot = document.createElement("span"); dot.className = "dot"; if (o.color) dot.style.background = o.color;
     const nm = document.createElement("span"); nm.className = "dd-name"; nm.textContent = o.label;
     const ck = document.createElement("span"); ck.className = "check"; ck.textContent = "✓";

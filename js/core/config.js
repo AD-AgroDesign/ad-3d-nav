@@ -676,9 +676,13 @@ export const CULTIVOS = {
     /* Sorgo y camelina (pedido del equipo técnico, 2026-12-09): sorgo granífero con panoja rojiza; camelina en flor (amarillo
        pálido, fina, hileras cerradas como el trigo). */
     sorgo:    { label: "Sorgo",    spacing: 0.52,  period: 4.16,  wind: 0.05, rowA: 0.26, top: ["#93451f", 0.45], gain: 1.0, legend: "#a5532c", h: 1.4 },
-    camelina: { label: "Camelina", spacing: 0.175, period: 2.8,   wind: 0.12, rowA: 0.10, top: ["#c2c25e", 0.35], gain: 0.95, legend: "#d4cc6a", h: 0.7 }
+    camelina: { label: "Camelina", spacing: 0.175, period: 2.8,   wind: 0.12, rowA: 0.10, top: ["#c2c25e", 0.35], gain: 0.95, legend: "#d4cc6a", h: 0.7 },
+    /* Cultivo de servicio (CS) antes del cultivo principal (pedido del dueño, 2026-12-24). `base` = cultivo principal: se dibuja ese mismo
+       cultivo, con el mismo espaciado, período y altura, y encima el CS ya terminado (manto de paja rolada y algo de rebrote) en el entresurco. */
+    csSoja:   { label: "CS + Soja", base: "soja", spacing: 0.52, period: 4.16, wind: 0.06, rowA: 0.10, top: ["#6d8148", 0.25], gain: 1.0, legend: "#8fbf5a", h: 0.8 },
+    csMaiz:   { label: "CS + Maíz", base: "maiz", spacing: 0.52, period: 4.16, wind: 0.05, rowA: 0.16, top: ["#8a8550", 0.35], gain: 0.9, legend: "#b9c768", h: 2.3 }
   },
-  orden: ["soja", "maiz", "trigo", "girasol", "sorgo", "camelina", "barbecho"],   // orden del desplegable e índice del cultivo en el shader
+  orden: ["soja", "csSoja", "maiz", "csMaiz", "trigo", "girasol", "sorgo", "camelina", "barbecho"],   // orden del desplegable e índice del cultivo en el shader
   /* Vigor por macroambiente (mayor PP más oscuro y parejo; menor PP más claro): multiplicador de brillo y de amarilleo. */
   vigor: { zona1: [0.94, 0.0], zona2: [1.0, 0.05], zona3: [1.05, 0.12] },
   texSize: { full: 512, lite: 256 },          // px del tile de cada cultivo (Baja: lite)
@@ -793,8 +797,10 @@ export const CARBONO = {
      (opción propia del desplegable de cultivos, dueño 2026-12-04) es lo que más pierde. Sin cultivo elegido (el estado de arranque) = la
      misma agricultura continua del Paisaje Actual: así el balance de arranque compara paisajes. La lluvia multiplica: mayor PP más
      intercambio (en los dos sentidos). */
-  cultivos: { sin: -0.3, soja: -0.2, maiz: 0.2, trigo: 0.1, girasol: -0.1, barbecho: -0.5, sorgo: 0.25, camelina: -0.1 },   // sorgo y camelina: tasas PROVISORIAS, a confirmar con el equipo técnico
-  nombreCultivo: { soja: "soja", maiz: "maíz", trigo: "trigo", girasol: "girasol", barbecho: "barbecho", sorgo: "sorgo", camelina: "camelina" },
+  /* Con cultivo de servicio (CS): la tasa del cultivo principal + 0,3 t C/ha/año, el mismo aporte para los dos (raíces y rastrojo del
+     invierno en lugar del barbecho). Orden de magnitud publicado: 0,2 a 0,5; PROVISORIA, a confirmar con el equipo técnico. */
+  cultivos: { sin: -0.3, soja: -0.2, csSoja: 0.1, maiz: 0.2, csMaiz: 0.5, trigo: 0.1, girasol: -0.1, barbecho: -0.5, sorgo: 0.25, camelina: -0.1 },   // sorgo y camelina: tasas PROVISORIAS, a confirmar con el equipo técnico
+  nombreCultivo: { soja: "soja", csSoja: "CS + soja", maiz: "maíz", csMaiz: "CS + maíz", trigo: "trigo", girasol: "girasol", barbecho: "barbecho", sorgo: "sorgo", camelina: "camelina" },
   pp: { zona1: 1.2, zona2: 1.0, zona3: 0.8 },
   co2: 44 / 12,                // t CO₂e por t C
   /* Nube (render/systems/carbono.js). No está a escala: mismo tamaño y lógica que la de polinizadores. */
