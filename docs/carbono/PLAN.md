@@ -47,9 +47,14 @@ de suelo con rastrojo en hileras, `CULTIVOS.tipos.barbecho`), con −0,5 t C/ha/
 | Lote agrícola (agricultura continua) y macroambiente sin cultivo | −0,3 | −1,1 |
 | Macroambiente con maíz / trigo | +0,2 / +0,1 | +0,7 / +0,4 |
 | Macroambiente con girasol / soja | −0,1 / −0,2 | −0,4 / −0,7 |
+| Macroambiente con CS + maíz / CS + soja (provisorias) | +0,5 / +0,1 | +1,8 / +0,4 |
 | Macroambiente en barbecho | −0,5 | −1,8 |
 | Suelo desnudo | −0,6 | −2,2 |
 | Agua, caminos, instalaciones, otros | 0 | sin bolitas |
+
+**Cultivos de servicio (2026-12-24):** la tasa del cultivo principal + 0,3 t C/ha/año (+1,1 t CO₂e), igual para soja y maíz. El orden de
+magnitud publicado va de 0,2 a 0,5; no hay una diferencia firme entre cultivos principales. Provisoria, a confirmar con el equipo técnico.
+Campo sintético, maíz en zona1 y soja en zona2 y zona3: balance Multifuncional +102 → +584 t CO₂e/año al sumar el CS.
 
 Macroambientes × lluvia: mayor PP ×1,2 · intermedia ×1 · menor PP ×0,8.
 Flujo: `intentosPorSeg` (70) por nube, cada intento prospera con `(|tasa| / 7,3)^0,5`: el lote agrícola igual se ve.

@@ -81,6 +81,14 @@ lo que más pierde (−0,5 t C/ha/año × lluvia); "Sin cultivo" sigue siendo no
   `bocetos/hoja_alturas_maiz.jpg` y `bocetos/hoja_alturas_sorgo.jpg` (sin alturas · opción 1 · opción 1 + 2, mirando el borde de cada
   macroambiente a ~120 m y ~25 m). Capturas: `dev/qa/cultivos_alturas.mjs`. Consola limpia en todas.
 
+## Cultivos de servicio (pedido del dueño, 2026-12-24)
+**CS + Soja** y **CS + Maíz**, cada uno debajo de su cultivo principal en el desplegable, con sangría (versión 20261252).
+- `CULTIVOS.tipos.csSoja` / `csMaiz` llevan `base`: se dibuja el cultivo principal (misma etapa y altura) y, en el entresurco, el CS ya
+  terminado: manto de paja rolada y algo de rebrote; en las paredes de borde, la paja al pie. De lejos el lote se ve más claro.
+- Los tiles son 9 en total: 12 MB de GPU a 512² (antes, con 7, 9,3 MB). Mismos draws y triángulos que el cultivo sin CS.
+- Tasas de carbono: `docs/carbono/PLAN.md`. El simulador de escorrentía no depende del cultivo elegido, tampoco del CS.
+- Hoja: `entrega/hoja_cs_antes_despues.jpg`. QA: `dev/qa/cultivos_cs.mjs` (partes `panel`, `dibujo` y `carbono`).
+
 ## Archivos
 - `js/cultivos/state.js` — estado `{ asignado, zonas }` y evento `"cultivos"` (agregado a `EVENTS`).
 - `js/render/systems/cultivos.js` — malla, tiles pintados y shader. Registrado en `render/host.js`.
@@ -110,3 +118,9 @@ y con los de carbono; si dos capas chocan, manda la del panel abierto.
   llevan; tope 6 por macroambiente). Se calcula en `build()` sin triangular. Solo en el Paisaje Multifuncional.
 - Bandas: rango de la banda en los lugares más holgados de cada banda (una pasada de chaflán sobre la grilla de distancia, un candidato
   por bloque de 300 m, separación 450 m, tope 8 por banda). Campo sintético: ~40 ms por escenario, dentro del cálculo de la capa.
+- **Todos los fragmentos (dueño, 2026-12-24, versión 20261253):** quedaban sin rótulo los de menos del 20 % del mayor y del séptimo en
+  adelante. Ahora lleva rótulo cada fragmento desde 0,5 ha.
+- **Uno solo por fragmento (dueño, 2026-12-24, versión 20261254):** repetirlo cada 400 m cargaba la vista de lejos. Se muestra uno; al
+  acercarse, si ese punto sale de la pantalla o queda tapado por el panel, el rótulo pasa a un lugar alternativo a la vista. Los fragmentos que en
+  pantalla miden menos de 70 px no llevan rótulo hasta acercarse. Diales:
+  `CULTIVOS.rotulos`. Hoja: `entrega/hoja_rotulos_antes_despues.jpg` (izquierda, repetidos; derecha, uno por fragmento); QA `dev/qa/cultivos_rotulos.mjs`.

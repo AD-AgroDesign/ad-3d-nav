@@ -1,13 +1,13 @@
 /* ============ Simulador de cultivos · estado ============
    Puente entre la UI y el sistema de render (render/systems/cultivos.js), sin imports cruzados entre ellos.
    Cada cambio emite "cultivos" con este mismo objeto.
-     asignado  { zonaN: "soja" | "maiz" | "trigo" | "girasol" | null }   cultivo elegido por macroambiente
+     asignado  { zonaN: clave de CULTIVOS.tipos | null }   cultivo elegido por macroambiente
      zonas     [{ cls, label, ha, etiquetas }]   macroambientes presentes en el paisaje multifuncional (los llena el render al construir);
-               etiquetas = [{ lngLat, ha }] dónde va el rótulo de cada lote del macroambiente (punto más adentro), del más grande al más chico
+               etiquetas = [{ lngLat, ha, principal, frag }] dónde va el rótulo de cada fragmento: el principal y los lugares alternativos
      rotulos   se muestran los rótulos con el nombre del cultivo sobre cada lote (conmutador del panel; apagado al arrancar)
    Sin ningún cultivo asignado no se construye ni se dibuja nada (costo cero). */
-import { emit } from "../core/events.js?v=20261251";
-import { CULTIVOS } from "../core/config.js?v=20261251";
+import { emit } from "../core/events.js?v=20261254";
+import { CULTIVOS } from "../core/config.js?v=20261254";
 
 export const cultivos = { asignado: {}, zonas: [], rotulos: false };
 

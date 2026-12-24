@@ -42,6 +42,12 @@ terreno "verdadero" inventado (SRTM suavizado), curvas cada 0,20 m de ese terren
   simulador va a mostrar mucha agua quieta. La herramienta agrega pocos pozos propios (4 ha de 495 con 5 cm; 1 ha con 10 cm).
 - Exageración: en campos con relieve no hace falta `--exag` (el relieve ya se ve).
 
+## Picos falsos en el horizonte (2026-12-24)
+Las teselas de AWS de zoom 12 o menor, que MapLibre usa para el terreno lejano, traen píxeles corruptos de cientos de metros: en el
+horizonte se veían como una torre. `js/terrain/limpieza.js` los corrige al bajarlas, con y sin altimetría precisa. El zoom del campo (z13)
+no se toca. Medido contra z13, 9 teselas por zona y zoom (z12 y z11): en la llanura, 17 píxeles con más de 60 m de error → 0; en las
+sierras corrige una parte y no aplana cumbres. Costo del filtro: en Tandil baja 6 píxeles de lomas reales (z11, a más de 10 km de la cámara).
+
 ## Contrato del manifest (`formato: 1`)
 ```json
 { "formato": 1, "campo": "<id>", "z": 13, "zmin": 8, "encoding": "terrarium",

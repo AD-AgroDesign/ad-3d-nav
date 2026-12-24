@@ -19,20 +19,20 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261251";
-import { on } from "../../core/events.js?v=20261251";
-import { mulberry32 } from "../../core/geo.js?v=20261251";
-import { quality } from "../../core/quality.js?v=20261251";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261251";
-import { map } from "../../map/style.js?v=20261251";
-import { uniforms } from "../lighting.js?v=20261251";
-import { idleDriver } from "../idle.js?v=20261251";
-import { chainShader } from "./chunks.js?v=20261251";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261251";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261251";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261251";
-import { getState as runoffState } from "../../hydro/state.js?v=20261251";
-import { areaAnillo, puntoInterior } from "../../carbono/model.js?v=20261251";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261254";
+import { on } from "../../core/events.js?v=20261254";
+import { mulberry32 } from "../../core/geo.js?v=20261254";
+import { quality } from "../../core/quality.js?v=20261254";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261254";
+import { map } from "../../map/style.js?v=20261254";
+import { uniforms } from "../lighting.js?v=20261254";
+import { idleDriver } from "../idle.js?v=20261254";
+import { chainShader } from "./chunks.js?v=20261254";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261254";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261254";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261254";
+import { getState as runoffState } from "../../hydro/state.js?v=20261254";
+import { areaAnillo, puntosInteriores } from "../../carbono/model.js?v=20261254";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
@@ -218,6 +218,22 @@ const PAINT = {
     }
   }
 };
+
+/* Cultivo de servicio (CS) + cultivo principal: el tile del cultivo principal y, en el entresurco, el CS terminado: paja rolada casi toda
+   a lo largo de la hilera y matitas de rebrote. El entresurco cae en x = i·dx (las hileras, en (i + 0,5)·dx). */
+for (const k of ORD) {
+  const T = CFG.tipos[k];
+  if (T.base) PAINT[k] = (c, S, r) => {
+    PAINT[T.base](c, S, r);
+    const ppm = S / T.period, rows = Math.round(T.period / T.spacing), dx = S / rows, P = painter(c, S);
+    const paja = ["#c9b77f", "#b7a46c", "#d8c995", "#a5925c"], verde = ["#7fa648", "#8fb558", "#6f963e"];
+    for (let i = 0; i < rows; i++) for (let y = 0; y < S; y += 0.012 * ppm) {
+      const x = i * dx + gauss(r) * dx * 0.24;
+      P.line(x, y, Math.PI / 2 + (r() - 0.5) * 0.6, (0.08 + r() * 0.12) * ppm, Math.max(0.7, 0.008 * ppm), pick(r, paja));
+      if (r() < 0.22) for (let l = 0; l < 4; l++) P.ell(x + gauss(r) * 0.03 * ppm, y + gauss(r) * 0.03 * ppm, 0.018 * ppm, 0.009 * ppm, r() * 3, pick(r, verde));
+    }
+  };
+}
 
 /* ======================= alturas: el cultivo visto de costado =======================
    Tile de canvas con fondo transparente: x = m a lo largo del borde del lote (se repite), y = altura desde el suelo (0 abajo, h·techo
@@ -453,7 +469,12 @@ function sideCanvas(tipo) {
       }
     }
   };
-  SIDE[tipo]();
+  const base = CFG.tipos[tipo].base;
+  SIDE[base || tipo]();
+  if (base) {   // CS terminado, de costado: manto de paja al pie del cultivo principal y matitas de rebrote
+    for (let i = 0; i < Wm / 0.006; i++) D.ribbon(r() * Wm, r() * 0.13, r() < 0.5 ? r() * 0.35 : Math.PI - r() * 0.35, 0.08 + r() * 0.12, 0.007, 0.03, pick(r, ["#c9b77f", "#b7a46c", "#d8c995", "#a5925c"]), null);
+    for (let i = 0; i < Wm / 0.05; i++) { const x = r() * Wm; for (let l = 0; l < 4; l++) D.ribbon(x, 0.05, 0.7 + r() * 1.7, 0.08 + r() * 0.1, 0.012, 0.1, pick(r, ["#7fa648", "#8fb558", "#6f963e"]), null); }
+  }
   return { cv, Wm, Hm };
 }
 const SIDETEX = {};
@@ -467,7 +488,7 @@ function sideTex(tipo) {
   return (SIDETEX[tipo] = { tex, Wm, Hm });
 }
 
-const SEED = { soja: 11, maiz: 23, trigo: 37, girasol: 41, barbecho: 53, sorgo: 61, camelina: 67 };
+const SEED = { soja: 11, maiz: 23, trigo: 37, girasol: 41, barbecho: 53, sorgo: 61, camelina: 67, csSoja: 11, csMaiz: 23 };
 const TEX = { size: 0, t: {}, ms: 0, mean: {} };
 function paintCrop(tipo, S) {
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
@@ -768,9 +789,8 @@ function wallMaterial(ctx, hasH) {
 }
 
 /* ======================= ciclo de vida ======================= */
-/* Macroambientes presentes, con su superficie y dónde va el rótulo del cultivo en cada lote (punto más adentro del polígono, el
-   mismo criterio que los rótulos de ambientes del simulador de carbono). Los lotes chicos (menos de CFG.rotulos.minFrac del más
-   grande del macroambiente, o de CFG.rotulos.minHa) no llevan rótulo: serían ruido. Barato: no triangula. */
+/* Macroambientes presentes, con su superficie y dónde va el rótulo del cultivo en cada fragmento (punto más adentro del polígono, el
+   mismo criterio que los rótulos de ambientes del simulador de carbono; ver CULTIVOS.rotulos). Barato: no triangula. */
 function zonasDe(ctx, data, present) {
   const R = CFG.rotulos;
   return present.map(cls => {
@@ -783,9 +803,14 @@ function zonasDe(ctx, data, present) {
       }
     }
     lotes.sort((p, q) => q.a - p.a);
-    const tope = lotes.length ? Math.max(R.minHa * 10000, lotes[0].a * R.minFrac) : 0;
-    const etiquetas = lotes.filter((l, i) => i === 0 || l.a >= tope).slice(0, R.max)
-      .map(l => { const [x, z] = puntoInterior(l.rings); return { lngLat: ctx.toLngLat(x, z), ha: +(l.a / 10000).toFixed(1) }; });
+    // primero uno por fragmento (del más grande al más chico) y después los lugares alternativos: es el orden de prioridad al dibujar
+    const prin = [], extra = [];
+    lotes.forEach((l, i) => {
+      if (i > 0 && l.a < R.minHa * 10000) return;
+      puntosInteriores(l.rings, R).forEach(([x, z], j) =>
+        (j ? extra : prin).push({ lngLat: ctx.toLngLat(x, z), ha: +(l.a / 10000).toFixed(1), principal: !j, frag: i }));
+    });
+    const etiquetas = prin.concat(extra);
     return { cls, ha: data.features.filter(f => f.properties._cls === cls).reduce((s, f) => s + (f.properties._sup || 0), 0), etiquetas };
   });
 }

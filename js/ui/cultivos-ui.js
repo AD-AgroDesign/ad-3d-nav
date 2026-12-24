@@ -7,20 +7,21 @@
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Rótulos de cultivos": nombre del cultivo sobre cada lote (ui/rotulos-mapa.js), apagado al arrancar.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261251";
-import { on } from "../core/events.js?v=20261251";
-import { state } from "../core/state.js?v=20261251";
-import { setScenario } from "../map/scenario.js?v=20261251";
-import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261251";
-import { map } from "../map/style.js?v=20261251";
-import { capaRotulos } from "./rotulos-mapa.js?v=20261251";
-import { registrarPanel } from "./paneles-ui.js?v=20261251";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261254";
+import { on } from "../core/events.js?v=20261254";
+import { state } from "../core/state.js?v=20261254";
+import { setScenario } from "../map/scenario.js?v=20261254";
+import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261254";
+import { map } from "../map/style.js?v=20261254";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261254";
+import { registrarPanel } from "./paneles-ui.js?v=20261254";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
-  "con la escorrentía prendida bajan al suelo.";
+  "con la escorrentía prendida bajan al suelo. CS = cultivo de servicio: se siembra en el invierno, en lugar del barbecho, y su rastrojo " +
+  "cubre el suelo del cultivo que sigue. Mirá el efecto en el simulador de carbono.";
 const AVISO = "Se cambió al Paisaje Multifuncional.";   // corto: una línea, para no estirar el panel
 const SIN = { v: "", label: "Sin cultivo", color: null };
-const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend }))];
+const OPCIONES = [SIN, ...CULTIVOS.orden.map(k => ({ v: k, label: CULTIVOS.tipos[k].label, color: CULTIVOS.tipos[k].legend, sub: !!CULTIVOS.tipos[k].base }))];
 const fmtHa = v => v.toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " ha";
 
 let panel, btn, lista, vacio, quitar, aviso, rotSw, capa, armadas = "";
@@ -45,6 +46,7 @@ function desplegable(zona, nombre) {
   const menu = document.createElement("ul"); menu.className = "cu-menu"; menu.setAttribute("role", "listbox");
   for (const o of OPCIONES) {
     const li = document.createElement("li"); li.dataset.v = o.v; li.setAttribute("role", "option");
+    if (o.sub) li.className = "cu-sub";   // CS + cultivo: variante del cultivo de arriba, con sangría
     const dot = document.createElement("span"); dot.className = "dot"; if (o.color) dot.style.background = o.color;
     const nm = document.createElement("span"); nm.className = "dd-name"; nm.textContent = o.label;
     const ck = document.createElement("span"); ck.className = "check"; ck.textContent = "✓";
@@ -113,18 +115,18 @@ function pintar() {
   if (btn) btn.classList.toggle("cultivos-prendido", hayCultivos());
 }
 
-/* Nombre del cultivo sobre cada lote con cultivo (solo en el Paisaje Multifuncional: ahí están los macroambientes). Prioridad: el
-   lote más grande de cada macroambiente primero, después el resto de mayor a menor. */
+/* Nombre del cultivo sobre cada lote con cultivo (solo en el Paisaje Multifuncional: ahí están los macroambientes). Prioridad: uno
+   por fragmento, de mayor a menor, y después los lugares alternativos, que se usan solo si el principal de ese fragmento no se ve. */
 function rotulos() {
   if (!capa) return;
   const items = [];
   if (cultivos.rotulos && state.scenario === "multi") {
     const zs = cultivos.zonas.filter(z => cultivos.asignado[z.cls] && z.etiquetas);
     const n = Math.max(0, ...zs.map(z => z.etiquetas.length));
-    for (let i = 0; i < n; i++) for (const z of zs) {
-      const et = z.etiquetas[i]; if (!et) continue;
+    for (const principal of [true, false]) for (let i = 0; i < n; i++) for (const z of zs) {
+      const et = z.etiquetas[i]; if (!et || et.principal !== principal) continue;
       const t = CULTIVOS.tipos[cultivos.asignado[z.cls]];
-      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
+      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, grupo: z.cls + "-" + et.frag, ladoM: Math.sqrt(et.ha * 10000), minPx: CULTIVOS.rotulos.minPx, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
     }
   }
   capa.poner(items);
