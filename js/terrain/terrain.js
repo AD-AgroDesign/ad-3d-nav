@@ -13,15 +13,15 @@
 
    Fuente y licencia: ver config.js (A6_TERRAIN) y handoffs/a6-terreno.md. */
 import * as THREE from "three";
-import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261253";
-import { emit, on } from "../core/events.js?v=20261253";
-import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261253";
-import { params, state } from "../core/state.js?v=20261253";
-import { quality, terrainEnabled } from "../core/quality.js?v=20261253";
-import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261253";
-import { loadHeightfield } from "./heightfield.js?v=20261253";
-import { cargarAltimetria } from "./altimetria.js?v=20261253";
-import { plantillaLimpia } from "./limpieza.js?v=20261253";
+import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261254";
+import { emit, on } from "../core/events.js?v=20261254";
+import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261254";
+import { params, state } from "../core/state.js?v=20261254";
+import { quality, terrainEnabled } from "../core/quality.js?v=20261254";
+import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261254";
+import { loadHeightfield } from "./heightfield.js?v=20261254";
+import { cargarAltimetria } from "./altimetria.js?v=20261254";
+import { plantillaLimpia } from "./limpieza.js?v=20261254";
 
 const DBG = params.has("debug") || params.has("qa");
 

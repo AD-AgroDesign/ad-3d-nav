@@ -119,5 +119,8 @@ y con los de carbono; si dos capas chocan, manda la del panel abierto.
 - Bandas: rango de la banda en los lugares más holgados de cada banda (una pasada de chaflán sobre la grilla de distancia, un candidato
   por bloque de 300 m, separación 450 m, tope 8 por banda). Campo sintético: ~40 ms por escenario, dentro del cálculo de la capa.
 - **Todos los fragmentos (dueño, 2026-12-24, versión 20261253):** quedaban sin rótulo los de menos del 20 % del mayor y del séptimo en
-  adelante. Ahora lleva rótulo cada fragmento desde 0,5 ha, y en los grandes o alargados se repite cada 400 m; los repetidos solo se
-  muestran si tienen lugar libre alrededor. Diales: `CULTIVOS.rotulos`. Hoja: `entrega/hoja_rotulos_antes_despues.jpg`; QA `dev/qa/cultivos_rotulos.mjs`.
+  adelante. Ahora lleva rótulo cada fragmento desde 0,5 ha.
+- **Uno solo por fragmento (dueño, 2026-12-24, versión 20261254):** repetirlo cada 400 m cargaba la vista de lejos. Se muestra uno; al
+  acercarse, si ese punto sale de la pantalla o queda tapado por el panel, el rótulo pasa a un lugar alternativo a la vista. Los fragmentos que en
+  pantalla miden menos de 70 px no llevan rótulo hasta acercarse. Diales:
+  `CULTIVOS.rotulos`. Hoja: `entrega/hoja_rotulos_antes_despues.jpg` (izquierda, repetidos; derecha, uno por fragmento); QA `dev/qa/cultivos_rotulos.mjs`.

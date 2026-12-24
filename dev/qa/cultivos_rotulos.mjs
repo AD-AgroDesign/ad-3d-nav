@@ -11,8 +11,8 @@ await page.evaluate(() => window.__nav3d.cultivos.set({ zona1: 'csMaiz', zona2: 
 await page.click('#btn-cultivos'); await page.click('#cultivos-rot'); await page.waitForTimeout(1000);
 const zonas = await page.evaluate(() => window.__nav3d.cultivos.state().zonas), center = zonas[1].etiquetas[0].lngLat;
 console.log(zonas.map(z => `${z.cls}: ${z.etiquetas.length}`).join(' · '));
-for (const [k, v] of Object.entries({ lejos: { zoom: 14.3, pitch: 40, bearing: 0 }, cerca: { zoom: 15.6, pitch: 70, bearing: 30 } })) {
-  await page.evaluate(w => window.__nav3d.setView(w), { center, ...v }); await page.waitForTimeout(2500);
+for (const [k, v] of Object.entries({ lejos: { zoom: 14.3, pitch: 40, bearing: 0 }, cerca: { zoom: 15.6, pitch: 70, bearing: 30 }, muycerca: { zoom: 17.3, pitch: 50, bearing: 30, dx: 0.0035 } })) {
+  await page.evaluate(w => window.__nav3d.setView(w), { center: [center[0] + (v.dx || 0), center[1]], zoom: v.zoom, pitch: v.pitch, bearing: v.bearing }); await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(dir, k + '.png') });
   console.log(k, 'visibles', await page.evaluate(() => [...document.querySelectorAll('#cultivos-rotulos .rotulo-mapa')].filter(e => e.style.visibility !== 'hidden').length));
 }

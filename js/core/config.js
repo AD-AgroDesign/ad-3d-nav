@@ -659,9 +659,10 @@ export const BIODIV = {
    Dibujo: variante V2 de los bocetos (dosel pintado + relieve falso + brillo de viento), elegida por el dueño el 2026-12-02. */
 export const CULTIVOS = {
   /* Rótulos con el nombre del cultivo (conmutador del panel): uno por fragmento del macroambiente desde minHa (dueño 2026-12-24: antes
-     quedaban sin rótulo los de menos del 20 % del mayor y del séptimo en adelante). En los fragmentos grandes o alargados se repite cada
-     sepM m, a más de minR m del borde y hasta `max` por fragmento; los repetidos solo se muestran con margenPx libres alrededor. */
-  rotulos: { minHa: 0.5, sepM: 400, minR: 25, max: 12, margenPx: 70 },
+     quedaban sin rótulo los de menos del 20 % del mayor y del séptimo en adelante). Se muestra uno solo por fragmento; si
+     al acercarse ese punto queda fuera de la pantalla o tapado, el rótulo pasa a un lugar alternativo a la vista: cada sepM m, a más de
+     minR m del borde y hasta `max` por fragmento. minPx: un fragmento que en pantalla mide menos que eso no lleva rótulo hasta acercarse. */
+  rotulos: { minHa: 0.5, sepM: 250, minR: 25, max: 40, minPx: 70 },
   zonas: ["zona1", "zona2", "zona3"],   // clases que el panel ofrece (macroambientes); el panel muestra solo las presentes en el GeoJSON multi
   /* Cada cultivo: etapa más reconocible (decisión del dueño). spacing = m entre hileras; period = m que cubre el tile pintado (múltiplo
      entero del espaciado: las hileras empalman en la costura); wind = brillo de viento;
