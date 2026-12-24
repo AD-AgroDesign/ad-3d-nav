@@ -19,20 +19,20 @@
    y a lo largo de la hilera). Relieve vivo con a6Low y normales del relieve atenuadas por uA6K (como el suelo).
    Luz: MeshLambert + chainShader (misma luz, niebla y fundido de escenario que el suelo: patch fog/fade de shaderlib). */
 import * as THREE from "three";
-import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261252";
-import { on } from "../../core/events.js?v=20261252";
-import { mulberry32 } from "../../core/geo.js?v=20261252";
-import { quality } from "../../core/quality.js?v=20261252";
-import { HOME_VIEW, params } from "../../core/state.js?v=20261252";
-import { map } from "../../map/style.js?v=20261252";
-import { uniforms } from "../lighting.js?v=20261252";
-import { idleDriver } from "../idle.js?v=20261252";
-import { chainShader } from "./chunks.js?v=20261252";
-import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261252";
-import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261252";
-import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261252";
-import { getState as runoffState } from "../../hydro/state.js?v=20261252";
-import { areaAnillo, puntoInterior } from "../../carbono/model.js?v=20261252";
+import { A4_GROUND, CULTIVOS as CFG } from "../../core/config.js?v=20261253";
+import { on } from "../../core/events.js?v=20261253";
+import { mulberry32 } from "../../core/geo.js?v=20261253";
+import { quality } from "../../core/quality.js?v=20261253";
+import { HOME_VIEW, params } from "../../core/state.js?v=20261253";
+import { map } from "../../map/style.js?v=20261253";
+import { uniforms } from "../lighting.js?v=20261253";
+import { idleDriver } from "../idle.js?v=20261253";
+import { chainShader } from "./chunks.js?v=20261253";
+import { dedupRing, getNoiseTex, refine, triangulatePoly } from "./ground.js?v=20261253";
+import { GLSL_DECL, withReliefU } from "../../terrain/terrain.js?v=20261253";
+import { cultivos, hayCultivos, setZonas } from "../../cultivos/state.js?v=20261253";
+import { getState as runoffState } from "../../hydro/state.js?v=20261253";
+import { areaAnillo, puntosInteriores } from "../../carbono/model.js?v=20261253";
 
 const DBG = params.has("qa") || params.has("debug");
 const MAXZ = 8;                                  // macroambientes máximos en los uniform arrays
@@ -789,9 +789,8 @@ function wallMaterial(ctx, hasH) {
 }
 
 /* ======================= ciclo de vida ======================= */
-/* Macroambientes presentes, con su superficie y dónde va el rótulo del cultivo en cada lote (punto más adentro del polígono, el
-   mismo criterio que los rótulos de ambientes del simulador de carbono). Los lotes chicos (menos de CFG.rotulos.minFrac del más
-   grande del macroambiente, o de CFG.rotulos.minHa) no llevan rótulo: serían ruido. Barato: no triangula. */
+/* Macroambientes presentes, con su superficie y dónde va el rótulo del cultivo en cada fragmento (punto más adentro del polígono, el
+   mismo criterio que los rótulos de ambientes del simulador de carbono; ver CULTIVOS.rotulos). Barato: no triangula. */
 function zonasDe(ctx, data, present) {
   const R = CFG.rotulos;
   return present.map(cls => {
@@ -804,9 +803,14 @@ function zonasDe(ctx, data, present) {
       }
     }
     lotes.sort((p, q) => q.a - p.a);
-    const tope = lotes.length ? Math.max(R.minHa * 10000, lotes[0].a * R.minFrac) : 0;
-    const etiquetas = lotes.filter((l, i) => i === 0 || l.a >= tope).slice(0, R.max)
-      .map(l => { const [x, z] = puntoInterior(l.rings); return { lngLat: ctx.toLngLat(x, z), ha: +(l.a / 10000).toFixed(1) }; });
+    // primero uno por fragmento (del más grande al más chico) y después los repetidos de los grandes: es el orden de prioridad al dibujar
+    const prin = [], extra = [];
+    lotes.forEach((l, i) => {
+      if (i > 0 && l.a < R.minHa * 10000) return;
+      puntosInteriores(l.rings, R).forEach(([x, z], j) =>
+        (j ? extra : prin).push({ lngLat: ctx.toLngLat(x, z), ha: +(l.a / 10000).toFixed(1), principal: !j }));
+    });
+    const etiquetas = prin.concat(extra);
     return { cls, ha: data.features.filter(f => f.properties._cls === cls).reduce((s, f) => s + (f.properties._sup || 0), 0), etiquetas };
   });
 }

@@ -13,6 +13,8 @@
  * Las teselas viven al lado del manifest (<carpeta>/<z>/<x>/<y>.png) y se piden con URL firmada, como los GeoJSON.
  * Si algo falla, el campo sigue con el SRTM (nunca deja al usuario sin relieve). `?altimetria=0` la apaga (comparar antes/después).
  */
+import { limpiarTesela } from "./limpieza.js?v=20261253";
+
 const PROTO = "adalt";
 let _activa = null;   // { man, urls: Map("z/x/y" → URL firmada), dir, firmadas: ms, fallback }
 const VIDA_FIRMA_MS = 50 * 60 * 1000;   // las URLs firmadas duran 1 h (SIGNED_URL_TTL de auth.js): se renuevan antes
@@ -29,7 +31,10 @@ function registrar() {
     const url = tileUrl(+m[1], +m[2], +m[3]);
     const res = await fetch(url, { mode: "cors", signal: ctrl && ctrl.signal });
     if (!res.ok) throw new Error("altimetría " + res.status + " " + url);
-    return { data: await res.arrayBuffer() };
+    const buf = await res.arrayBuffer();
+    // las de AWS de zoom menor traen picos falsos (limpieza.js); las parchadas salen de z13 y van como están
+    const deAws = !_activa.urls.has(m[1] + "/" + m[2] + "/" + m[3]);
+    return { data: deAws && +m[1] < _activa.man.z ? await limpiarTesela(buf) : buf };
   });
   registrar.ok = true;
   return true;

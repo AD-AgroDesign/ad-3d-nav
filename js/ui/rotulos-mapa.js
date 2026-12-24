@@ -4,8 +4,8 @@
    rótulos en orden de prioridad; los que se pisan con uno ya puesto de esta capa, de una capa de más prioridad o del simulador de
    carbono no se muestran. Prioridad de una capa: la de su panel si está abierto (lo que el usuario está mirando manda), si no la base.
      const capa = capaRotulos("cultivos-rotulos", { base: 1, panel: "cultivos-panel" });
-     capa.poner([{ id, lngLat, html, clase }]) */
-import { map } from "../map/style.js?v=20261252";
+     capa.poner([{ id, lngLat, html, clase, margen }])   margen: px libres extra que pide alrededor para mostrarse (0) */
+import { map } from "../map/style.js?v=20261253";
 
 const capas = [];   // todas las capas: cada una esquiva lo que pusieron las anteriores en el mismo cuadro
 
@@ -38,7 +38,8 @@ export function capaRotulos(id, { base = 0, panel = null } = {}) {
           if (el._c !== it.clase) { el.className = "rotulo-mapa " + (it.clase || ""); el._c = it.clase; }
           if (el._t !== it.html) { el.innerHTML = it.html; el._t = it.html; }
           const w = el.offsetWidth, h = el.offsetHeight, x = p.x - w / 2, y = p.y - h / 2;
-          const pisa = q => x < q.x + q.w + 4 && q.x < x + w + 4 && y < q.y + q.h + 3 && q.y < y + h + 3;
+          const mg = it.margen || 0, mx = 4 + mg, my = 3 + mg / 2;
+          const pisa = q => x < q.x + q.w + mx && q.x < x + w + mx && y < q.y + q.h + my && q.y < y + h + my;
           if (capa.puestos.some(pisa) || otros.some(pisa)) { el.style.visibility = "hidden"; vivos.add(it.id); continue; }
           el.style.visibility = "";
           capa.puestos.push({ x, y, w, h });

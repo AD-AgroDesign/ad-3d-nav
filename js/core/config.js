@@ -658,8 +658,10 @@ export const BIODIV = {
    ilustración (no un dato GIS ni un modelo agronómico): la UI lo rotula como ilustrativo. Plan: docs/cultivos/PLAN.md.
    Dibujo: variante V2 de los bocetos (dosel pintado + relieve falso + brillo de viento), elegida por el dueño el 2026-12-02. */
 export const CULTIVOS = {
-  /* Rótulos con el nombre del cultivo (conmutador del panel): uno por lote del macroambiente, salvo los lotes chicos. */
-  rotulos: { minHa: 2, minFrac: 0.2, max: 6 },
+  /* Rótulos con el nombre del cultivo (conmutador del panel): uno por fragmento del macroambiente desde minHa (dueño 2026-12-24: antes
+     quedaban sin rótulo los de menos del 20 % del mayor y del séptimo en adelante). En los fragmentos grandes o alargados se repite cada
+     sepM m, a más de minR m del borde y hasta `max` por fragmento; los repetidos solo se muestran con margenPx libres alrededor. */
+  rotulos: { minHa: 0.5, sepM: 400, minR: 25, max: 12, margenPx: 70 },
   zonas: ["zona1", "zona2", "zona3"],   // clases que el panel ofrece (macroambientes); el panel muestra solo las presentes en el GeoJSON multi
   /* Cada cultivo: etapa más reconocible (decisión del dueño). spacing = m entre hileras; period = m que cubre el tile pintado (múltiplo
      entero del espaciado: las hileras empalman en la costura); wind = brillo de viento;

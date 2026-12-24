@@ -56,6 +56,34 @@ export function areaAnillo(r) {
 /* Un punto bien adentro del polígono (anillos: exterior + huecos), para apoyar un rótulo: grilla gruesa sobre su caja, distancia
    (chaflán 3-4) desde lo de afuera, y la celda más alejada. Sirve para corredores en L o en U, donde el centroide cae afuera. */
 export function puntoInterior(rings, n = 48) {
+  return masAdentro(distanciaInterior(rings, n));
+}
+function masAdentro({ d, W, c, gx, gz, x0, x1, z0, z1 }) {
+  let best = 0, bk = -1;
+  for (let k = d.length - 1; k >= 0; k--) if (d[k] > best) { best = d[k]; bk = k; }
+  if (bk < 0) return [(x0 + x1) / 2, (z0 + z1) / 2];
+  return [gx + (bk % W + 0.5) * c, gz + (Math.floor(bk / W) + 0.5) * c];
+}
+
+/* Varios puntos bien adentro del polígono, para repetir el rótulo en los lotes grandes o alargados: el de puntoInterior primero y después,
+   del más holgado al más justo, los que queden a más de sepM de los ya elegidos y a más de minR m del borde. */
+export function puntosInteriores(rings, { sepM, minR, max = 8 }, n = 48) {
+  let g = distanciaInterior(rings, n);
+  if (!g.d.some(v => v > 0)) g = distanciaInterior(rings, n * 4);   // franja más angosta que una celda: grilla más fina
+  const { d, W, c, gx, gz } = g, out = [masAdentro(g)];
+  const cand = [];
+  for (let k = 0; k < d.length; k++) if (d[k] / 3 * c >= minR) cand.push(k);
+  cand.sort((p, q) => d[q] - d[p]);
+  for (const k of cand) {
+    if (out.length >= max) break;
+    const x = gx + (k % W + 0.5) * c, z = gz + (Math.floor(k / W) + 0.5) * c;
+    if (out.every(o => (o[0] - x) ** 2 + (o[1] - z) ** 2 >= sepM * sepM)) out.push([x, z]);
+  }
+  return out;
+}
+
+/* Grilla gruesa sobre la caja del polígono con la distancia al borde (chaflán 3-4: 3 = una celda). */
+function distanciaInterior(rings, n) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const p of rings[0]) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < z0) z0 = p[1]; if (p[1] > z1) z1 = p[1]; }
   const c = Math.max(x1 - x0, z1 - z0) / n || 1;
@@ -75,14 +103,11 @@ export function puntoInterior(rings, n = 48) {
     const k = j * W + i; if (!d[k]) continue;
     d[k] = Math.min(d[k], at(i - 1, j) + 3, at(i, j - 1) + 3, at(i - 1, j - 1) + 4, at(i + 1, j - 1) + 4);
   }
-  let best = -1, bk = 0;
   for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) {
     const k = j * W + i; if (!d[k]) continue;
     d[k] = Math.min(d[k], at(i + 1, j) + 3, at(i, j + 1) + 3, at(i + 1, j + 1) + 4, at(i - 1, j + 1) + 4);
-    if (d[k] > best) { best = d[k]; bk = k; }
   }
-  if (best < 0) return [(x0 + x1) / 2, (z0 + z1) / 2];
-  return [gx + (bk % W + 0.5) * c, gz + (Math.floor(bk / W) + 0.5) * c];
+  return { d, W, c, gx, gz, x0, x1, z0, z1 };
 }
 
 /* Puntos de muestreo dentro del disco unitario (girasol de Vogel): parejos, sin azar. */

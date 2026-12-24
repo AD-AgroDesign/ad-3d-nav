@@ -13,14 +13,15 @@
 
    Fuente y licencia: ver config.js (A6_TERRAIN) y handoffs/a6-terreno.md. */
 import * as THREE from "three";
-import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261252";
-import { emit, on } from "../core/events.js?v=20261252";
-import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261252";
-import { params, state } from "../core/state.js?v=20261252";
-import { quality, terrainEnabled } from "../core/quality.js?v=20261252";
-import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261252";
-import { loadHeightfield } from "./heightfield.js?v=20261252";
-import { cargarAltimetria } from "./altimetria.js?v=20261252";
+import { A1_CAMPOS, A1_SUN, A6_TERRAIN as C } from "../core/config.js?v=20261253";
+import { emit, on } from "../core/events.js?v=20261253";
+import { pointInPolygon, ringBBox } from "../core/geo.js?v=20261253";
+import { params, state } from "../core/state.js?v=20261253";
+import { quality, terrainEnabled } from "../core/quality.js?v=20261253";
+import { chainShader, reliefHook } from "../render/systems/chunks.js?v=20261253";
+import { loadHeightfield } from "./heightfield.js?v=20261253";
+import { cargarAltimetria } from "./altimetria.js?v=20261253";
+import { plantillaLimpia } from "./limpieza.js?v=20261253";
 
 const DBG = params.has("debug") || params.has("qa");
 
@@ -220,7 +221,7 @@ let _demTiles = null, _demAttr = null, _demSrc = null;
    plantilla de AWS o, con altimetría precisa, la función (z, x, y) → URL que sirve las teselas parchadas. */
 export const demFuente = () => _demSrc || C.demUrl;
 function agregarFuenteYHillshade(map) {
-  const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [_demTiles || C.demUrl], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(attribution ? { attribution } : {}), ...over });
+  const fuente = (attribution, over = {}) => ({ type: "raster-dem", tiles: [_demTiles || plantillaLimpia(C.demUrl, C.demZoom)], encoding: "terrarium", tileSize: 256, maxzoom: C.demZoom, ...(attribution ? { attribution } : {}), ...over });
   // G2: el hillshade usa una fuente propia más gruesa (menos teselas y menos píxeles a sombrear por frame que con z13)
   const hsz = DBG && params.get("hsz") ? parseInt(params.get("hsz"), 10) : C.hillshade.maxzoom;
   const hsTs = DBG && params.get("hsts") ? parseInt(params.get("hsts"), 10) : C.hillshade.tileSize;

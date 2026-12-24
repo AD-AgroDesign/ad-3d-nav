@@ -2,7 +2,7 @@
    La config se lee del texto de config.js (que no se puede importar en Node porque toca window). */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { balance, flujo, fmtTasa, girasol, nombre, puntoInterior, tasaC, tasaCO2 } from "../../js/carbono/model.js";
+import { balance, flujo, fmtTasa, girasol, nombre, puntoInterior, puntosInteriores, tasaC, tasaCO2 } from "../../js/carbono/model.js";
 
 const src = fs.readFileSync(new URL("../../js/core/config.js", import.meta.url), "utf8");
 const block = src.slice(src.indexOf("export const CARBONO"), src.indexOf("/* === CARBONO: fin === */"));
@@ -51,6 +51,15 @@ t("punto interior: cae adentro de una L (donde el centroide cae afuera)", () => 
   const L = [[[0, 0], [100, 0], [100, 20], [20, 20], [20, 100], [0, 100], [0, 0]]];
   const [x, z] = puntoInterior(L);
   assert.ok((x < 20 && z < 100) || (z < 20 && x < 100), `${x},${z}`);
+});
+
+t("puntos interiores: se repiten en un lote largo, separados y adentro; uno solo en un lote chico", () => {
+  const largo = [[[0, 0], [2000, 0], [2000, 200], [0, 200], [0, 0]]], P = { sepM: 600, minR: 25, max: 8 };
+  const ps = puntosInteriores(largo, P);
+  assert.ok(ps.length >= 3, `${ps.length}`);
+  assert.deepEqual(ps[0], puntoInterior(largo));
+  ps.forEach(([x, z], i) => { assert.ok(x > 0 && x < 2000 && z > 0 && z < 200); for (const q of ps.slice(0, i)) assert.ok(Math.hypot(q[0] - x, q[1] - z) >= 600); });
+  assert.equal(puntosInteriores([[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]], P).length, 1);
 });
 
 t("girasol: n puntos dentro del disco; formato con signo", () => {

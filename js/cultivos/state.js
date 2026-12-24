@@ -3,11 +3,11 @@
    Cada cambio emite "cultivos" con este mismo objeto.
      asignado  { zonaN: clave de CULTIVOS.tipos | null }   cultivo elegido por macroambiente
      zonas     [{ cls, label, ha, etiquetas }]   macroambientes presentes en el paisaje multifuncional (los llena el render al construir);
-               etiquetas = [{ lngLat, ha }] dónde va el rótulo de cada lote del macroambiente (punto más adentro), del más grande al más chico
+               etiquetas = [{ lngLat, ha, principal }] dónde van los rótulos: uno por fragmento (principal) y los repetidos de los grandes
      rotulos   se muestran los rótulos con el nombre del cultivo sobre cada lote (conmutador del panel; apagado al arrancar)
    Sin ningún cultivo asignado no se construye ni se dibuja nada (costo cero). */
-import { emit } from "../core/events.js?v=20261252";
-import { CULTIVOS } from "../core/config.js?v=20261252";
+import { emit } from "../core/events.js?v=20261253";
+import { CULTIVOS } from "../core/config.js?v=20261253";
 
 export const cultivos = { asignado: {}, zonas: [], rotulos: false };
 

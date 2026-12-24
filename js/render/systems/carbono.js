@@ -17,18 +17,18 @@
    Relieve vivo: altura con relieve completo (heightAtScene) y el vertex shader resta a6Low. Reposo: idleDriver mientras haya
    bolitas o aros (nunca un rAF propio). */
 import * as THREE from "three";
-import { CARBONO as CFG, CLASS_META } from "../../core/config.js?v=20261252";
-import { on } from "../../core/events.js?v=20261252";
-import { state as appState } from "../../core/state.js?v=20261252";
-import { map } from "../../map/style.js?v=20261252";
-import { idleDriver } from "../idle.js?v=20261252";
-import { uniforms } from "../lighting.js?v=20261252";
-import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261252";
-import { dedupRing } from "./ground.js?v=20261252";
-import { fillPoly } from "../../biodiv/distance.js?v=20261252";
-import { flujo, girasol, puntoInterior, areaAnillo, tasaCO2, balance } from "../../carbono/model.js?v=20261252";
-import { carbono, setCarbonoReady } from "../../carbono/state.js?v=20261252";
-import { cultivos } from "../../cultivos/state.js?v=20261252";
+import { CARBONO as CFG, CLASS_META } from "../../core/config.js?v=20261253";
+import { on } from "../../core/events.js?v=20261253";
+import { state as appState } from "../../core/state.js?v=20261253";
+import { map } from "../../map/style.js?v=20261253";
+import { idleDriver } from "../idle.js?v=20261253";
+import { uniforms } from "../lighting.js?v=20261253";
+import { GLSL_DECL, terrain, withReliefU } from "../../terrain/terrain.js?v=20261253";
+import { dedupRing } from "./ground.js?v=20261253";
+import { fillPoly } from "../../biodiv/distance.js?v=20261253";
+import { flujo, girasol, puntoInterior, areaAnillo, tasaCO2, balance } from "../../carbono/model.js?v=20261253";
+import { carbono, setCarbonoReady } from "../../carbono/state.js?v=20261253";
+import { cultivos } from "../../cultivos/state.js?v=20261253";
 
 const TAU = Math.PI * 2;
 const CLS = Object.keys(CLASS_META);            // índice de ambiente = posición + 1 (0 = afuera del establecimiento)

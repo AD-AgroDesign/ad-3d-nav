@@ -7,14 +7,14 @@
        estando en el Paisaje Actual, se cambia de escenario y se avisa.
      - "Rótulos de cultivos": nombre del cultivo sobre cada lote (ui/rotulos-mapa.js), apagado al arrancar.
      - "Quitar cultivos" vuelve a la vista de siempre. Puntito dorado en el botón si hay cultivos con el panel cerrado. */
-import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261252";
-import { on } from "../core/events.js?v=20261252";
-import { state } from "../core/state.js?v=20261252";
-import { setScenario } from "../map/scenario.js?v=20261252";
-import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261252";
-import { map } from "../map/style.js?v=20261252";
-import { capaRotulos } from "./rotulos-mapa.js?v=20261252";
-import { registrarPanel } from "./paneles-ui.js?v=20261252";
+import { CLASS_META, CULTIVOS } from "../core/config.js?v=20261253";
+import { on } from "../core/events.js?v=20261253";
+import { state } from "../core/state.js?v=20261253";
+import { setScenario } from "../map/scenario.js?v=20261253";
+import { cultivos, hayCultivos, setCultivo, setCultivoRotulos, setCultivos } from "../cultivos/state.js?v=20261253";
+import { map } from "../map/style.js?v=20261253";
+import { capaRotulos } from "./rotulos-mapa.js?v=20261253";
+import { registrarPanel } from "./paneles-ui.js?v=20261253";
 
 const NOTA = "Ilustrativo · no es una simulación agronómica. Cultivos en su etapa más reconocible y a su altura real; " +
   "con la escorrentía prendida bajan al suelo. CS = cultivo de servicio: se siembra en el invierno, en lugar del barbecho, y su rastrojo " +
@@ -115,18 +115,18 @@ function pintar() {
   if (btn) btn.classList.toggle("cultivos-prendido", hayCultivos());
 }
 
-/* Nombre del cultivo sobre cada lote con cultivo (solo en el Paisaje Multifuncional: ahí están los macroambientes). Prioridad: el
-   lote más grande de cada macroambiente primero, después el resto de mayor a menor. */
+/* Nombre del cultivo sobre cada lote con cultivo (solo en el Paisaje Multifuncional: ahí están los macroambientes). Prioridad: uno
+   por fragmento, de mayor a menor, y después los repetidos de los fragmentos grandes. */
 function rotulos() {
   if (!capa) return;
   const items = [];
   if (cultivos.rotulos && state.scenario === "multi") {
     const zs = cultivos.zonas.filter(z => cultivos.asignado[z.cls] && z.etiquetas);
     const n = Math.max(0, ...zs.map(z => z.etiquetas.length));
-    for (let i = 0; i < n; i++) for (const z of zs) {
-      const et = z.etiquetas[i]; if (!et) continue;
+    for (const principal of [true, false]) for (let i = 0; i < n; i++) for (const z of zs) {
+      const et = z.etiquetas[i]; if (!et || et.principal !== principal) continue;
       const t = CULTIVOS.tipos[cultivos.asignado[z.cls]];
-      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
+      items.push({ id: z.cls + "-" + i, lngLat: et.lngLat, margen: et.principal ? 0 : CULTIVOS.rotulos.margenPx, clase: "cu-rotulo", html: `<i style="background:${t.legend}"></i>${t.label}` });
     }
   }
   capa.poner(items);

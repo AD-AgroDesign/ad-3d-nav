@@ -17,8 +17,8 @@
                "mapa": suelo pintado y vectores en todo el campo). En la UI "continuo" se llama "Nube"; "bolitas" está oculto
                (2026-12-15) y el modo de arranque es "continuo"
      opacidad  del suelo pintado en el modo mapa (deslizador del panel) */
-import { emit } from "../core/events.js?v=20261252";
-import { CARBONO } from "../core/config.js?v=20261252";
+import { emit } from "../core/events.js?v=20261253";
+import { CARBONO } from "../core/config.js?v=20261253";
 
 let nextId = 1;
 export const carbono = { on: false, status: "off", cursor: null, anchors: [], rotulos: true, ambientes: false, info: {}, query: null,

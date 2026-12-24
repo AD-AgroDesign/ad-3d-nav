@@ -35,7 +35,7 @@ export function lonLatToPixel(lon, lat, z) {
    evitar la huella digital del canvas. En terrarium un ±1 en el canal R son ±256 m: aparecían agujas de cientos de metros en el suelo,
    el agua y el pasto (las "torres"). Leyendo los bytes del PNG directamente no hay canvas de por medio. Devuelve null si el PNG no es de
    un tipo soportado (entonces se usa el canvas, como antes). */
-async function decodePngRGB(buf) {
+export async function decodePngRGB(buf) {
   const b = new Uint8Array(buf), dv = new DataView(buf);
   if (typeof DecompressionStream === "undefined" || b.length < 33 || b[0] !== 0x89 || b[1] !== 0x50 || b[2] !== 0x4e || b[3] !== 0x47) return null;
   let p = 8, w = 0, h = 0, depth = 0, ctype = 0, inter = 0, pal = null;
