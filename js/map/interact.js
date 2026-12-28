@@ -1,10 +1,11 @@
-import { CLASS_META } from "../core/config.js?v=20261255";
-import { pointInPolygon } from "../core/geo.js?v=20261255";
-import { state } from "../core/state.js?v=20261255";
-import { map } from "./style.js?v=20261255";
-import { poliniz } from "../poliniz/state.js?v=20261255";
-import { carbono } from "../carbono/state.js?v=20261255";
-import { fmtHa } from "../ui/panel.js?v=20261255";
+import { CLASS_META } from "../core/config.js?v=20261256";
+import { pointInPolygon } from "../core/geo.js?v=20261256";
+import { state } from "../core/state.js?v=20261256";
+import { map } from "./style.js?v=20261256";
+import { poliniz } from "../poliniz/state.js?v=20261256";
+import { carbono } from "../carbono/state.js?v=20261256";
+import { economia } from "../economia/state.js?v=20261256";
+import { fmtHa } from "../ui/panel.js?v=20261256";
 
 /* ---------- Interactividad ---------- */
 export function setupInteractivity() {
@@ -14,7 +15,7 @@ export function setupInteractivity() {
   };
 
   map.on("click", e => {
-    if (poliniz.on || carbono.on) return;   // con un simulador de nubes prendido el clic ancla nubes (ui/poliniz-ui.js, ui/carbono-ui.js): sin popups
+    if (poliniz.on || carbono.on || economia.on) return;   // con un simulador de nubes prendido el clic ancla nubes (ui/poliniz-ui.js, ui/carbono-ui.js) y con el económico ancla puntos: sin popups
     if (e.tkCell) return;   // el clic cayó en una cuadrícula de naturaleza con la tokenización prendida: abre su ficha (ui/token-ui.js)
     const layers = CLICKABLE[state.scenario].filter(id => map.getLayer(id));
     let feats = map.queryRenderedFeatures(e.point, { layers });

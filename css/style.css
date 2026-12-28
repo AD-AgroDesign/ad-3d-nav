@@ -435,6 +435,7 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
   #campo-dd { order: 1; flex: 1 1 0; display: flex; justify-content: flex-end; min-width: 0; }   /* cede ancho antes que saltar de línea */
   #campo-btn { max-width: min(150px, 100%); }
   .topbar-tools { order: 2; width: 100%; justify-content: flex-start; gap: 6px; }
+  .topbar-right .topbar-tools > button { flex: 0 1 38px; width: auto; min-width: 26px; }   /* con 12 botones, a ~500 px no entraban de 38 px */
   #scenario-switch { order: 3; }
 }
 /* Escritorio angosto con 9 botones (polinizadores): medido con un nombre de campo largo, entre 831 y ~1110 px el selector se montaba
@@ -442,20 +443,28 @@ html, body { height: 100%; overflow: hidden; background: var(--ad-green-dark); }
    arriba, extendido de 1024 a 1120 px) el selector cede primero, con puntos suspensivos, y después los botones bajan hasta 28 px.
    Por encima de 1120 px la barra queda exactamente como antes. */
 @media (max-width: 1120px) and (min-width: 831px) {
-  #campo-btn { min-width: 0; }
+  #campo-btn { min-width: 0; overflow: hidden; }   /* el rótulo "SELECCIONAR" no se monta sobre los botones */
   #campo-dd { flex: 1 1 0; display: flex; justify-content: flex-end; min-width: 62px; }   /* se queda con lo que sobra (puntos suspensivos); 62 px = sus márgenes internos */
   .topbar-tools { flex: 0 1 auto; min-width: 0; gap: 4px; }
   .topbar-right .topbar-tools > button { flex: 0 1 auto; width: 38px; min-width: 28px; }   /* base 38 px (así mide su contenido), cede hasta 28 */
 }
+/* Con el botón del simulador económico son 12: entre 831 y ~940 px se salían de la pantalla. Ahí el conmutador se compacta y los botones
+   ceden un poco más; por encima queda como antes. */
+@media (max-width: 940px) and (min-width: 831px) {
+  #topbar { gap: 8px; padding: 0 10px; }
+  .sw-btn { padding: 8px 9px; font-size: 12.5px; }
+  .topbar-tools { gap: 2px; }
+  .topbar-right .topbar-tools > button { min-width: 24px; }
+}
 @media (max-width: 500px) {
-  .topbar-tools { gap: 4px; }
-  /* botones de 36 px que se achican hasta 29 px si no entran (teléfonos de 320 px) */
-  .topbar-right .topbar-tools button { flex: 0 1 36px; width: auto; min-width: 29px; height: 34px; }
+  /* botones de 36 px que ceden si no entran: con el del simulador económico son 12 y a 390 px ya no entraban con 29 px */
+  .topbar-tools { gap: 3px; }
+  .topbar-right .topbar-tools > button { flex: 0 1 36px; width: auto; min-width: 26px; height: 34px; }
 }
 @media (max-width: 360px) {
-  /* con el botón de carbono son 10: a 320 px no entraban con 29 px y 4 px de separación */
-  .topbar-tools { gap: 3px; }
-  .topbar-right .topbar-tools button { min-width: 26px; }
+  /* teléfonos de 320 px: 12 botones de 23 px con 2 px de separación */
+  .topbar-tools { gap: 2px; }
+  .topbar-right .topbar-tools > button { min-width: 23px; }
 }
 
 /* === P (P-7): inicio === selector de calidad del panel, discreto */
@@ -879,6 +888,58 @@ b.em { color: #f4a77c; }
 #carbono-degradado .carbono-dg-marcas span:last-child { transform: translateX(-100%); }
 #carbono-degradado .carbono-dg-pie { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .65; margin-top: 1px; }
 /* === CARBONO: fin === */
+/* === ECONOMIA: inicio === simulador económico (js/ui/economia-ui.js y economia-regla.js). Reusa el switch de POLINIZ y el puntito del botón de carbono */
+#btn-economia { position: relative; }
+#btn-economia:focus-visible, .eco-boton:focus-visible, #eco-baston:focus-visible, #eco-regla-x:focus-visible, .eco-desl input:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+#btn-economia.carbono-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }
+#economia-section { font-size: 13px; }
+#economia-cuerpo { margin-top: 14px; }
+#economia-estado { font-size: 12px; opacity: .75; margin-bottom: 8px; }
+.eco-desl { margin-bottom: 11px; }
+.eco-desl div, .eco-ind { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.eco-desl b, .eco-ind b { color: var(--ad-gold); font-variant-numeric: tabular-nums; }
+.eco-desl input { display: block; width: 100%; margin-top: 7px; -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--ad-green-mid), var(--ad-green-bright)); outline: none; cursor: pointer; }
+.eco-desl input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; cursor: grab; }
+.eco-desl input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ad-gold); border: 2px solid #1d1607; cursor: grab; }
+.eco-ind { padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.eco-ind b { font-size: 15px; }
+.eco-boton { width: 100%; margin-top: 9px; padding: 6px 8px; font: inherit; font-size: 12px; color: var(--ad-cream); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); border-radius: 6px; cursor: pointer; }
+.eco-boton:hover:not(:disabled) { background: rgba(230, 185, 61, .14); border-color: var(--ad-gold); }
+.eco-boton:disabled { opacity: .45; cursor: default; }
+.eco-nat { margin-top: 14px; }
+.eco-nat p, .eco-clave { margin-top: 5px; font-size: 11.5px; line-height: 1.4; opacity: .75; }
+#eco-kpi { margin: 13px 0 11px; padding: 8px 11px; border-radius: 8px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); }
+#eco-kpi:empty { display: none; }
+#eco-kpi table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#eco-kpi th, #eco-kpi td { padding: 2.5px 0 2.5px 6px; font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#eco-kpi tbody th { text-align: left; padding-left: 0; }
+#eco-kpi thead th { font-size: 11px; opacity: .7; }
+#eco-kpi td { opacity: .7; }
+#eco-kpi td.ve { opacity: 1; font-weight: 700; }
+#eco-kpi p { margin-top: 5px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 11.5px; line-height: 1.4; }
+.eco-leyenda { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 13px; font-size: 12px; }
+.eco-leyenda i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+#eco-ayuda { margin: 9px 0 0 16px; font-size: 12px; line-height: 1.5; }
+#eco-capa { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+#eco-capa[hidden], #eco-capa [hidden] { display: none; }
+#eco-capa > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#eco-capa svg text { font: 600 11.5px Inter, sans-serif; fill: var(--ad-cream); }
+#eco-capa > svg text { font-weight: 700; fill: #1d1526; }
+#eco-regla svg text.eco-et, #eco-regla svg text.eco-n { fill: #2b1b3a; font-size: 11px; font-weight: 700; }
+#eco-regla svg text.eco-et2 { font-size: 13px; }
+#eco-baston { position: absolute; padding: 0; border: 0; border-radius: 8px; background: none; pointer-events: auto; cursor: pointer; }
+#eco-baston:hover { background: rgba(255, 250, 240, .16); }
+#eco-regla { position: absolute; padding: 10px 8px 7px; border-radius: 10px; background: rgba(18, 32, 24, .94); border: 1px solid rgba(230, 185, 61, .5); color: var(--ad-cream); pointer-events: auto; }
+#eco-regla svg { display: block; }
+#eco-regla p { margin-top: 3px; font-size: 10.5px; text-align: center; opacity: .65; }
+#eco-regla-x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+#eco-regla-x:hover { background: rgba(255, 255, 255, .12); }
+.eco-cartel { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; padding: 4px 10px 5px; border-radius: 7px; background: rgba(18, 32, 24, .92); color: var(--ad-cream); font-size: 11.5px; line-height: 1.35; white-space: nowrap; border: 1px solid transparent; will-change: transform; }
+.eco-cartel.fijo { border-color: var(--eco); }
+.eco-cartel b { color: var(--eco); font-size: 13px; font-variant-numeric: tabular-nums; }
+.eco-cartel i { font-style: normal; font-size: 10.5px; color: #a9e07c; }
+body.eco-on .rotulos-mapa, body.eco-on #runoff-marca { display: none; }   /* rótulos de capas que el bloque tapa */
+/* === ECONOMIA: fin === */
 /* === TOKEN: inicio === tokenización de naturaleza (js/ui/token-ui.js): botón Ⓣ, sección del panel y ficha de la cuadrícula */
 #btn-token { position: relative; }
 #btn-token.token-prendido:not(.active)::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-gold); box-shadow: 0 0 0 1.5px rgba(10, 18, 12, .85); }

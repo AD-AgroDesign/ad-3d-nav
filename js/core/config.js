@@ -970,3 +970,28 @@ export const TOKEN = {
   }
 };
 /* === TOKEN: fin === */
+/* === ECONOMIA: inicio === */
+/* Programa "Simulador económico", vista "La marea" (js/economia/, render/systems/economia.js, ui/economia-ui.js, ui/economia-regla.js).
+   Rindes y costos TEÓRICOS, en qq/ha (no envejecen y no son datos de ningún cliente). Plan: docs/economia/PLAN.md. */
+export const ECONOMIA = {
+  rinde: 35,                                  // qq/ha · promedio del área agrícola del Paisaje Actual
+  costos: { insumos: 18, alquiler: 10 },      // qq/ha con el precio de referencia: insumos y labores · alquiler (rinde de indiferencia = 28)
+  deslizadores: {                             // cambio en % respecto de la referencia
+    precio:   { min: -40, max: 40, step: 5 },
+    insumos:  { min: -40, max: 40, step: 5 },
+    alquiler: { min: -100, max: 50, step: 10 }   // −100 = campo propio
+  },
+  macroambientes: [1.10, 1.00, 0.86],         // rinde relativo de mayor / intermedio / menor PP, cuando el campo no trae productividad satelital
+  potencial: { recta: [0.45, 0.55], bordeM: 20, suaveM: 40 },   // rinde = promedio · (a + b · productividad / media) · se ignora a < bordeM de lo no agrícola
+  naturaleza: { max: 0.20, hastaM: 200, arranque: true },       // efecto teórico de la naturaleza cercana: +20 % en el borde, baja en línea recta hasta 0 a 200 m
+                                              // (referencia de AgroDesign, pedido del dueño 2026-12-28); se prende y apaga desde el panel
+  cell: 10, maxCeldas: 220000,                // m · celda del relieve (crece sola en campos grandes)
+  regla: [16, 48],                            // qq/ha · piso y techo del relieve y de la regla (el piso NO es 0: exagera las diferencias)
+  altura: { mPorQq: 13, diagRef: 7000, k: [0.4, 1.5], despegue: 15, bajoCamara: 0.55 },   // m por quintal en un campo de diagRef m de diagonal · m sobre el
+                                              // punto más alto · el bloque ocupa a lo sumo esta parte de la altura de la cámara (de cerca se achica solo)
+  mareaMs: 450, subidaMs: 900,                // la marea se mueve al cambiar un deslizador · el bloque sale del suelo al prender
+  maxPuntos: 3,
+  colores: { gana: "#e3a93a", bajo: "#6a4d86", naturaleza: "#3d7538" },   // leyenda y regla
+  renderOrder: 50
+};
+/* === ECONOMIA: fin === */

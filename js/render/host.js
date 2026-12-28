@@ -14,30 +14,31 @@
    Todos los métodos salvo id y build son opcionales.
    ctx = { THREE, toScene, heightAt, quality, shaderlib, uniforms, config, rng }. */
 import * as THREE from "three";
-import * as config from "../core/config.js?v=20261255";
-import { updateCamera } from "../core/camera.js?v=20261255";
-import { emit, hasListeners, on } from "../core/events.js?v=20261255";
-import { mulberry32 } from "../core/geo.js?v=20261255";
-import { quality } from "../core/quality.js?v=20261255";
-import { HOME_VIEW, state } from "../core/state.js?v=20261255";
-import { applyCampoLighting, applyRenderSettings, createLights, uniforms, updateFog } from "./lighting.js?v=20261255";   // A1: updateFog (niebla)
-import { idleDriver } from "./idle.js?v=20261255";   // lazo único de repintado en reposo (Ola 4)
-import * as shaderlib from "./shaderlib.js?v=20261255";
-import { scenarioFade } from "./shaderlib.js?v=20261255";   // A1: uniforme de fade dither por escenario
-import trees from "./systems/trees.js?v=20261255";
-import grass from "./systems/grass.js?v=20261255";
-import ground from "./systems/ground.js?v=20261255";   // A4: suelo por shader + surcos
-import water from "./systems/water.js?v=20261255";   // A4: agua por shader
-import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261255";   // A6: relieve (heightAt real; terrain.active)
-import shadows from "./systems/shadows.js?v=20261255";   // A3: sombras de árboles (pase propio + receptor + blobs)
-import fauna from "./systems/fauna.js?v=20261255";   // A5: aves y polinizadores
-import runoff from "./systems/runoff.js?v=20261255"; // F2: simulador de escorrentía (inerte con el simulador apagado)
-import biodiv from "./systems/biodiv.js?v=20261255";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
-import cultivos from "./systems/cultivos.js?v=20261255";   // Simulador de cultivos: vacío hasta que se asigna el primer cultivo
-import poliniz from "./systems/poliniz.js?v=20261255";   // Simulador de polinizadores: vacío hasta que se prende
-import carbono from "./systems/carbono.js?v=20261255";   // Simulador de carbono: vacío hasta que se prende
-import carbonoContinuo from "./systems/carbono-continuo.js?v=20261255";   // Carbono, modo continuo: vacío hasta que se elige
-import token from "./systems/token.js?v=20261255";   // tokenización de naturaleza: grilla sobre parches y corredores (se arma al prenderla)
+import * as config from "../core/config.js?v=20261256";
+import { updateCamera } from "../core/camera.js?v=20261256";
+import { emit, hasListeners, on } from "../core/events.js?v=20261256";
+import { mulberry32 } from "../core/geo.js?v=20261256";
+import { quality } from "../core/quality.js?v=20261256";
+import { HOME_VIEW, state } from "../core/state.js?v=20261256";
+import { applyCampoLighting, applyRenderSettings, createLights, uniforms, updateFog } from "./lighting.js?v=20261256";   // A1: updateFog (niebla)
+import { idleDriver } from "./idle.js?v=20261256";   // lazo único de repintado en reposo (Ola 4)
+import * as shaderlib from "./shaderlib.js?v=20261256";
+import { scenarioFade } from "./shaderlib.js?v=20261256";   // A1: uniforme de fade dither por escenario
+import trees from "./systems/trees.js?v=20261256";
+import grass from "./systems/grass.js?v=20261256";
+import ground from "./systems/ground.js?v=20261256";   // A4: suelo por shader + surcos
+import water from "./systems/water.js?v=20261256";   // A4: agua por shader
+import { bindReliefFrame, fitSpheres, growthU, heightAt, onReliefStep, patchGrowth, terrain } from "../terrain/terrain.js?v=20261256";   // A6: relieve (heightAt real; terrain.active)
+import shadows from "./systems/shadows.js?v=20261256";   // A3: sombras de árboles (pase propio + receptor + blobs)
+import fauna from "./systems/fauna.js?v=20261256";   // A5: aves y polinizadores
+import runoff from "./systems/runoff.js?v=20261256"; // F2: simulador de escorrentía (inerte con el simulador apagado)
+import biodiv from "./systems/biodiv.js?v=20261256";   // Biodiversidad (fase A): distancia al borde vegetado; vacío hasta que se prende
+import cultivos from "./systems/cultivos.js?v=20261256";   // Simulador de cultivos: vacío hasta que se asigna el primer cultivo
+import poliniz from "./systems/poliniz.js?v=20261256";   // Simulador de polinizadores: vacío hasta que se prende
+import carbono from "./systems/carbono.js?v=20261256";   // Simulador de carbono: vacío hasta que se prende
+import carbonoContinuo from "./systems/carbono-continuo.js?v=20261256";   // Carbono, modo continuo: vacío hasta que se elige
+import token from "./systems/token.js?v=20261256";   // tokenización de naturaleza: grilla sobre parches y corredores (se arma al prenderla)
+import economia from "./systems/economia.js?v=20261256";   // Simulador económico: vacío hasta que se prende
 
 const SCENARIOS = ["inicial", "multi"];
 
@@ -234,3 +235,4 @@ host.register(poliniz);   // Polinizadores: su malla vive en la escena (no en lo
 host.register(carbono);   // Carbono: su malla vive en la escena, como la de polinizadores
 host.register(carbonoContinuo);   // Carbono, modo continuo (mapa, vectores y nube de CO₂): sus mallas viven en la escena
 host.register(token);   // tokenización (costo cero apagada: sin malla hasta que se prende)
+host.register(economia);   // Simulador económico: sus mallas viven en la escena (un solo bloque para los dos paisajes); costo cero apagado

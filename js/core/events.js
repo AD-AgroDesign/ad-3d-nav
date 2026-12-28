@@ -9,8 +9,9 @@
      "cultivos"  payload: cultivos             simulador de cultivos: cultivo asignado por macroambiente (cultivos/state.js)
      "poliniz"   payload: poliniz              simulador de polinizadores: prendido, calculando/listo, anclas, rótulos (poliniz/state.js)
      "carbono"   payload: carbono              simulador de carbono: prendido, calculando/listo, anclas, rótulos, balance (carbono/state.js)
-     "token"     payload: { active }           al prender/apagar la tokenización de naturaleza (ui/token-ui.js) */
-export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv", "cultivos", "poliniz", "carbono", "token"];
+     "token"     payload: { active }           al prender/apagar la tokenización de naturaleza (ui/token-ui.js)
+     "economia"  payload: economia             simulador económico: prendido, calculando/listo, marea, puntos anclados (economia/state.js) */
+export const EVENTS = ["scenario", "preset", "quality", "frame", "runoff", "biodiv", "cultivos", "poliniz", "carbono", "token", "economia"];
 
 const handlers = {};
 

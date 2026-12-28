@@ -10,24 +10,27 @@
    Con ?qa nunca arranca el tour ni la cámara solos: el splash se saltea desde
    la API y el tour/órbita solo corren si se piden (startTour/startOrbit).
    ==================================================================== */
-import { HOME_VIEW, state } from "../core/state.js?v=20261255";
-import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261255";
-import { map } from "../map/style.js?v=20261255";
-import { setScenario } from "../map/scenario.js?v=20261255";
-import { getCamera } from "../core/camera.js?v=20261255";
-import { LEVELS, setQuality } from "../core/quality.js?v=20261255";
-import * as hidro from "../hydro/state.js?v=20261255";   // F2: simulador de escorrentía
-import { host } from "../render/host.js?v=20261255";
-import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261255";
-import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261255";
-import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261255";
-import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261255";
-import { cultivos, setCultivos } from "../cultivos/state.js?v=20261255";
-import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261255";
-import { polinizSeed } from "../render/systems/poliniz.js?v=20261255";
-import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor, setModo as cSetModo, setOpacidad as cSetOpacidad } from "../carbono/state.js?v=20261255";
-import { carbonoSeed } from "../render/systems/carbono.js?v=20261255";
-import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=20261255";
+import { HOME_VIEW, state } from "../core/state.js?v=20261256";
+import { featureCentroid, mulberry32, ringAreaHa } from "../core/geo.js?v=20261256";
+import { map } from "../map/style.js?v=20261256";
+import { setScenario } from "../map/scenario.js?v=20261256";
+import { getCamera } from "../core/camera.js?v=20261256";
+import { LEVELS, setQuality } from "../core/quality.js?v=20261256";
+import * as hidro from "../hydro/state.js?v=20261256";   // F2: simulador de escorrentía
+import { host } from "../render/host.js?v=20261256";
+import { PRESET_NAMES, atm, presetName, setPreset, uniforms } from "../render/lighting.js?v=20261256";
+import { RAZANTE_CAM, corridorCenterline, makeFlight } from "../tour/flight.js?v=20261256";
+import { startOrbit, startTour, stopOrbit, stopTour } from "../tour/tour.js?v=20261256";
+import { biodiv, setBiodiv } from "../biodiv/state.js?v=20261256";
+import { cultivos, setCultivos } from "../cultivos/state.js?v=20261256";
+import { addAnchor, clearAnchors, poliniz, setCursor, setPoliniz } from "../poliniz/state.js?v=20261256";
+import { polinizSeed } from "../render/systems/poliniz.js?v=20261256";
+import { addAnchor as cAddAnchor, carbono, clearAnchors as cClearAnchors, setAmbientes as cSetAmbientes, setCarbono, setCursor as cSetCursor, setModo as cSetModo, setOpacidad as cSetOpacidad } from "../carbono/state.js?v=20261256";
+import { addPunto as eAddPunto, economia, leer as eLeer, quitarPuntos as eQuitarPuntos, setCursor as eSetCursor, setMarea, setNatu } from "../economia/state.js?v=20261256";
+import { abrir as eAbrirRegla, dibujar as eDibujar, reglaAbierta } from "../ui/economia-regla.js?v=20261256";
+import { prender as ePrender } from "../ui/economia-ui.js?v=20261256";
+import { carbonoSeed } from "../render/systems/carbono.js?v=20261256";
+import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=20261256";
 
 (() => {
   const _q = new URLSearchParams(location.search);
@@ -316,6 +319,24 @@ import { carbonoContinuoSeed } from "../render/systems/carbono-continuo.js?v=202
       continuo() { return carbono.continuo || null; },
       state() { return JSON.parse(JSON.stringify({ on: carbono.on, status: carbono.status, cursor: carbono.cursor, anchors: carbono.anchors,
         info: carbono.info, count: carbono.count || 0, ms: carbono.ms, balance: carbono.balance, ha: carbono.ha, etiquetas: carbono.etiquetas })); }
+    },
+    /* Simulador económico: marea({ precio, insumos, alquiler }) en %; natu(on) el efecto de la naturaleza; cursor(px, py) y punto(px, py) por
+       píxel de pantalla; regla(on) abre la ampliada. state() trae el balance de los dos paisajes con la marea actual. */
+    economia: {
+      async set(on_) {
+        ePrender(on_);
+        while (on_ && !(economia.geo && economia.geo.listo())) { map.triggerRepaint(); await sleep(50); }
+        await sleep(100);
+        return this.state();
+      },
+      async marea(c) { setMarea(c); const t0 = performance.now(); while (economia.Lviva !== economia.L && performance.now() - t0 < 5000) await sleep(50); return economia.L; },
+      natu(v) { setNatu(v); },
+      cursor(x, y) { eSetCursor(x === undefined ? null : economia.pick(x, y)); eDibujar(); return economia.cursor && eLeer(economia.cursor, state.scenario); },
+      punto(x, y) { const p = economia.pick(x, y); if (p) eAddPunto(p); return p && eLeer(p, state.scenario); },
+      quitar() { eQuitarPuntos(); },
+      regla(v) { eAbrirRegla(v); return reglaAbierta(); },
+      state() { const L = economia.L, t = economia.tablas; return { on: economia.on, status: economia.status, L, satelital: economia.satelital, natu: economia.natu, conv: economia.conv,
+        puntos: economia.anchors.map(p => eLeer(p, state.scenario)), balance: t && Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.en(L)])) }; }
     }
   };
 })();

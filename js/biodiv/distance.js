@@ -21,7 +21,7 @@
 const INF = 1e20;
 
 /* Transformada de distancia cuadrada 1D (Felzenszwalb–Huttenlocher). f, d: Float64Array; v: Int32Array; z: Float64Array(n+1). */
-function edt1d(f, n, d, v, z) {
+export function edt1d(f, n, d, v, z) {
   let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
   for (let q = 1; q < n; q++) {
     let s;
